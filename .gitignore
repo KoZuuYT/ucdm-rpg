@@ -1,0 +1,10 @@
+.claude/
+run/
+build/
+.gradle/
+tools/dev-scripts/__pycache__/
+*.bak-clientcheck
+*.log
+.idea/
+.vscode/
+bin/

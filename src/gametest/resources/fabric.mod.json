@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "ucdmrpg-test",
+  "version": "1.0.0",
+  "name": "UCDM RPG - testes",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["kmod.com.ucdmrpg.test.SetupGameTests"]
+  }
+}

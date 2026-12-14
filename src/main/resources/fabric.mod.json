@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "ucdmrpg",
+  "version": "${version}",
+  "name": "UCDM RPG",
+  "description": "RPG no universo UCDM: missões de história, atributos, habilidades e treino, junto do survival.",
+  "authors": ["KoZuuYT"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["kmod.com.ucdmrpg.UcdmRpg"],
+    "client": ["kmod.com.ucdmrpg.client.UcdmRpgClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*",
+    "geckolib": ">=${geckolib_version}"
+  }
+}
