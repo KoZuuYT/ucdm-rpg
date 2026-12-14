@@ -2,6 +2,7 @@ package kmod.com.ucdmrpg;
 
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.combat.Combat;
+import kmod.com.ucdmrpg.particle.ModParticles;
 import kmod.com.ucdmrpg.progress.Perks;
 import kmod.com.ucdmrpg.skill.Skills;
 import kmod.com.ucdmrpg.progress.Progression;
@@ -18,6 +19,7 @@ public class UcdmRpg implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ModParticles.register();
         RankCommand.register();
         Characters.register();
         Progression.register();

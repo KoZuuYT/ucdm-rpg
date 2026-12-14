@@ -17,7 +17,8 @@
     "MinecraftCombatMixin",
     "AvatarRendererMixin",
     "PlayerModelMixin",
-    "FirstPersonAnimMixin"
+    "FirstPersonAnimMixin",
+    "CameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.combat.CombatPackets;
+import kmod.com.ucdmrpg.combat.Fx;
 import kmod.com.ucdmrpg.client.character.CharacterCreationScreen;
 import kmod.com.ucdmrpg.client.progress.TrainingScreen;
 import kmod.com.ucdmrpg.progress.Progression;
@@ -194,7 +195,48 @@ public final class MenuCapture {
         shot(0.45f, "c6_forte");
         step(mc -> true, 1f, mc -> action(CombatPackets.DODGE, 2));
         shot(0.2f, "c7_esquiva");
-        step(mc -> true, 0.8f, mc -> action(CombatPackets.BLOCK_ON, 0));
+        // palco no alto, para o terreno não esconder os efeitos
+        step(mc -> true, 0.2f, mc -> {
+            var server = mc.getSingleplayerServer();
+            var id = mc.getUser().getProfileId();
+            server.execute(() -> {
+                var online = server.getPlayerList().getPlayer(id);
+                var level = online.level();
+                var base = net.minecraft.core.BlockPos.containing(online.getX(), 200, online.getZ());
+                for (int dx = -12; dx <= 12; dx++) {
+                    for (int dz = -12; dz <= 12; dz++) {
+                        level.setBlockAndUpdate(base.offset(dx, 0, dz),
+                                net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
+                    }
+                }
+                online.teleportTo(base.getX() + 0.5, 201, base.getZ() + 0.5);
+            });
+        });
+        step(mc -> true, 1.5f, mc -> {
+            var p = mc.player;
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            p.setXRot(10);
+            var look = p.getLookAngle().multiply(1, 0, 1).normalize();
+            var front = p.position().add(look.scale(5));
+            var side = look.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+            kmod.com.ucdmrpg.client.vfx.Vfx.local(Fx.SHOCKWAVE, 0, front, net.minecraft.world.phys.Vec3.ZERO,
+                    0xE8D8B8, 3, 40);
+            kmod.com.ucdmrpg.client.vfx.Vfx.local(Fx.ELECTRIC, 0, front.add(side.scale(-3)).add(0, 2.6, 0),
+                    side.scale(6), 0x35D0C0, 1, 40);
+            kmod.com.ucdmrpg.client.vfx.Vfx.local(Fx.SLASH, kmod.com.ucdmrpg.combat.Move.SWORD1.ordinal(),
+                    p.position().add(0, 0.7, 0).add(look.scale(2.5)), look, 0xFFD66A, 3.8f, 40);
+            kmod.com.ucdmrpg.client.vfx.Vfx.local(Fx.HEAVY_HIT, 0, front.add(0, 1.4, 0),
+                    net.minecraft.world.phys.Vec3.ZERO, 0xFFD66A, 1.4f, 40);
+        });
+        shot(0.4f, "v1_efeitos");
+        step(mc -> true, 0.3f, mc -> {
+            var p = mc.player;
+            kmod.com.ucdmrpg.client.vfx.Vfx.local(Fx.BREATH, p.getId(), p.position(), p.getLookAngle(), 0xB05CFF, 1, 40);
+            kmod.com.ucdmrpg.client.vfx.Vfx.local(Fx.AURA, p.getId(), p.position(), net.minecraft.world.phys.Vec3.ZERO,
+                    0xEE2D2A, 1, 40);
+        });
+        shot(0.5f, "v2_sopro_aura");
+        step(mc -> true, 2.5f, mc -> action(CombatPackets.BLOCK_ON, 0));
         shot(0.6f, "c8_defesa");
         step(mc -> true, 0.2f, mc -> {
             action(CombatPackets.BLOCK_OFF, 0);

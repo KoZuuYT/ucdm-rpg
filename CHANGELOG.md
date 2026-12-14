@@ -2,6 +2,12 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.10.0 — Efeitos com shader
+<!-- tags: efeitos -->
+
+- Efeitos visuais desenhados com shader próprio, em estilo pixelado: cortes, impactos, ondas de choque, orbes, auras, barreira, sopro e raios.
+- Partículas próprias (faíscas, lascas, fiapos de energia e runas) e tremor de câmera nos golpes fortes (segue a opção "Efeitos de tela").
+
 ## 0.9.0 — Combate e poderes
 <!-- tags: combate -->
 
