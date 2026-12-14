@@ -2,6 +2,15 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.5.0 — Raças do UCDM
+<!-- tags: personagem -->
+
+- Raças novas na criação de personagem: Cyberhuman, Humano, Demi-Human, Beast, Ondina, Revenant e Wardenborn.
+- Demi-Human tem sub-espécies Cachorro, Gato e Raposa; Beast tem Chifres, Asas e Dracônico. Clique na tira embaixo do nome (ou use Q e E).
+- Cada raça mostra o rosto da sua skin com os traços dela (orelhas, chifres, asas, implantes...).
+- Quem já tinha personagem com uma raça antiga (Broto, Barro, Fera) vai criar de novo ao entrar no mundo.
+- Ainda não funcionam no jogo: os poderes das raças (respirar na água, localizar pelo sculk, implantes) e os atributos.
+
 ## 0.4.0 — Criação de personagem
 <!-- tags: personagem, menu -->
 

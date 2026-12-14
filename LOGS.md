@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.4.0** (exportada em 2026-12-14) |
+| Versão atual | **0.5.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 5 passando |
-| Pendências abertas | Atributos com efeito no jogo; conteúdo oficial do UCDM |
+| Pendências abertas | poderes das raças e efeito real dos atributos |
 
 ## Pastas
 
@@ -58,6 +58,14 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - Prints automáticos: `$env:WW_MENU_CAPTURE='1'` e `client-check.ps1 -Seconds 45 -Window 1600x900`
   -> `run/screenshots/menu_*.png`; o jogo fecha sozinho. O roteiro cria um mundo em `run/saves` a cada execução.
 
+
+## Raças (0.5.0)
+
+- Lista do usuário (a lore é de um amigo dele): Cyberhuman (humano com implantes cibernéticos), Humano, Demi-Human
+  (cachorro, gato, raposa; estilo neko), Beast (chifres/asas etc. por sub-espécie), Ondina (respira na água, nada
+  rápido), Revenant (morto-vivo), Wardenborn (sculk: localiza os outros; mais forte e arcano).
+- Só a escolha existe; **os poderes ainda não foram feitos**. Bônus, sub-espécies de Beast, classes, arquétipos e
+  origens são provisórios (`Category.java` + lang). Retratos: `tools/menu/make_races.py`.
 
 ## Interface nova: seguir `ESTILO_UI.md`
 

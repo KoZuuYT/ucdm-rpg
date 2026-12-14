@@ -48,6 +48,8 @@ public class CharacterCreationScreen extends Screen {
     }
 
     private final int[] choice = new int[STEPS.length];
+    /** sub-espécie lembrada para cada raça. */
+    private final int[] variant = new int[Category.RACE.options().size()];
     private final float[] hover = new float[32];
     private final Runnable onDone;
     private final Random random = new Random();
@@ -85,7 +87,32 @@ public class CharacterCreationScreen extends Screen {
     }
 
     private CharacterSheet sheet() {
-        return new CharacterSheet(picked(0).id(), picked(1).id(), picked(2).id(), picked(3).id());
+        Category.Option subspecies = subspecies();
+        return new CharacterSheet(picked(0).id(), picked(1).id(), picked(2).id(), picked(3).id(),
+                subspecies == null ? "" : subspecies.id());
+    }
+
+    /** a sub-espécie escolhida para a raça atual, ou null se ela não tem. */
+    private Category.Option subspecies() {
+        List<Category.Option> variants = picked(0).variants();
+        return variants.isEmpty() ? null : variants.get(this.variant[this.choice[0]]);
+    }
+
+    /** o que se vê na tela: na raça, a sub-espécie manda na cor e no retrato. */
+    private Category.Option shown(int category) {
+        Category.Option subspecies = category == 0 ? subspecies() : null;
+        return subspecies == null ? picked(category) : subspecies;
+    }
+
+    private String shownName(int category) {
+        String name = I18n.get(STEPS[category].nameKey(picked(category)));
+        Category.Option subspecies = category == 0 ? subspecies() : null;
+        return subspecies == null ? name
+                : name + " · " + I18n.get(STEPS[category].nameKey(picked(category)) + "." + subspecies.id());
+    }
+
+    private boolean choosingVariant() {
+        return this.step == 0 && !picked(0).variants().isEmpty();
     }
 
     // ------------------------------------------------------------------ botões
@@ -97,7 +124,12 @@ public class CharacterCreationScreen extends Screen {
         }
         if (this.step < SUMMARY) {
             for (int i = 0; i < STEPS[this.step].options().size(); i++) {
-                zones.add(new Zone("option", i, 250, ROW_Y + i * ROW_STEP, 860, 150));
+                zones.add(new Zone("option", i, 250, ROW_Y + i * rowStep(), 860, rowStep() - 30));
+            }
+            if (choosingVariant()) {
+                for (int i = 0; i < picked(0).variants().size(); i++) {
+                    zones.add(new Zone("variant", i, 1345 + i * 375, 1600, 360, 140));
+                }
             }
             zones.add(new Zone("next", 0, 2000, 1810, 700, 140));
         } else {
@@ -114,10 +146,15 @@ public class CharacterCreationScreen extends Screen {
         return zones;
     }
 
+    private float rowStep() {
+        return STEPS[this.step].options().size() > 5 ? 172 : ROW_STEP;
+    }
+
     private static int slot(Zone zone) {
         return switch (zone.id) {
             case "tab" -> zone.index;
             case "option" -> 6 + zone.index;
+            case "variant" -> 26 + zone.index;
             case "edit" -> 14 + zone.index;
             case "next" -> 20;
             case "begin" -> 21;
@@ -158,6 +195,16 @@ public class CharacterCreationScreen extends Screen {
         }
     }
 
+    private void selectVariant(int index) {
+        index = Math.floorMod(index, picked(0).variants().size());
+        if (index != this.variant[this.choice[0]]) {
+            this.variant[this.choice[0]] = index;
+            this.spin = 1;
+            MenuDraw.sound(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.2f + index * 0.12f, 0.6f);
+            MenuDraw.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f + index * 0.15f, 0.5f);
+        }
+    }
+
     private void activate(Zone zone) {
         if (this.leaving >= 0) {
             return;
@@ -171,6 +218,7 @@ public class CharacterCreationScreen extends Screen {
                     select(zone.index);
                 }
             }
+            case "variant" -> selectVariant(zone.index);
             case "next" -> goTo(this.step + 1);
             case "back" -> goTo(this.step - 1);
             case "random" -> randomize();
@@ -185,6 +233,9 @@ public class CharacterCreationScreen extends Screen {
         for (int i = 0; i < STEPS.length; i++) {
             if (this.step == SUMMARY || this.step == i) {
                 this.choice[i] = this.random.nextInt(STEPS[i].options().size());
+                if (i == 0 && !picked(0).variants().isEmpty()) {
+                    this.variant[this.choice[0]] = this.random.nextInt(picked(0).variants().size());
+                }
             }
         }
         this.spin = 1;
@@ -227,6 +278,8 @@ public class CharacterCreationScreen extends Screen {
             select(this.choice[this.step] - 1);
         } else if (event.isDown() && this.step < SUMMARY) {
             select(this.choice[this.step] + 1);
+        } else if (choosingVariant() && (event.key() == InputConstants.KEY_Q || event.key() == InputConstants.KEY_E)) {
+            selectVariant(this.variant[this.choice[0]] + (event.key() == InputConstants.KEY_E ? 1 : -1));
         } else if (event.isLeft()) {
             goTo(this.step - 1);
         } else if (event.isRight()) {
@@ -329,19 +382,23 @@ public class CharacterCreationScreen extends Screen {
             // cada opção entra da esquerda, uma depois da outra
             float in = UiKit.easeOutBack((this.stepTime - i * 0.05f) / 0.32f);
             float x = 250 - (1 - in) * 1300;
-            float y = ROW_Y + i * ROW_STEP;
+            float row = rowStep();
+            float y = ROW_Y + i * row;
+            float tall = row > 180 ? 140 : 124;
             boolean selected = i == this.choice[this.step];
             float h = this.hover[6 + i];
-            UiKit.strip(g, l.x(x), l.y(y), l.size(800), l.size(140), u, option.color(), h, selected ? 1 : 0);
+            UiKit.strip(g, l.x(x), l.y(y), l.size(800), l.size(tall), u, option.color(), h, selected ? 1 : 0);
             float slide = 46 * Math.max(h, selected ? 1 : 0);
             float bob = selected ? Mth.sin(t * 4) * 6 : 0;
-            icon(g, option, l.x(x + 170 + slide), l.y(y + 70 + bob), l.size(112));
+            icon(g, category == Category.RACE && selected ? shown(0) : option, l.x(x + 170 + slide),
+                    l.y(y + tall / 2 + bob), l.size(tall - 28));
             String name = I18n.get(category.nameKey(option));
-            MenuText.draw(g, name, l.x(x + 280 + slide), l.y(y + 70) - l.size(10) * 4.5f, l.size(10), 1,
+            float px = Math.min(l.size(row > 180 ? 10 : 9), l.size(520) / MenuText.width(name, 1));
+            MenuText.draw(g, name, l.x(x + 280 + slide), l.y(y + tall / 2) - px * 4.5f, px, 1,
                     selected ? UiKit.GOLD : UiKit.PAPER);
         }
         MenuArt.Sprite arrow = MenuArt.ARROW;
-        float row = ROW_Y + this.choice[this.step] * ROW_STEP + 70;
+        float row = ROW_Y + this.choice[this.step] * rowStep() + (rowStep() > 180 ? 70 : 62);
         MenuDraw.image(g, arrow, l.x(170 + Mth.sin(t * 4.5f) * 16), l.y(row), l.size(arrow.w() * 0.55f),
                 l.size(arrow.h() * 0.55f), 0, 0xFFFFFFFF);
     }
@@ -349,11 +406,12 @@ public class CharacterCreationScreen extends Screen {
     /** o emblema grande do meio: recorte, anel de runas girando e o ícone que "bate" ao trocar. */
     private void emblem(GuiGraphicsExtractor g, MenuLayout l, float u, float t) {
         Category category = STEPS[this.step];
-        Category.Option option = picked(this.step);
+        Category.Option option = shown(this.step);
         float in = UiKit.easeOutBack(this.stepTime / 0.4f);
+        boolean chips = choosingVariant();
         float cx = l.x(CENTER_X);
-        float cy = l.y(CENTER_Y);
-        float size = l.size(760) * in * (1 + 0.1f * this.spin);
+        float cy = l.y(chips ? 960 : CENTER_Y);
+        float size = l.size(chips ? 660 : 760) * in * (1 + 0.1f * this.spin);
         int frame = UiKit.boil(t);
         float turn = 0.04f * Mth.sin(t * 0.7f) + this.spin * 0.25f;
         diamond(g, cx + l.size(30), cy + l.size(36), size * 0.56f, turn, 11 + frame, UiKit.solid(UiKit.INK));
@@ -363,20 +421,49 @@ public class CharacterCreationScreen extends Screen {
 
         for (int i = 0; i < 18; i++) {
             float angle = t * 0.35f + i * Mth.TWO_PI / 18;
-            float radius = l.size(500 + 18 * Mth.sin(t * 2 + i));
+            float radius = l.size((chips ? 435 : 500) + 18 * Mth.sin(t * 2 + i));
             Identifier glyph = Identifier.withDefaultNamespace(
                     "textures/particle/sga_" + (char) ('a' + (i * 7 + this.step * 5) % 26) + ".png");
             MenuDraw.image(g, glyph, 8, 8, cx + Mth.cos(angle) * radius, cy + Mth.sin(angle) * radius,
                     l.size(56), l.size(56), 0, MenuDraw.argb(0.45f + 0.35f * Mth.sin(t * 3 + i * 1.7f), UiKit.RUNE));
         }
         float bob = l.size(Mth.sin(t * 2.2f) * 18);
-        icon(g, option, cx + l.size(18), cy + bob + l.size(22), l.size(430) * in, 0x90000000);
-        icon(g, option, cx, cy + bob, l.size(430) * in);
+        float big = l.size(chips ? 380 : 430) * in;
+        icon(g, option, cx + l.size(18), cy + bob + l.size(22), big, 0x90000000);
+        icon(g, option, cx, cy + bob, big);
 
-        String name = I18n.get(category.nameKey(option)).toUpperCase();
+        String name = I18n.get(category.nameKey(picked(this.step))).toUpperCase();
         float px = Math.min(l.size(13), l.size(900) / MenuText.width(name, 1));
-        UiKit.ribbon(g, l.x(CENTER_X - 520), l.y(1580), l.size(1000), l.size(150), u);
-        UiKit.title(g, name, l.x(CENTER_X), l.y(1655), px, 1, UiKit.PAPER);
+        float ribbon = chips ? 1415 : 1580;
+        UiKit.ribbon(g, l.x(CENTER_X - 520), l.y(ribbon), l.size(1000), l.size(150), u);
+        UiKit.title(g, name, l.x(CENTER_X), l.y(ribbon + 75), px, 1, UiKit.PAPER);
+        if (chips) {
+            variants(g, l, u, t);
+        }
+    }
+
+    /** as sub-espécies da raça, em tiras lado a lado embaixo do nome. */
+    private void variants(GuiGraphicsExtractor g, MenuLayout l, float u, float t) {
+        for (Zone zone : zones()) {
+            if (!zone.id.equals("variant")) {
+                continue;
+            }
+            Category.Option option = picked(0).variants().get(zone.index);
+            boolean selected = zone.index == this.variant[this.choice[0]];
+            float h = this.hover[slot(zone)];
+            float in = UiKit.easeOutBack((this.stepTime - 0.1f - zone.index * 0.06f) / 0.3f);
+            float y = zone.y + (1 - in) * 500 - (selected ? 14 : 0);
+            UiKit.strip(g, l.x(zone.x), l.y(y), l.size(zone.w - 40), l.size(zone.h - 20), u, option.color(), h,
+                    selected ? 1 : 0);
+            String name = I18n.get(Category.RACE.nameKey(picked(0)) + "." + option.id()).toUpperCase();
+            // acompanha a tira, que anda para o lado quando escolhida
+            float middle = zone.x + zone.w / 2 - 14 + 46 * Math.max(h, selected ? 1 : 0);
+            UiKit.title(g, name, l.x(middle), l.y(y + 60),
+                    Math.min(l.size(6.5f), l.size(zone.w - 110) / MenuText.width(name, 1)), 1,
+                    selected ? UiKit.GOLD : UiKit.PAPER);
+        }
+        UiKit.title(g, I18n.get("character.ucdmrpg.subspecies_keys"), l.x(CENTER_X), l.y(1765), l.size(4.2f), 1,
+                UiKit.MUTED);
     }
 
     private static void diamond(GuiGraphicsExtractor g, float cx, float cy, float radius, float turn, int seed,
@@ -442,6 +529,9 @@ public class CharacterCreationScreen extends Screen {
             float tx = cx + Mth.cos(angle) * l.size(radius + 115);
             float ty = cy + Mth.sin(angle) * l.size(radius + 85);
             int bonus = this.step < SUMMARY ? picked(this.step).bonus(attributes[i]) : 0;
+            if (this.step == 0 && subspecies() != null) {
+                bonus += subspecies().bonus(attributes[i]);
+            }
             String name = I18n.get(attributes[i].translationKey());
             UiKit.title(g, name, tx, ty - l.size(28), l.size(4.6f), 1, UiKit.MUTED);
             String value = sheet.total(attributes[i]) + (bonus == 0 ? "" : bonus > 0 ? " +" + bonus : " " + bonus);
@@ -452,7 +542,7 @@ public class CharacterCreationScreen extends Screen {
 
     private void summary(GuiGraphicsExtractor g, MenuLayout l, float u, float t) {
         for (int i = 0; i < SUMMARY; i++) {
-            Category.Option option = picked(i);
+            Category.Option option = shown(i);
             float in = UiKit.easeOutBack((this.stepTime - i * 0.09f) / 0.34f);
             float x = 250 - (1 - in) * 1300;
             float y = ROW_Y + i * 280;
@@ -461,8 +551,9 @@ public class CharacterCreationScreen extends Screen {
             icon(g, option, l.x(x + 190 + 46 * h), l.y(y + 110), l.size(160));
             MenuText.draw(g, I18n.get(STEPS[i].translationKey()).toUpperCase(), l.x(x + 330 + 46 * h), l.y(y + 40),
                     l.size(5), 1, UiKit.MUTED);
-            MenuText.draw(g, I18n.get(STEPS[i].nameKey(option)), l.x(x + 330 + 46 * h), l.y(y + 115), l.size(9.5f), 1,
-                    UiKit.PAPER);
+            String name = shownName(i);
+            MenuText.draw(g, name, l.x(x + 330 + 46 * h), l.y(y + 115),
+                    Math.min(l.size(9.5f), l.size(440) / MenuText.width(name, 1)), 1, UiKit.PAPER);
         }
         // retrato: o rosto da skin do jogador dentro do recorte
         float in = UiKit.easeOutBack(this.stepTime / 0.45f);
@@ -472,11 +563,7 @@ public class CharacterCreationScreen extends Screen {
         diamond(g, cx + l.size(30), cy + l.size(36), l.size(470) * in, 0, 11 + frame, UiKit.solid(UiKit.INK));
         diamond(g, cx, cy, l.size(470) * in, 0, 11 + frame, UiKit.solid(UiKit.PAPER));
         diamond(g, cx, cy, l.size(420) * in, 0, 23 + frame, UiKit.solid(picked(1).color()));
-        int face = Math.max(8, Math.round(l.size(440) * in / 8) * 8);
-        if (this.minecraft.player != null) {
-            PlayerFaceExtractor.extractRenderState(g, this.minecraft.player.getSkin(), Math.round(cx) - face / 2,
-                    Math.round(cy) - face / 2 + Math.round(l.size(Mth.sin(t * 2.2f) * 14)), face);
-        }
+        icon(g, shown(0), cx, cy + l.size(Mth.sin(t * 2.2f) * 14), l.size(560) * in);
         String name = this.minecraft.getUser().getName();
         UiKit.ribbon(g, l.x(CENTER_X - 390), l.y(1560), l.size(900), l.size(140), u);
         UiKit.title(g, name, l.x(CENTER_X + 80), l.y(1630), Math.min(l.size(12), l.size(780) / MenuText.width(name, 1)),
@@ -539,36 +626,43 @@ public class CharacterCreationScreen extends Screen {
         icon(g, option, cx, cy, size, 0xFFFFFFFF);
     }
 
-    /** item vanilla, retrato de raça ou o rosto do jogador (humano). {@code tint} escurece para fazer sombra. */
+    /** item vanilla ou a cabeça da raça. {@code tint} escurece para fazer sombra. */
     private void icon(GuiGraphicsExtractor g, Category.Option option, float cx, float cy, float size, int tint) {
         if (size < 2) {
             return;
         }
         String icon = option.icon();
-        if (icon.equals("player")) {
-            int face = Math.round(size * 0.82f);
-            if (tint != 0xFFFFFFFF) {
-                g.fill(Math.round(cx) - face / 2, Math.round(cy) - face / 2, Math.round(cx) + face / 2,
-                        Math.round(cy) + face / 2, tint);
-            } else if (this.minecraft.player != null) {
-                PlayerFaceExtractor.extractRenderState(g, this.minecraft.player.getSkin(), Math.round(cx) - face / 2,
-                        Math.round(cy) - face / 2, face);
-            }
-            return;
-        }
-        if (icon.startsWith("race_")) {
-            int[] dim = switch (icon) {
-                case "race_broto" -> new int[]{179, 230};
-                case "race_barro" -> new int[]{127, 195};
-                default -> new int[]{287, 225};
-            };
-            float scale = size / Math.max(dim[0], dim[1]) * 1.15f;
-            MenuDraw.image(g, UcdmRpg.id("textures/gui/character/" + icon + ".png"), dim[0], dim[1], cx, cy,
-                    dim[0] * scale, dim[1] * scale, 0, tint);
+        if (icon.startsWith("head:")) {
+            head(g, icon.substring(5), cx, cy, size, tint);
             return;
         }
         int pixels = Math.max(16, Math.round(size / 16) * 16);
         g.blit(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/item/" + icon + ".png"),
                 Math.round(cx) - pixels / 2, Math.round(cy) - pixels / 2, 0f, 0f, pixels, pixels, 16, 16, 16, 16, tint);
+    }
+
+    /**
+     * O rosto da skin do jogador com os traços da raça: uma camada atrás (asas, pontas) e uma na frente (orelhas,
+     * chifres, implantes). As camadas têm 32x32 e o rosto ocupa o quadrado de 16x16 que começa em (8, 11).
+     */
+    private void head(GuiGraphicsExtractor g, String look, float cx, float cy, float size, int tint) {
+        int canvas = Math.max(32, Math.round(size * 1.4f / 32) * 32);
+        int face = canvas / 2;
+        int left = Math.round(cx) - canvas / 2;
+        int top = Math.round(cy) - canvas / 2;
+        int faceX = left + canvas / 4;
+        int faceY = top + canvas * 11 / 32;
+        layer(g, look + "_back", left, top, canvas, tint);
+        if (tint != 0xFFFFFFFF) {
+            g.fill(faceX, faceY, faceX + face, faceY + face, tint);
+        } else if (this.minecraft.player != null) {
+            PlayerFaceExtractor.extractRenderState(g, this.minecraft.player.getSkin(), faceX, faceY, face);
+        }
+        layer(g, look + "_front", left, top, canvas, tint);
+    }
+
+    private static void layer(GuiGraphicsExtractor g, String name, int left, int top, int size, int tint) {
+        g.blit(RenderPipelines.GUI_TEXTURED, UcdmRpg.id("textures/gui/character/" + name + ".png"), left, top, 0f, 0f,
+                size, size, 32, 32, 32, 32, tint);
     }
 }

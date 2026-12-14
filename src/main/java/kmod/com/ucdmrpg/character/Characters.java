@@ -25,9 +25,15 @@ public final class Characters {
     private Characters() {
     }
 
+    /** tem um personagem que ainda vale (um salvo com raça que saiu do mod precisa ser refeito). */
+    public static boolean has(AttachmentTarget player) {
+        CharacterSheet sheet = player.getAttached(SHEET);
+        return sheet != null && sheet.isValid();
+    }
+
     /** Aceita a escolha só se ela for válida e o jogador ainda não tiver personagem. */
     public static boolean choose(AttachmentTarget player, CharacterSheet sheet) {
-        if (player.hasAttached(SHEET) || !sheet.isValid()) {
+        if (has(player) || !sheet.isValid()) {
             return false;
         }
         player.setAttached(SHEET, sheet);
@@ -35,7 +41,7 @@ public final class Characters {
     }
 
     private static void askIfNeeded(ServerPlayer player) {
-        if (!player.hasAttached(SHEET) && ServerPlayNetworking.canSend(player, CharacterPackets.Open.TYPE)) {
+        if (!has(player) && ServerPlayNetworking.canSend(player, CharacterPackets.Open.TYPE)) {
             ServerPlayNetworking.send(player, new CharacterPackets.Open());
         }
     }
@@ -49,7 +55,7 @@ public final class Characters {
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayer player)
-                        || player.hasAttached(SHEET)
+                        || has(player)
                         || player.tickCount > PROTECTION_TICKS
                         || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                         || !ServerPlayNetworking.canSend(player, CharacterPackets.Open.TYPE));

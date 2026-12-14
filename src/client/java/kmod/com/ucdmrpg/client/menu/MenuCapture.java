@@ -89,9 +89,15 @@ public final class MenuCapture {
         shot(0.4f, "3_carregando");
         // criação de personagem: um print de cada passo, escolhendo com as setas
         shot(mc -> mc.gui.screen() instanceof CharacterCreationScreen, 1.5f, "p1_raca");
-        // clique de mouse na raça Broto e no botão Próximo
-        step(mc -> true, 0.2f, mc -> clickDesign(mc, 650, 830));
-        shot(1.2f, "p2_raca_broto");
+        // passa por todas as raças com as setas, para conferir os retratos
+        for (String race : new String[]{"cyberhuman", "demihuman", "beast", "ondina", "revenant", "wardenborn"}) {
+            step(mc -> true, 0.1f, mc -> key(mc, InputConstants.KEY_DOWN));
+            shot(1f, "p2_" + race);
+        }
+        // clique de mouse em Demi-Human, depois na sub-espécie Raposa e no botão Próximo
+        step(mc -> true, 0.2f, mc -> clickDesign(mc, 650, 955));
+        step(mc -> true, 0.6f, mc -> clickDesign(mc, 2260, 1660));
+        shot(1f, "p2_demihuman_raposa");
         step(mc -> true, 0.1f, mc -> UcdmRpg.LOGGER.info("fps na criacao de personagem: {}", mc.getFps()));
         step(mc -> true, 0.2f, mc -> clickDesign(mc, 2350, 1875));
         step(mc -> true, 0.3f, mc -> mc.getWindow().setWindowed(1280, 720));

@@ -4,16 +4,28 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * As escolhas da criação de personagem. CONTEÚDO PROVISÓRIO: trocar pelas raças/classes do universo UCDM aqui
- * (ids, ícones e bônus) e nos arquivos de idioma (nomes e descrições).
+ * As escolhas da criação de personagem. As raças foram passadas pelo usuário; os bônus delas, as sub-espécies de
+ * Beast e as classes, arquétipos e origens são PROVISÓRIOS (ajustar aqui e nos arquivos de idioma).
  * Ordem dos bônus: força, resistência, vitalidade, agilidade, energia, controle.
  */
 public enum Category {
+    // ícone "head:x" = rosto do jogador com os traços da raça (textures/gui/character/x_back e x_front)
     RACE(List.of(
-            option("human", "player", 0xE8B48C, 1, 1, 1, 1, 1, 1),
-            option("sprout", "race_broto", 0x3FBF5A, 0, 0, 2, 0, 3, 1),
-            option("clay", "race_barro", 0xB97D4B, 2, 3, 2, -1, 0, 0),
-            option("beast", "race_fera", 0xD9453B, 3, 0, 1, 3, 0, -1))),
+            option("human", "head:human", 0xE8B48C, 1, 1, 1, 1, 1, 1),
+            option("cyberhuman", "head:cyberhuman", 0x35D0C0, 1, 2, 0, 1, 0, 2),
+            race("demihuman", "head:demihuman_cat", 0xFF9F6E, List.of(
+                            option("dog", "head:demihuman_dog", 0xD99A5B, 0, 1, 0, 0, 0, 0),
+                            option("cat", "head:demihuman_cat", 0xFF9F6E, 0, 0, 0, 1, 0, 0),
+                            option("fox", "head:demihuman_fox", 0xFF7A2E, 0, 0, 0, 0, 0, 1)),
+                    0, 0, 1, 3, 0, 2),
+            race("beast", "head:beast_horned", 0xD9453B, List.of(
+                            option("horned", "head:beast_horned", 0xD9453B, 1, 0, 0, 0, 0, 0),
+                            option("winged", "head:beast_winged", 0xC9577A, 0, 0, 0, 1, 0, 0),
+                            option("draconic", "head:beast_draconic", 0x8E3FBF, 0, 0, 0, 0, 1, 0)),
+                    3, 1, 2, 0, 0, 0),
+            option("ondina", "head:ondina", 0x3F8CFF, 0, 0, 1, 2, 2, 1),
+            option("revenant", "head:revenant", 0x7FA36B, 1, 3, 2, -1, 1, 0),
+            option("wardenborn", "head:wardenborn", 0x12A6A6, 3, 1, 0, 0, 3, -1))),
     CLASS(List.of(
             option("fighter", "iron_sword", 0xEE2D2A, 3, 1, 1, 1, 0, 0),
             option("marksman", "bow", 0xFFB03A, 0, 0, 0, 3, 1, 2),
@@ -32,10 +44,22 @@ public enum Category {
             option("lab", "glass_bottle", 0x9FE8FF, 0, 0, 0, 0, 2, 1),
             option("frontier", "ender_eye", 0x9A6BFF, 0, 0, 0, 2, 1, 0)));
 
-    /** @param icon item vanilla, "player" (rosto da skin) ou retrato em textures/gui/character */
-    public record Option(String id, String icon, int color, int[] bonus) {
+    /**
+     * @param icon item vanilla ou "head:x" (rosto do jogador com os traços da raça)
+     * @param variants sub-espécies (vazio quando a opção não tem)
+     */
+    public record Option(String id, String icon, int color, int[] bonus, List<Option> variants) {
         public int bonus(Attribute attribute) {
             return this.bonus[attribute.ordinal()];
+        }
+
+        public Option variant(String id) {
+            for (Option variant : this.variants) {
+                if (variant.id().equals(id)) {
+                    return variant;
+                }
+            }
+            return null;
         }
     }
 
@@ -46,7 +70,11 @@ public enum Category {
     }
 
     private static Option option(String id, String icon, int color, int... bonus) {
-        return new Option(id, icon, color, bonus);
+        return new Option(id, icon, color, bonus, List.of());
+    }
+
+    private static Option race(String id, String icon, int color, List<Option> variants, int... bonus) {
+        return new Option(id, icon, color, bonus, variants);
     }
 
     public List<Option> options() {

@@ -6,13 +6,18 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-/** As escolhas de um jogador, salvas com ele no mundo. */
-public record CharacterSheet(String race, String clazz, String archetype, String origin) {
+/**
+ * As escolhas de um jogador, salvas com ele no mundo.
+ *
+ * @param variant sub-espécie da raça ("" quando a raça não tem)
+ */
+public record CharacterSheet(String race, String clazz, String archetype, String origin, String variant) {
     public static final Codec<CharacterSheet> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("race").forGetter(CharacterSheet::race),
             Codec.STRING.fieldOf("class").forGetter(CharacterSheet::clazz),
             Codec.STRING.fieldOf("archetype").forGetter(CharacterSheet::archetype),
-            Codec.STRING.fieldOf("origin").forGetter(CharacterSheet::origin)
+            Codec.STRING.fieldOf("origin").forGetter(CharacterSheet::origin),
+            Codec.STRING.optionalFieldOf("variant", "").forGetter(CharacterSheet::variant)
     ).apply(i, CharacterSheet::new));
 
     public static final StreamCodec<ByteBuf, CharacterSheet> STREAM_CODEC = StreamCodec.composite(
@@ -20,6 +25,7 @@ public record CharacterSheet(String race, String clazz, String archetype, String
             ByteBufCodecs.stringUtf8(32), CharacterSheet::clazz,
             ByteBufCodecs.stringUtf8(32), CharacterSheet::archetype,
             ByteBufCodecs.stringUtf8(32), CharacterSheet::origin,
+            ByteBufCodecs.stringUtf8(32), CharacterSheet::variant,
             CharacterSheet::new);
 
     public String id(Category category) {
@@ -37,10 +43,17 @@ public record CharacterSheet(String race, String clazz, String archetype, String
                 return false;
             }
         }
-        return true;
+        Category.Option race = Category.RACE.byId(this.race);
+        return race.variants().isEmpty() ? this.variant.isEmpty() : race.variant(this.variant) != null;
     }
 
-    /** valor final de um atributo: base + bônus de cada escolha. */
+    /** a sub-espécie escolhida, ou null. */
+    public Category.Option subspecies() {
+        Category.Option race = Category.RACE.byId(this.race);
+        return race == null ? null : race.variant(this.variant);
+    }
+
+    /** valor final de um atributo: base + bônus de cada escolha e da sub-espécie. */
     public int total(Attribute attribute) {
         int total = Attribute.BASE;
         for (Category category : Category.values()) {
@@ -49,6 +62,7 @@ public record CharacterSheet(String race, String clazz, String archetype, String
                 total += option.bonus(attribute);
             }
         }
-        return total;
+        Category.Option subspecies = subspecies();
+        return subspecies == null ? total : total + subspecies.bonus(attribute);
     }
 }
