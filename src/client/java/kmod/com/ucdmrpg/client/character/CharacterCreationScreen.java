@@ -482,13 +482,37 @@ public class CharacterCreationScreen extends Screen {
     private void details(GuiGraphicsExtractor g, MenuLayout l, float u, float t) {
         Category category = STEPS[this.step];
         Category.Option option = picked(this.step);
+        int accent = shown(this.step).color();
         float in = UiKit.easeOut(this.stepTime / 0.35f);
-        float x = 2520 + (1 - in) * 1400;
-        UiKit.panel(g, l.x(x), l.y(540), l.size(1060), l.size(1190), u, 3, t);
-        int px = Math.max(1, (int) l.size(7.5f));
-        UiKit.paragraph(g, Component.translatable(category.descriptionKey(option)), l.x(x + 70), l.y(610),
-                l.size(920), px, UiKit.solid(0xEDE6F2));
-        hexagon(g, l, u, x + 530, 1310, 265, t);
+        float x = 2450 + (1 - in) * 1400;
+        UiKit.panel(g, l.x(x), l.y(520), l.size(1220), l.size(1240), u, 3, t);
+
+        // faixa da frase, na cor da opção
+        String base = category.nameKey(option);
+        String tag = I18n.get(base + ".tag").toUpperCase();
+        float tagPx = Math.min(l.size(7.2f), l.size(1080) / MenuText.width(tag, 1));
+        UiKit.polygon(g, UiKit.slanted(l.x(x + 40), l.y(560), l.size(1140), l.size(110), l.size(34)),
+                UiKit.solid(UiKit.mix(accent, UiKit.INK, 0.55f)));
+        UiKit.polygon(g, UiKit.slanted(l.x(x + 40), l.y(560), l.size(26), l.size(110), l.size(34)), UiKit.solid(accent));
+        UiKit.title(g, tag, l.x(x + 630), l.y(615), tagPx, 1, UiKit.GOLD);
+
+        int px = Math.max(1, Math.round(l.size(5.6f)));
+        float y = l.y(705);
+        y += UiKit.paragraph(g, Component.translatable(category.descriptionKey(option)), l.x(x + 70), y, l.size(1080),
+                px, UiKit.solid(0xEDE6F2));
+        y += l.size(22);
+        // traços: losango na cor da opção, nome em dourado e o que faz
+        for (int i = 1; !I18n.get(base + ".trait" + i).equals(base + ".trait" + i); i++) {
+            String[] trait = I18n.get(base + ".trait" + i).split(": ", 2);
+            float pop = UiKit.easeOutBack((this.stepTime - 0.08f * i) / 0.3f);
+            diamond(g, l.x(x + 84), y + px * 4, l.size(26) * pop, t * 0.8f, 60 + i, UiKit.solid(accent));
+            diamond(g, l.x(x + 84), y + px * 4, l.size(11) * pop, t * 0.8f, 60 + i, UiKit.solid(UiKit.PAPER));
+            Component text = trait.length < 2 ? Component.literal(trait[0])
+                    : Component.literal(trait[0] + "  ").withColor(UiKit.GOLD)
+                    .append(Component.literal(trait[1]).withColor(0xCFC4D8));
+            y += UiKit.paragraph(g, text, l.x(x + 130), y, l.size(1020), px, 0xFFFFFFFF) + l.size(18);
+        }
+        hexagon(g, l, u, x + 610, 1440, 170, t);
     }
 
     /** gráfico de seis pontas com os totais; a parte dourada é o que a escolha atual acrescenta. */
@@ -526,18 +550,29 @@ public class CharacterCreationScreen extends Screen {
         }
         for (int i = 0; i < 6; i++) {
             float angle = -Mth.HALF_PI + i * Mth.PI / 3;
-            float tx = cx + Mth.cos(angle) * l.size(radius + 115);
-            float ty = cy + Mth.sin(angle) * l.size(radius + 85);
+            float tx = cx + Mth.cos(angle) * l.size(radius + (i % 3 == 0 ? 70 : 205));
+            float ty = cy + Mth.sin(angle) * l.size(radius + 62);
             int bonus = this.step < SUMMARY ? picked(this.step).bonus(attributes[i]) : 0;
             if (this.step == 0 && subspecies() != null) {
                 bonus += subspecies().bonus(attributes[i]);
             }
-            String name = I18n.get(attributes[i].translationKey());
-            UiKit.title(g, name, tx, ty - l.size(28), l.size(4.6f), 1, UiKit.MUTED);
+            String name = I18n.get(attributes[i].translationKey()).toUpperCase();
             String value = sheet.total(attributes[i]) + (bonus == 0 ? "" : bonus > 0 ? " +" + bonus : " " + bonus);
-            UiKit.title(g, value, tx, ty + l.size(28), l.size(6.5f), 1,
-                    bonus > 0 ? UiKit.GOLD : bonus < 0 ? 0xFF7A72 : UiKit.PAPER);
+            int color = bonus > 0 ? UiKit.GOLD : bonus < 0 ? 0xFF7A72 : UiKit.PAPER;
+            float nameSize = l.size(4.4f);
+            float wide = Math.max(MenuText.width(name, nameSize), MenuText.width(value, l.size(6.5f)));
+            float icon = l.size(66) * (bonus > 0 ? 1.12f + 0.06f * Mth.sin(t * 5 + i) : 1);
+            // topo e base: ícone ao lado; laterais: ícone voltado para o gráfico
+            float ix = i % 3 == 0 ? tx - wide / 2 - l.size(48)
+                    : tx + (i < 3 ? -1 : 1) * (wide / 2 + l.size(46));
+            icon(g, attributes[i], ix, ty, icon);
+            UiKit.title(g, name, tx, ty - l.size(28), nameSize, 1, attributes[i].color());
+            UiKit.title(g, value, tx, ty + l.size(28), l.size(6.5f), 1, color);
         }
+    }
+
+    private static void icon(GuiGraphicsExtractor g, Attribute attribute, float cx, float cy, float size) {
+        MenuDraw.image(g, attribute.icon(), 11, 11, cx, cy, size, size, 0, 0xFFFFFFFF);
     }
 
     private void summary(GuiGraphicsExtractor g, MenuLayout l, float u, float t) {
@@ -571,7 +606,7 @@ public class CharacterCreationScreen extends Screen {
 
         float slide = (1 - UiKit.easeOut(this.stepTime / 0.35f)) * 1400;
         UiKit.panel(g, l.x(2620 + slide), l.y(540), l.size(960), l.size(1190), u, 5, t);
-        hexagon(g, l, u, 3100 + slide, 1130, 290, t);
+        hexagon(g, l, u, 3100 + slide, 1130, 210, t);
     }
 
     private void footer(GuiGraphicsExtractor g, MenuLayout l, float u, float t) {

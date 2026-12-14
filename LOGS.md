@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.5.0** (exportada em 2026-12-14) |
+| Versão atual | **0.6.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 5 passando |
-| Pendências abertas | poderes das raças e efeito real dos atributos |
+| Pendências abertas | treino, HUD, combate, efeitos e cutscenes |
 
 ## Pastas
 

@@ -2,6 +2,12 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.6.0 — Descrições e status decorados
+<!-- tags: personagem -->
+
+- Criação de personagem: cada raça, classe, arquétipo e origem ganhou uma frase de efeito, descrição e os traços que ela dá.
+- Os atributos têm cor e ícone próprios no gráfico, e o que a escolha acrescenta aparece em dourado, com o ícone pulsando.
+
 ## 0.5.0 — Raças do UCDM
 <!-- tags: personagem -->
 
