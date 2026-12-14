@@ -20,7 +20,7 @@ import java.util.Locale;
  */
 public final class VfxTypes {
     public enum Shape {
-        ARC, RING, ORB, BURST, FLAME, SHIELD, BOLT;
+        ARC, RING, ORB, BURST, FLAME, SHIELD, BOLT, STREAK, SOLID, HEX;
 
         private RenderType type;
 

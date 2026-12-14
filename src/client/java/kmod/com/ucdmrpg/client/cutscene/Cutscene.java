@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.cutscene;
 
+import kmod.com.ucdmrpg.client.ui.Caps;
 import kmod.com.ucdmrpg.character.Category;
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
@@ -477,7 +478,7 @@ public final class Cutscene {
             var font = Minecraft.getInstance().font;
             String skip = I18n.get("cutscene.ucdmrpg.skip",
                     Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage().getString());
-            g.text(font, skip, w - font.width(skip) - 8, h - 12, MenuDraw.argb(0.55f, UiKit.MUTED), true);
+            g.text(font, Caps.of(skip), w - Caps.width(skip) - 8, h - 12, MenuDraw.argb(0.55f, UiKit.MUTED), true);
         }
         float black = time < 12 ? 1 - time / 12f : Mth.clamp((time - (LENGTH - OUTRO)) / (OUTRO - 2f), 0, 1);
         if (black > 0) {
@@ -488,7 +489,7 @@ public final class Cutscene {
     /** a faixa com o nome da raça, que entra batendo, com a frase embaixo. */
     private static void title(GuiGraphicsExtractor g, int w, int h, float age, float u) {
         Category.Option option = Category.RACE.byId(race);
-        String name = I18n.get(Category.RACE.nameKey(option)).toUpperCase();
+        String name = I18n.get(Category.RACE.nameKey(option));
         String tag = I18n.get(Category.RACE.nameKey(option) + ".tag");
         float px = Math.max(2, Math.round(h / 150f));
         float width = MenuText.width(name, px) + px * 14;
@@ -502,9 +503,9 @@ public final class Cutscene {
             var font = Minecraft.getInstance().font;
             int tx = Math.round(x + px * 4 - (1 - late) * 60);
             int ty = Math.round(y + px * 17);
-            g.fill(tx - 4, ty - 2, tx + font.width(tag) + 6, ty + 10, MenuDraw.argb(0.85f * late, UiKit.INK));
+            g.fill(tx - 4, ty - 2, tx + Caps.width(tag) + 6, ty + 10, MenuDraw.argb(0.85f * late, UiKit.INK));
             g.fill(tx - 4, ty - 2, tx - 2, ty + 10, MenuDraw.argb(late, option.color()));
-            g.text(font, tag, tx + 2, ty, MenuDraw.argb(late, UiKit.GOLD), true);
+            g.text(font, Caps.of(tag), tx + 2, ty, MenuDraw.argb(late, UiKit.GOLD), true);
         }
     }
 }

@@ -371,7 +371,7 @@ public class CharacterCreationScreen extends Screen {
             UiKit.strip(g, l.x(zone.x), l.y(zone.y), l.size(zone.w - 46), l.size(zone.h - 20), u,
                     current ? UiKit.GOLD : UiKit.RUNE, h, current ? 1 : 0);
             String name = I18n.get(i == SUMMARY ? "character.ucdmrpg.summary" : STEPS[i].translationKey());
-            String text = (i + 1) + "  " + name.toUpperCase();
+            String text = (i + 1) + "  " + name;
             UiKit.title(g, text, l.x(zone.x + 340 + 40 * (current ? 1 : h)), l.y(zone.y + 45), l.size(6.5f), 1,
                     current ? UiKit.GOLD : UiKit.PAPER);
         }
@@ -434,7 +434,7 @@ public class CharacterCreationScreen extends Screen {
         icon(g, option, cx + l.size(18), cy + bob + l.size(22), big, 0x90000000);
         icon(g, option, cx, cy + bob, big);
 
-        String name = I18n.get(category.nameKey(picked(this.step))).toUpperCase();
+        String name = I18n.get(category.nameKey(picked(this.step)));
         float px = Math.min(l.size(13), l.size(900) / MenuText.width(name, 1));
         float ribbon = chips ? 1415 : 1580;
         UiKit.ribbon(g, l.x(CENTER_X - 520), l.y(ribbon), l.size(1000), l.size(150), u);
@@ -457,7 +457,7 @@ public class CharacterCreationScreen extends Screen {
             float y = zone.y + (1 - in) * 500 - (selected ? 14 : 0);
             UiKit.strip(g, l.x(zone.x), l.y(y), l.size(zone.w - 40), l.size(zone.h - 20), u, option.color(), h,
                     selected ? 1 : 0);
-            String name = I18n.get(Category.RACE.nameKey(picked(0)) + "." + option.id()).toUpperCase();
+            String name = I18n.get(Category.RACE.nameKey(picked(0)) + "." + option.id());
             // acompanha a tira, que anda para o lado quando escolhida
             float middle = zone.x + zone.w / 2 - 14 + 46 * Math.max(h, selected ? 1 : 0);
             UiKit.title(g, name, l.x(middle), l.y(y + 60),
@@ -491,7 +491,7 @@ public class CharacterCreationScreen extends Screen {
 
         // faixa da frase, na cor da opção
         String base = category.nameKey(option);
-        String tag = I18n.get(base + ".tag").toUpperCase();
+        String tag = I18n.get(base + ".tag");
         float tagPx = Math.min(l.size(7.2f), l.size(1080) / MenuText.width(tag, 1));
         UiKit.polygon(g, UiKit.slanted(l.x(x + 40), l.y(560), l.size(1140), l.size(110), l.size(34)),
                 UiKit.solid(UiKit.mix(accent, UiKit.INK, 0.55f)));
@@ -558,7 +558,7 @@ public class CharacterCreationScreen extends Screen {
             if (this.step == 0 && subspecies() != null) {
                 bonus += subspecies().bonus(attributes[i]);
             }
-            String name = I18n.get(attributes[i].translationKey()).toUpperCase();
+            String name = I18n.get(attributes[i].translationKey());
             String value = sheet.total(attributes[i]) + (bonus == 0 ? "" : bonus > 0 ? " +" + bonus : " " + bonus);
             int color = bonus > 0 ? UiKit.GOLD : bonus < 0 ? 0xFF7A72 : UiKit.PAPER;
             float nameSize = l.size(4.4f);
@@ -586,7 +586,7 @@ public class CharacterCreationScreen extends Screen {
             float h = this.hover[14 + i];
             UiKit.strip(g, l.x(x), l.y(y), l.size(800), l.size(220), u, option.color(), h, 0);
             icon(g, option, l.x(x + 190 + 46 * h), l.y(y + 110), l.size(160));
-            MenuText.draw(g, I18n.get(STEPS[i].translationKey()).toUpperCase(), l.x(x + 330 + 46 * h), l.y(y + 40),
+            MenuText.draw(g, I18n.get(STEPS[i].translationKey()), l.x(x + 330 + 46 * h), l.y(y + 40),
                     l.size(5), 1, UiKit.MUTED);
             String name = shownName(i);
             MenuText.draw(g, name, l.x(x + 330 + 46 * h), l.y(y + 115),
@@ -629,7 +629,7 @@ public class CharacterCreationScreen extends Screen {
             float pulse = zone.id.equals("begin") ? 0.5f + 0.5f * Mth.sin(t * 4) : 0;
             UiKit.strip(g, l.x(zone.x), l.y(zone.y), l.size(zone.w - 60), l.size(zone.h - 20), u,
                     main ? UiKit.RED : UiKit.RUNE, h, main ? 0.45f + 0.55f * pulse : 0);
-            String text = I18n.get(key).toUpperCase();
+            String text = I18n.get(key);
             float px = Math.min(l.size(zone.id.equals("begin") ? 11 : zone.id.equals("leave") ? 5.5f : 8),
                     l.size(zone.w - 150) / MenuText.width(text, 1));
             UiKit.title(g, text, l.x(zone.x + zone.w / 2 + 30 * h), l.y(zone.y + (zone.h - 20) / 2), px, 1,

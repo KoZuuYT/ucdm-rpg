@@ -62,3 +62,12 @@ Toda mecânica nova entrega, junto: som (vanilla em camadas, com tom variado), p
 `spark`, `shard`, `wisp`, `rune`), efeito com shader (`Fx` no servidor, desenho em `client/vfx`, pixelado) e, quando o
 corpo se mexe, animação por quadros-chave com antecipação, impacto, sobra e assentamento. Tremor de câmera só em
 impacto forte e sempre respeitando a opção "Efeitos de tela".
+
+## HUD (0.12.0)
+
+- Cada peça do HUD é um `Piece` (em `client/hud`), desenhada no próprio espaço em unidades; o jogador move, gira e
+  redimensiona. Peça nova = entrada no `Piece`, nome em `hud.ucdmrpg.piece.<id>` e desenho no `RpgHud`.
+- Volume: sombra de contato atrás, friso iluminado em cima, miolo escuro, barras com luz quente em cima e sombra roxa
+  embaixo (`HudStyle`). Texto sempre com contorno preto e escala em pixels inteiros.
+- Texto da interface do mod sempre na fonte Small Caps (`ui/Caps`; arte em `tools/menu/make_font.py`).
+- Armadura e fome ficam acima da hotbar, como o jogador está acostumado.

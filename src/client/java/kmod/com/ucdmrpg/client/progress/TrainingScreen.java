@@ -1,10 +1,13 @@
 package kmod.com.ucdmrpg.client.progress;
 
+import kmod.com.ucdmrpg.client.ui.Caps;
 import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Category;
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.client.Keys;
+import kmod.com.ucdmrpg.client.hud.HudEditorScreen;
+import kmod.com.ucdmrpg.client.hud.HudSounds;
 import kmod.com.ucdmrpg.client.menu.MenuDraw;
 import kmod.com.ucdmrpg.client.menu.MenuText;
 import kmod.com.ucdmrpg.client.menu.MenuTheme;
@@ -49,6 +52,19 @@ public class TrainingScreen extends Screen {
     }
 
     @Override
+    protected void init() {
+        if (this.openTime == 0) {
+            HudSounds.menu(true);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        HudSounds.menu(false);
+        super.onClose();
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }
@@ -82,6 +98,9 @@ public class TrainingScreen extends Screen {
                 return 10 + i;
             }
         }
+        if (l.over(x, y, 3000, 180, 580, 130)) {
+            return 14;
+        }
         return l.over(x, y, 3200, 1740, 380, 130) ? 9 : -1;
     }
 
@@ -103,6 +122,11 @@ public class TrainingScreen extends Screen {
             return false;
         }
         int zone = zoneAt(event.x(), event.y());
+        if (zone == 14) {
+            MenuDraw.sound(SoundEvents.BOOK_PAGE_TURN, 1.2f, 1f);
+            this.minecraft.gui.setScreen(new HudEditorScreen());
+            return true;
+        }
         if (zone < 0 || zone > 9) {
             return false;
         }
@@ -167,6 +191,11 @@ public class TrainingScreen extends Screen {
         UiKit.ribbon(g, l.x(260), l.y(180), l.size(1200), l.size(130), u);
         UiKit.title(g, I18n.get("training.ucdmrpg.title"), l.x(880), l.y(245), l.size(11), 1, UiKit.PAPER);
 
+        UiKit.strip(g, l.x(3000), l.y(190), l.size(540), l.size(110), u, UiKit.RUNE, this.hover[14], 0);
+        String hud = I18n.get("training.ucdmrpg.hud");
+        UiKit.title(g, hud, l.x(3290) + UiKit.shift(u, this.hover[14], 0), l.y(245),
+                Math.min(l.size(6), l.size(440) / MenuText.width(hud, 1)), 1, UiKit.PAPER);
+
         card(g, l, u, t, stats, sheet);
         rows(g, l, u, t, stats);
         footer(g, l, u, t, stats);
@@ -201,7 +230,7 @@ public class TrainingScreen extends Screen {
             float on = this.hover[10 + i];
             float move = UiKit.shift(u, on, 0);
             UiKit.strip(g, l.x(x + 80), l.y(y), l.size(1020), l.size(118), u, color, on, 0);
-            MenuText.draw(g, I18n.get(category.translationKey()).toUpperCase(), l.x(x + 160) + move, l.y(y + 40),
+            MenuText.draw(g, I18n.get(category.translationKey()), l.x(x + 160) + move, l.y(y + 40),
                     l.size(4.6f), 1, UiKit.MUTED);
             MenuText.draw(g, values[i], l.x(x + 500) + move, l.y(y + 30),
                     Math.min(l.size(6.5f), l.size(570) / MenuText.width(values[i], 1)), 1, UiKit.PAPER);
@@ -254,7 +283,7 @@ public class TrainingScreen extends Screen {
         float inner = width - l.size(140);
         float height = l.size(240);
         for (Component block : blocks) {
-            height += this.font.split(block, Math.max(40, (int) (inner / px))).size() * px * 11 + l.size(26);
+            height += this.font.split(Caps.of(block), Math.max(40, (int) (inner / px))).size() * px * 11 + l.size(26);
         }
         float pop = UiKit.easeOutBack(this.balloonTime / 0.18f);
         float scale = this.minecraft.getWindow().getGuiScale();
@@ -304,7 +333,7 @@ public class TrainingScreen extends Screen {
                     0);
             MenuDraw.image(g, attribute.icon(), 11, 11, l.x(x + 170), l.y(y + 90), l.size(120 + 40 * pop),
                     l.size(120 + 40 * pop), 0, 0xFFFFFFFF);
-            MenuText.draw(g, I18n.get(attribute.translationKey()).toUpperCase(), l.x(x + 270), l.y(y + 30), l.size(7), 1,
+            MenuText.draw(g, I18n.get(attribute.translationKey()), l.x(x + 270), l.y(y + 30), l.size(7), 1,
                     attribute.color());
             String effect = effect(stats, attribute);
             MenuText.draw(g, effect, l.x(x + 270), l.y(y + 115),
@@ -357,7 +386,7 @@ public class TrainingScreen extends Screen {
                     selected ? UiKit.GOLD : UiKit.PAPER);
         }
         UiKit.strip(g, l.x(3200), l.y(1740), l.size(320), l.size(110), u, UiKit.RED, this.hover[9], 0);
-        UiKit.title(g, I18n.get("training.ucdmrpg.close").toUpperCase(),
+        UiKit.title(g, I18n.get("training.ucdmrpg.close"),
                 l.x(3370) + UiKit.shift(u, this.hover[9], 0), l.y(1795), l.size(6.5f), 1,
                 UiKit.PAPER);
     }

@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.menu;
 
+import kmod.com.ucdmrpg.client.ui.Caps;
 import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.menu.MenuLayout;
@@ -73,7 +74,7 @@ public class ChangelogScreen extends Screen {
             StringBuilder line = new StringBuilder();
             for (String word : text.split(" ")) {
                 String candidate = line.isEmpty() ? word : line + " " + word;
-                if (this.font.width(candidate) > width - indent && !line.isEmpty()) {
+                if (Caps.width(candidate) > width - indent && !line.isEmpty()) {
                     lines.add(new Line(line.toString(), color, indent));
                     line = new StringBuilder(word);
                 } else {
@@ -123,7 +124,7 @@ public class ChangelogScreen extends Screen {
         g.pose().scale(px, px);
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
-            g.text(this.font, line.text(), line.indent(), i * lineH, line.color(), true);
+            g.text(this.font, Caps.of(line.text()), line.indent(), i * lineH, line.color(), true);
         }
         g.pose().popMatrix();
         g.disableScissor();

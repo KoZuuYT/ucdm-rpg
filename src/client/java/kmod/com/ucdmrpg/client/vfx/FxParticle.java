@@ -62,5 +62,8 @@ public class FxParticle extends SingleQuadParticle {
         provider(ModParticles.SHARD, 12, 0.11f, 0.9f, 0.7f, 1.2f);
         provider(ModParticles.WISP, 14, 0.1f, 0.92f, -0.04f, 0.2f);
         provider(ModParticles.RUNE, 20, 0.13f, 0.86f, -0.02f, 0.15f);
+        provider(ModParticles.PUFF, 8, 0.19f, 0.86f, -0.01f, 0);
+        provider(ModParticles.BIT, 14, 0.09f, 0.92f, -0.01f, 0);
+        provider(ModParticles.PAW, 14, 0.14f, 0.9f, -0.02f, 0);
     }
 }

@@ -27,7 +27,9 @@ public enum Fx {
     DRAIN,
     PARRY,
     DODGE,
-    CHARGE;
+    CHARGE,
+    /** alguém liberando poder: o tamanho é a porcentagem (0 a 1). */
+    RELEASE;
 
     private static final double RANGE = 64;
 

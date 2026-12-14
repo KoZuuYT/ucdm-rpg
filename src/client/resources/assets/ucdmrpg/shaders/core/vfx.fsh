@@ -125,6 +125,35 @@ void main() {
     }
 #endif
 
+#ifdef SHAPE_STREAK
+    // risco de velocidade feito de blocos: encurta da cauda para a ponta
+    float cell = floor(uv.x * 8.0) / 8.0;
+    if (cell >= p * 0.9 && abs(c.y) < 0.75) {
+        alpha = 0.35 + cell * 0.75;
+        white = cell > 0.7 ? 1.0 : 0.0;
+    }
+#endif
+
+#ifdef SHAPE_SOLID
+    // face de um vulto: cor chapada com borda mais forte, em blocos de 8x8
+    vec2 block = (floor(uv * 8.0) + 0.5) / 8.0;
+    vec2 away = abs(block * 2.0 - 1.0);
+    alpha = max(away.x, away.y) > 0.7 ? 1.0 : 0.6;
+#endif
+
+#ifdef SHAPE_HEX
+    // anel hexagonal com marcas que giram
+    float turn = a + p * PI * 0.667;
+    float sector = mod(turn + PI, PI / 3.0) - PI / 6.0;
+    float hex = r * cos(sector);
+    if (hex < 0.86 && hex > 0.72) {
+        alpha = 1.0;
+        white = hex > 0.8 ? 1.0 : 0.0;
+    } else if (hex < 0.66 && hex > 0.6 && fract(turn * 12.0 / PI) < 0.5) {
+        alpha = 0.6;
+    }
+#endif
+
     alpha = floor(clamp(alpha, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
     if (alpha <= 0.0) {
         discard;

@@ -17,6 +17,13 @@ public final class ModParticles {
     /** runa roxa das magias. */
     public static final SimpleParticleType RUNE = FabricParticleTypes.simple(true);
 
+    /** nuvem quadrada de arranque e freada. */
+    public static final SimpleParticleType PUFF = FabricParticleTypes.simple(true);
+    /** quadradinho de dados dos cyberhumans. */
+    public static final SimpleParticleType BIT = FabricParticleTypes.simple(true);
+    /** pegada de energia dos demi-humans. */
+    public static final SimpleParticleType PAW = FabricParticleTypes.simple(true);
+
     private ModParticles() {
     }
 
@@ -25,6 +32,9 @@ public final class ModParticles {
         register("shard", SHARD);
         register("wisp", WISP);
         register("rune", RUNE);
+        register("puff", PUFF);
+        register("bit", BIT);
+        register("paw", PAW);
     }
 
     private static void register(String name, SimpleParticleType type) {

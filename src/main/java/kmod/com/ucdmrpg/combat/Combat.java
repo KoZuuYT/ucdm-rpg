@@ -58,6 +58,8 @@ public final class Combat {
         boolean blocking;
         long blockStart;
         long dodgeStart = -100;
+        boolean stance;
+        int stanceTick;
         int dodgeCooldown;
         boolean perfectUsed;
     }
@@ -88,6 +90,24 @@ public final class Combat {
             if (other != player && ServerPlayNetworking.canSend(other, CombatPackets.Animate.TYPE)) {
                 ServerPlayNetworking.send(other, packet);
             }
+        }
+    }
+
+    /** pose de liberar poder, a da raça. Não atrapalha um golpe em andamento. */
+    public static void stance(ServerPlayer player, boolean on) {
+        State state = state(player);
+        CharacterSheet sheet = player.getAttached(Characters.SHEET);
+        if (sheet == null || state.move != null || state.charging || state.blocking) {
+            state.stance = false;
+            return;
+        }
+        if (on && (!state.stance || player.tickCount - state.stanceTick > 180)) {
+            state.stance = true;
+            state.stanceTick = player.tickCount;
+            animate(player, Move.valueOf("POWER_" + sheet.race().toUpperCase(java.util.Locale.ROOT)));
+        } else if (!on && state.stance) {
+            state.stance = false;
+            animate(player, Move.STOP);
         }
     }
 

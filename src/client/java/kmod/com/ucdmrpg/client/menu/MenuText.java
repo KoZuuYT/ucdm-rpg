@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.menu;
 
+import kmod.com.ucdmrpg.client.ui.Caps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -34,11 +35,11 @@ public final class MenuText {
     private static void at(GuiGraphicsExtractor g, Font font, String text, float dx, float dy, int color) {
         g.pose().pushMatrix();
         g.pose().translate(dx, dy);
-        g.text(font, text, 0, 0, color, false);
+        g.text(font, Caps.of(text), 0, 0, color, false);
         g.pose().popMatrix();
     }
 
     public static float width(String text, float px) {
-        return Minecraft.getInstance().font.width(text) * px;
+        return Caps.width(text) * px;
     }
 }

@@ -73,6 +73,37 @@ public final class MenuCapture {
         UcdmRpg.LOGGER.info("clique em {},{} aceito: {}", (int) x, (int) y, mc.gui.screen().mouseClicked(event, false));
     }
 
+    /** põe o cursor em um ponto da janela (só para os prints: balões dependem do mouse parado em cima). */
+    private static void mouse(Minecraft mc, double x, double y) {
+        try {
+            for (String[] field : new String[][]{{"xpos", "x"}, {"ypos", "y"}}) {
+                var f = net.minecraft.client.MouseHandler.class.getDeclaredField(field[0]);
+                f.setAccessible(true);
+                f.setDouble(mc.mouseHandler, field[1].equals("x") ? x : y);
+            }
+        } catch (ReflectiveOperationException e) {
+            UcdmRpg.LOGGER.warn("não deu para mover o cursor", e);
+        }
+    }
+
+    private static void mouseDesign(Minecraft mc, float x, float y) {
+        var l = MenuLayout.of(mc.getWindow().getWidth(), mc.getWindow().getHeight());
+        mouse(mc, l.x(x), l.y(y));
+    }
+
+    /** clica na aba de número {@code index} da criação de mundo (Jogo, Mundo, Mais). */
+    private static void tab(Minecraft mc, int index) {
+        for (var child : mc.gui.screen().children()) {
+            if (child instanceof net.minecraft.client.gui.components.tabs.TabNavigationBar bar) {
+                var button = (net.minecraft.client.gui.components.AbstractWidget) bar.children().get(index);
+                int scale = mc.getWindow().getGuiScale();
+                click(mc, (button.getX() + button.getWidth() / 2.0) * scale,
+                        (button.getY() + button.getHeight() / 2.0) * scale);
+                return;
+            }
+        }
+    }
+
     private static void single(Minecraft mc) {
         var l = ((UcdmTitleScreen) mc.gui.screen()).layout();
         click(mc, l.x(MenuArt.SINGLE.cx()), l.y(MenuArt.SINGLE.cy()));
@@ -127,6 +158,11 @@ public final class MenuCapture {
         shot(0.3f, "1_menu");
         step(mc -> true, 0.3f, MenuCapture::single);
         shot(MenuCapture::onWorlds, 1.5f, "2_mundos_vazio");
+        step(mc -> true, 0.3f, mc -> tab(mc, 1));
+        shot(0.6f, "2b_aba_mundo");
+        step(mc -> true, 0.3f, mc -> tab(mc, 2));
+        shot(0.6f, "2c_aba_mais");
+        step(mc -> true, 0.3f, mc -> tab(mc, 0));
         // Enter cria o mundo com as opções padrão
         step(mc -> true, 0.3f, mc -> mc.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
         shot(0.4f, "3_carregando");
@@ -177,6 +213,11 @@ public final class MenuCapture {
         step(mc -> true, 0.3f, mc -> clickDesign(mc, 3380, 565));
         step(mc -> true, 0.3f, mc -> clickDesign(mc, 3380, 565));
         shot(0.9f, "t1_treino");
+        step(mc -> true, 0.2f, mc -> mouseDesign(mc, 800, 1010));
+        shot(0.8f, "t2_balao_raca");
+        step(mc -> true, 0.2f, mc -> mouseDesign(mc, 800, 1460));
+        shot(0.8f, "t3_balao_origem");
+        step(mc -> true, 0.2f, mc -> mouse(mc, 0, 0));
         step(mc -> true, 0.3f, mc -> mc.gui.setScreen(null));
         step(mc -> true, 0.3f, mc -> {
             var server = mc.getSingleplayerServer();
@@ -192,6 +233,28 @@ public final class MenuCapture {
         });
         shot(0.5f, "h1_hud");
         shot(4f, "h2_hud");
+        step(mc -> true, 0.3f, mc -> mc.gui.setScreen(new kmod.com.ucdmrpg.client.hud.HudEditorScreen()));
+        shot(0.8f, "e1_editor");
+        step(mc -> true, 0.2f, mc -> {
+            var spot = kmod.com.ucdmrpg.client.hud.RpgHud.spot(kmod.com.ucdmrpg.client.hud.Piece.CARD);
+            click(mc, spot.x(), spot.y());
+            var screen = mc.gui.screen();
+            int scale = mc.getWindow().getGuiScale();
+            screen.mouseReleased(new MouseButtonEvent(spot.x() / scale, spot.y() / scale,
+                    new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)));
+            for (int i = 0; i < 4; i++) {
+                screen.mouseScrolled(spot.x() / scale, spot.y() / scale, 0, 1);
+            }
+            var config = kmod.com.ucdmrpg.client.hud.HudConfig.current()
+                    .of(kmod.com.ucdmrpg.client.hud.Piece.POWER);
+            config.rotation = -15;
+            config.y += 30;
+        });
+        shot(0.8f, "e2_editor_mexido");
+        step(mc -> true, 0.2f, mc -> {
+            kmod.com.ucdmrpg.client.hud.HudConfig.resetAll();
+            mc.gui.setScreen(null);
+        });
         step(mc -> true, 0.3f, mc -> {
             var server = mc.getSingleplayerServer();
             var id = mc.getUser().getProfileId();
@@ -277,6 +340,37 @@ public final class MenuCapture {
         });
         step(mc -> true, 0.8f, mc -> action(CombatPackets.LIGHT, 0));
         shot(0.2f, "c9_primeira");
+        // liberação de poder, uma raça por vez, vista de frente
+        for (String[] race : new String[][]{{"human", ""}, {"cyberhuman", ""}, {"demihuman", "fox"}, {"beast", "horned"},
+                {"ondina", ""}, {"revenant", ""}, {"wardenborn", ""}}) {
+            step(mc -> true, 0.9f, mc -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                mc.player.setXRot(8);
+                var server = mc.getSingleplayerServer();
+                var id = mc.getUser().getProfileId();
+                server.execute(() -> {
+                    var online = server.getPlayerList().getPlayer(id);
+                    online.setAttached(Characters.SHEET, new kmod.com.ucdmrpg.character.CharacterSheet(race[0],
+                            "fighter", "hero", "village", race[1]));
+                    online.setAttached(Progression.PROGRESS, Progression.progress(online).withRelease(50));
+                });
+            });
+            step(mc -> true, 0.3f, mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+                    .send(new kmod.com.ucdmrpg.progress.ProgressPackets.Charge(1)));
+            shot(1.4f, "r_" + race[0]);
+            step(mc -> true, 0.1f, mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+                    .send(new kmod.com.ucdmrpg.progress.ProgressPackets.Charge(0)));
+        }
+        step(mc -> true, 1.2f, mc -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            mc.player.setXRot(14);
+            action(CombatPackets.DODGE, 2);
+        });
+        shot(0.25f, "d1_esquiva_lado");
+        step(mc -> true, 1.2f, mc -> action(CombatPackets.DODGE, 0));
+        shot(0.25f, "d2_esquiva_frente");
+        step(mc -> true, 0.3f, mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+
         step(mc -> true, 1, mc -> {
             mc.disconnectWithSavingScreen();
             mc.gui.setScreen(new UcdmTitleScreen());

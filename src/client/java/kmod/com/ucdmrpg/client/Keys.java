@@ -3,6 +3,8 @@ package kmod.com.ucdmrpg.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.client.hud.HudEditorScreen;
+import kmod.com.ucdmrpg.client.menu.MenuDraw;
 import kmod.com.ucdmrpg.client.progress.TrainingScreen;
 import kmod.com.ucdmrpg.progress.ProgressPackets;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -10,6 +12,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundEvents;
 
 /** As teclas do mod (todas podem ser trocadas em Opções > Controles). */
 public final class Keys {
@@ -17,6 +20,7 @@ public final class Keys {
 
     public static final KeyMapping TRAINING = key("training", InputConstants.KEY_V);
     public static final KeyMapping POWER = key("power", InputConstants.KEY_G);
+    public static final KeyMapping HUD = key("hud", InputConstants.KEY_H);
 
     /** raça, classe e disparo. */
     public static final KeyMapping[] SKILLS = {key("skill_race", InputConstants.KEY_Z),
@@ -49,6 +53,12 @@ public final class Keys {
         while (TRAINING.consumeClick()) {
             if (mc.gui.screen() == null) {
                 mc.gui.setScreen(new TrainingScreen());
+            }
+        }
+        while (HUD.consumeClick()) {
+            if (mc.gui.screen() == null) {
+                MenuDraw.sound(SoundEvents.BOOK_PAGE_TURN, 1.2f, 1f);
+                mc.gui.setScreen(new HudEditorScreen());
             }
         }
         int charge = mc.gui.screen() == null && POWER.isDown() ? mc.player.isShiftKeyDown() ? -1 : 1 : 0;

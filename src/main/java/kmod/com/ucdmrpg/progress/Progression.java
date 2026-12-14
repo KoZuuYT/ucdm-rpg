@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.combat.Combat;
+import kmod.com.ucdmrpg.combat.Fx;
 import kmod.com.ucdmrpg.skill.Cooldowns;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
@@ -27,6 +29,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,6 +56,7 @@ public final class Progression {
         int charge;
         int staminaDelay;
         float releaseFraction;
+        boolean raising;
     }
 
     private static final Map<UUID, Runtime> RUNTIME = new HashMap<>();
@@ -207,15 +211,20 @@ public final class Progression {
             int whole = (int) runtime.releaseFraction;
             runtime.releaseFraction -= whole;
             release = Math.max(5, Math.min(100, release + whole));
-            if (runtime.charge > 0 && player.tickCount % 3 == 0) {
-                ServerLevel level = player.level();
-                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.2, player.getZ(),
-                        2 + release / 30, 0.35, 0.1, 0.35, 0.02 + release / 1500.0);
-                if (player.tickCount % 12 == 0) {
-                    level.playSound(null, player.blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS,
-                            0.7f, 0.8f + release / 100f);
+            boolean raising = runtime.charge > 0;
+            if (raising) {
+                if (player.tickCount % 3 == 0) {
+                    Fx.RELEASE.send(player.level(), player.getId(), player.position(), Vec3.ZERO, 0xFFFFFF,
+                            release / 100f, 5);
                 }
+                Combat.stance(player, true);
+            } else if (runtime.raising) {
+                Combat.stance(player, false);
             }
+            runtime.raising = raising;
+        } else if (runtime.raising) {
+            runtime.raising = false;
+            Combat.stance(player, false);
         }
         // acima de 50% o poder custa energia
         if (release > Progress.DEFAULT_RELEASE) {

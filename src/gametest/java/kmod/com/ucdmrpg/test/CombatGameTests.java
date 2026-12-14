@@ -34,6 +34,11 @@ public class CombatGameTests {
         }
         check(context, Skill.of(new CharacterSheet("beast", "fighter", "hero", "village", "draconic"), 0)
                 == Skill.DRAGON_BREATH, "dracônico sem sopro");
+        // toda raça tem a sua pose de liberar poder
+        for (Category.Option race : Category.RACE.options()) {
+            check(context, Move.valueOf("POWER_" + race.id().toUpperCase(java.util.Locale.ROOT)).hitTick < 0,
+                    "sem pose de poder: " + race.id());
+        }
         context.succeed();
     }
 

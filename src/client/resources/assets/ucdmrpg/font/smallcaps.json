@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "ucdmrpg:font/smallcaps.png",
+      "ascent": 10,
+      "height": 12,
+      "chars": [
+        "ABCDEFGHIJKLM",
+        "NOPQRSTUVWXYZ",
+        "abcdefghijklm",
+        "nopqrstuvwxyz",
+        "ÁÀÂÃÉÊÍÓÔÕÚÜÇ",
+        "áàâãéêíóôõúüç"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

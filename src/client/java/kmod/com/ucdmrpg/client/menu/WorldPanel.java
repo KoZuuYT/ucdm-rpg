@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.menu;
 
+import kmod.com.ucdmrpg.client.ui.Caps;
 import kmod.com.ucdmrpg.rank.Rank;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -133,7 +134,7 @@ public class WorldPanel extends AbstractWidget {
         Font font = Minecraft.getInstance().font;
         this.scroll = Mth.lerp(0.35f, this.scroll, this.target);
         int x = getX();
-        g.text(font, I18n.get("menu.ucdmrpg.worlds"), x + 2, getY() + 3, 0xFFFFE08A, true);
+        g.text(font, Caps.of(I18n.get("menu.ucdmrpg.worlds")), x + 2, getY() + 3, 0xFFFFE08A, true);
 
         box(g, x, listTop(), this.listWidth, listBottom() - listTop());
         int hover = rowAt(mouseX, mouseY);
@@ -153,7 +154,7 @@ public class WorldPanel extends AbstractWidget {
         if (this.worlds.isEmpty()) {
             String key = this.loading ? "menu.ucdmrpg.worlds.loading" : "menu.ucdmrpg.worlds.empty";
             int line = 0;
-            for (var part : font.split(Component.translatable(key), this.listWidth - 16)) {
+            for (var part : font.split(Caps.of(Component.translatable(key)), this.listWidth - 16)) {
                 g.text(font, part, x + 8, listTop() + 10 + line++ * 11, 0xFFBDB4C2, true);
             }
         }
@@ -171,7 +172,7 @@ public class WorldPanel extends AbstractWidget {
                 over = on ? i : over;
                 g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(on
                         ? "widget/button_highlighted" : "widget/button"), r[0], r[1], r[2], r[3]);
-                g.centeredText(font, I18n.get(labels[i]), r[0] + r[2] / 2, r[1] + 6, 0xFFFFFFFF);
+                g.centeredText(font, Caps.of(I18n.get(labels[i])), r[0] + r[2] / 2, r[1] + 6, 0xFFFFFFFF);
             }
         }
         if (over != this.overButton && over >= 0) {
@@ -229,7 +230,7 @@ public class WorldPanel extends AbstractWidget {
         g.pose().pushMatrix();
         g.pose().translate(tx, y + 6);
         g.pose().scale(0.75f, 0.75f);
-        g.text(font, playTime(world), 0, 0, 0xFFFFD66A, true);
+        g.text(font, Caps.of(playTime(world)), 0, 0, 0xFFFFD66A, true);
         g.pose().popMatrix();
         g.text(font, font.plainSubstrByWidth(world.summary.getLevelName(), nameWidth - 12), tx, y + 18, 0xFFFFFFFF, true);
 
@@ -252,15 +253,15 @@ public class WorldPanel extends AbstractWidget {
         g.enableScissor(x + 4, y - 2, x + w - 4, button(0)[1] - 2);
         g.text(font, font.plainSubstrByWidth(world.summary.getLevelName(), inner), x + 8, y, 0xFFFFFFFF, true);
         g.text(font, world.summary.getGameMode().getShortDisplayName(), x + 8, y + 13, 0xFFC184FF, true);
-        g.text(font, playTime(world), x + 8, y + 26, 0xFFFFD66A, true);
+        g.text(font, Caps.of(playTime(world)), x + 8, y + 26, 0xFFFFD66A, true);
         String date = DATE.format(Instant.ofEpochMilli(world.summary.getLastPlayed()).atZone(ZoneId.systemDefault()));
         int line = 0;
-        for (var part : font.split(Component.translatable("menu.ucdmrpg.worlds.last", date), inner)) {
+        for (var part : font.split(Caps.of(Component.translatable("menu.ucdmrpg.worlds.last", date)), inner)) {
             g.text(font, part, x + 8, y + 39 + line++ * 10, 0xFFBDB4C2, true);
         }
         int ry = y + 41 + line * 10;
         rankIcon(g, world.rank, x + 8, ry, 16);
-        g.text(font, I18n.get("menu.ucdmrpg.worlds.rank", I18n.get(world.rank.translationKey())), x + 28, ry + 4,
+        g.text(font, Caps.of(I18n.get("menu.ucdmrpg.worlds.rank", I18n.get(world.rank.translationKey()))), x + 28, ry + 4,
                 0xFFFFFFFF, true);
         g.disableScissor();
     }

@@ -1,6 +1,5 @@
 package kmod.com.ucdmrpg.client.hud;
 
-import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Category;
 import kmod.com.ucdmrpg.character.CharacterSheet;
@@ -9,6 +8,7 @@ import kmod.com.ucdmrpg.client.Keys;
 import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.client.ui.Portrait;
 import kmod.com.ucdmrpg.client.ui.UiKit;
+import kmod.com.ucdmrpg.client.vfx.ReleaseVfx;
 import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Stats;
@@ -24,7 +24,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -34,30 +33,42 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * O HUD do mod, no estilo "Recorte": cartão do personagem no canto, hotbar e habilidades embaixo. Substitui
- * corações, armadura, fome, barra de experiência e hotbar do jogo quando o jogador já tem personagem.
+ * O HUD do mod, no estilo "Recorte". Cada {@link Piece} é desenhada no seu próprio espaço (em unidades do HUD) e
+ * levada à tela conforme o desenho escolhido pelo jogador ({@link HudConfig}). Substitui corações, armadura, fome,
+ * ar, experiência e hotbar do jogo quando o jogador já tem personagem.
  */
 public final class RpgHud {
-    /** borda das peças, em pixels da interface. */
-    private static final float UNIT = 0.2f;
     private static final int SLOT = 22;
+
+    /** onde uma peça está na tela agora: centro, pixels por unidade e giro (graus). */
+    public record Spot(float x, float y, float px, float rotation) {
+    }
 
     private static float shownHealth = 1;
     private static float ghostHealth = 1;
     private static float shownEnergy = 1;
     private static float shownStamina = 1;
+    private static float staminaAlpha;
     private static float hurt;
+    private static float healed;
     private static float lastHealth = -1;
     private static long lastTp = -1;
     private static int lastLevel = -1;
+    private static int lastArmor = -1;
+    private static float armorPop;
     private static long gained;
     private static float gainedTime;
     private static float levelTime;
     private static float selectTime;
     private static int lastSelected = -1;
+    private static float battle;
     private static final float[] ready = new float[Skill.SLOTS];
     private static final float[] lastLeft = new float[Skill.SLOTS];
     private static long lastFrame = Util.getMillis();
+    private static boolean wasFighting;
+    private static boolean wasExhausted;
+    private static float heartbeat;
+    private static int streak;
 
     private RpgHud() {
     }
@@ -74,16 +85,36 @@ public final class RpgHud {
         hide(VanillaHudElements.AIR_BAR);
         hide(VanillaHudElements.EXPERIENCE_LEVEL);
         hide(VanillaHudElements.INFO_BAR);
-        replace(VanillaHudElements.HOTBAR, RpgHud::draw);
+        hide(VanillaHudElements.HELD_ITEM_TOOLTIP);
+        replace(VanillaHudElements.HOTBAR, (g, delta) -> {
+            if (!(Minecraft.getInstance().gui.screen() instanceof HudEditorScreen)) {
+                render(g, false);
+            }
+        });
         for (Identifier element : new Identifier[]{VanillaHudElements.CROSSHAIR, VanillaHudElements.CHAT,
-                VanillaHudElements.BOSS_BAR, VanillaHudElements.OVERLAY_MESSAGE, VanillaHudElements.MOB_EFFECTS,
-                VanillaHudElements.HELD_ITEM_TOOLTIP}) {
+                VanillaHudElements.BOSS_BAR, VanillaHudElements.MOB_EFFECTS}) {
             HudElementRegistry.replaceElement(element, original -> (g, delta) -> {
                 if (!Cutscene.active()) {
                     original.extractRenderState(g, delta);
                 }
             });
         }
+        // a mensagem acima da hotbar sobe para não cair em cima das barras
+        HudElementRegistry.replaceElement(VanillaHudElements.OVERLAY_MESSAGE, original -> (g, delta) -> {
+            if (Cutscene.active()) {
+                return;
+            }
+            if (!active()) {
+                original.extractRenderState(g, delta);
+                return;
+            }
+            var window = Minecraft.getInstance().getWindow();
+            float up = Math.max(0, 92f * unit() / window.getGuiScale() - 60);
+            g.pose().pushMatrix();
+            g.pose().translate(0, -up);
+            original.extractRenderState(g, delta);
+            g.pose().popMatrix();
+        });
     }
 
     private static void hide(Identifier element) {
@@ -104,9 +135,62 @@ public final class RpgHud {
         });
     }
 
-    private static void draw(GuiGraphicsExtractor g, DeltaTracker tracker) {
+    // ------------------------------------------------------------------ lugar das peças
+
+    /** pixels reais por unidade do HUD, antes do tamanho escolhido pelo jogador: inteiro, para o texto ficar nítido. */
+    public static float unit() {
+        var window = Minecraft.getInstance().getWindow();
+        // acompanha a escala automática do jogo, para não ficar miúdo em telas grandes
+        return Math.max(2, Math.min(window.getHeight() / 270, window.getWidth() / 430));
+    }
+
+    public static Spot spot(Piece piece) {
+        var window = Minecraft.getInstance().getWindow();
+        HudConfig.Layout layout = HudConfig.current();
+        HudConfig.Place place = layout.of(piece);
+        float unit = unit();
+        float px = unit * layout.size * place.scale;
+        float x = place.anchorX * window.getWidth() + place.x * unit - (place.anchorX - 0.5f) * piece.width * px;
+        float y = place.anchorY * window.getHeight() + place.y * unit - (place.anchorY - 0.5f) * piece.height * px;
+        return new Spot(x, y, px, place.rotation);
+    }
+
+    private interface Painter {
+        void paint(float px);
+    }
+
+    private static void piece(GuiGraphicsExtractor g, Piece piece, boolean preview, Painter painter) {
+        HudConfig.Place place = HudConfig.current().of(piece);
+        if (!place.visible && !preview) {
+            return;
+        }
+        Spot spot = spot(piece);
+        float k = 1f / Minecraft.getInstance().getWindow().getGuiScale();
+        g.pose().pushMatrix();
+        g.pose().scale(k, k);
+        if (spot.rotation() == 0) {
+            g.pose().translate(Math.round(spot.x() - piece.width * spot.px() / 2),
+                    Math.round(spot.y() - piece.height * spot.px() / 2));
+            g.pose().scale(spot.px(), spot.px());
+        } else {
+            g.pose().translate(spot.x(), spot.y());
+            g.pose().rotate(spot.rotation() * Mth.DEG_TO_RAD);
+            g.pose().scale(spot.px(), spot.px());
+            g.pose().translate(-piece.width / 2, -piece.height / 2);
+        }
+        painter.paint(spot.px());
+        g.pose().popMatrix();
+    }
+
+    // ------------------------------------------------------------------ desenho
+
+    /** @param preview mostra todas as peças (inclusive as que só aparecem de vez em quando), para o editor. */
+    public static void render(GuiGraphicsExtractor g, boolean preview) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
+        if (player == null) {
+            return;
+        }
         long now = Util.getMillis();
         float delta = Mth.clamp((now - lastFrame) / 1000f, 0, 0.1f);
         lastFrame = now;
@@ -117,46 +201,72 @@ public final class RpgHud {
             return;
         }
         update(player, stats, delta);
-        boolean survival = mc.gameMode != null && mc.gameMode.canHurtPlayer();
-        card(g, mc.font, player, stats, sheet, survival, t);
-        hotbar(g, mc, player, t);
-        skills(g, mc, player, sheet, delta);
-        popups(g, mc.font, t);
-        battle(g, mc.font, player, delta, t);
-    }
+        boolean survival = preview || mc.gameMode != null && mc.gameMode.canHurtPlayer();
+        Font font = mc.font;
 
-    private static float battle;
-
-    /** a faixa "modo de luta", que entra deslizando pela direita da hotbar. */
-    private static void battle(GuiGraphicsExtractor g, Font font, LocalPlayer player, float delta, float t) {
-        battle = approach(battle, Combat.inBattle(player) ? 1 : 0, 12, delta);
-        if (battle < 0.02f) {
-            return;
+        if (!preview) {
+            vignette(g, sheet, stats, t);
         }
-        String title = I18n.get("hud.ucdmrpg.battle");
-        int width = font.width(title) + 22;
-        int x = g.guiWidth() / 2 - width / 2;
-        int y = g.guiHeight() - SLOT - 4 - 34 + Math.round((1 - battle) * 60);
-        UiKit.ribbon(g, x, y, width, 13, UNIT);
-        text(g, font, title, x + 11, y + 3, UiKit.mix(UiKit.GOLD, UiKit.PAPER, 0.5f + 0.5f * Mth.sin(t * 3)));
+        piece(g, Piece.CARD, preview, px -> card(g, px, stats, sheet, t));
+        piece(g, Piece.POWER, preview, px -> power(g, px, stats, sheet, t));
+        if (survival) {
+            piece(g, Piece.HEALTH, preview, px -> health(g, px, player, t));
+            piece(g, Piece.ENERGY, preview, px -> energy(g, px, player, stats, t));
+            piece(g, Piece.ARMOR, preview, px -> armor(g, px, player, stats));
+            piece(g, Piece.FOOD, preview, px -> food(g, px, player, t));
+            if (preview || player.getAirSupply() < player.getMaxAirSupply()) {
+                piece(g, Piece.AIR, preview, px -> air(g, px, player, t));
+            }
+            piece(g, Piece.XP, preview, px -> experience(g, px, player));
+            if (preview || staminaAlpha > 0.05f) {
+                piece(g, Piece.STAMINA, preview, px -> stamina(g, preview ? 0.7f : shownStamina, t));
+            }
+        }
+        piece(g, Piece.HOTBAR, preview, px -> hotbar(g, font, px, player, preview, t));
+        piece(g, Piece.SKILLS, preview, px -> skills(g, px, player, sheet, delta));
+        if (preview || battle > 0.02f) {
+            piece(g, Piece.BATTLE, preview, px -> battleTag(g, px, preview ? 1 : battle, t));
+        }
+        if (preview || gainedTime > 0) {
+            piece(g, Piece.GAINS, preview, px -> gains(g, px, preview));
+        }
+        if (preview || levelTime > 0) {
+            piece(g, Piece.LEVEL_UP, preview, px -> levelUp(g, px, preview, t));
+        }
+        battle = approach(battle, Combat.inBattle(player) ? 1 : 0, 12, delta);
+        if (!preview) {
+            attackCharge(g, player);
+        }
     }
 
     private static void update(LocalPlayer player, Stats stats, float delta) {
         float health = Mth.clamp(player.getHealth() / player.getMaxHealth(), 0, 1);
         if (lastHealth >= 0 && player.getHealth() < lastHealth - 0.01f) {
             hurt = 1;
+        } else if (lastHealth >= 0 && player.getHealth() > lastHealth + 0.4f) {
+            healed = 1;
         }
         lastHealth = player.getHealth();
         shownHealth = approach(shownHealth, health, 14, delta);
         // a barra branca atrás demora a descer: mostra o tamanho do golpe
         ghostHealth = ghostHealth < shownHealth ? shownHealth : approach(ghostHealth, shownHealth, 2.2f, delta);
         hurt = approach(hurt, 0, 4, delta);
+        healed = approach(healed, 0, 3, delta);
         Vitals vitals = Progression.vitals(player);
         shownEnergy = approach(shownEnergy, vitals.energy() / stats.maxEnergy(), 10, delta);
-        shownStamina = approach(shownStamina, vitals.stamina() / stats.maxStamina(), 14, delta);
+        float stamina = vitals.stamina() / stats.maxStamina();
+        shownStamina = approach(shownStamina, stamina, 14, delta);
+        staminaAlpha = approach(staminaAlpha, stamina < 0.995f ? 1 : 0, 6, delta);
+        if (player.getArmorValue() != lastArmor) {
+            armorPop = lastArmor >= 0 ? 1 : 0;
+            lastArmor = player.getArmorValue();
+        }
+        armorPop = approach(armorPop, 0, 6, delta);
 
         long tp = stats.progress().tp();
         if (lastTp >= 0 && tp > lastTp) {
+            streak = gainedTime > 0 ? streak + 1 : 0;
+            HudSounds.gained(streak);
             gained = gainedTime > 0 ? gained + tp - lastTp : tp - lastTp;
             gainedTime = 2.2f;
         }
@@ -168,6 +278,23 @@ public final class RpgHud {
         lastLevel = level;
         gainedTime = Math.max(0, gainedTime - delta);
         levelTime = Math.max(0, levelTime - delta);
+
+        boolean fighting = Combat.inBattle(player);
+        if (fighting != wasFighting) {
+            wasFighting = fighting;
+            HudSounds.battle(fighting);
+        }
+        heartbeat -= delta;
+        if (health < 0.3f && player.isAlive() && !player.isCreative() && heartbeat <= 0) {
+            heartbeat = 0.55f + health * 2;
+            HudSounds.heartbeat(health);
+        }
+        if (stamina < 0.08f && !wasExhausted) {
+            wasExhausted = true;
+            HudSounds.exhausted();
+        } else if (stamina > 0.4f) {
+            wasExhausted = false;
+        }
 
         int selected = player.getInventory().getSelectedSlot();
         if (selected != lastSelected) {
@@ -181,167 +308,220 @@ public final class RpgHud {
         return value + (target - value) * (1 - (float) Math.exp(-speed * delta));
     }
 
-    // ------------------------------------------------------------------ cartão do personagem
+    private static int rim() {
+        return UiKit.mix(0x8C7E98, UiKit.RED, battle);
+    }
 
-    private static void card(GuiGraphicsExtractor g, Font font, LocalPlayer player, Stats stats, CharacterSheet sheet,
-                             boolean survival, float t) {
-        int shake = hurt > 0.05f ? Math.round(Mth.sin(t * 70) * hurt * 3) : 0;
-        Category.Option clazz = Category.CLASS.byId(sheet.clazz());
-        int x = 6 + shake;
-        int y = 6;
+    // ------------------------------------------------------------------ ficha e poder
 
-        // retrato em losango, na cor da raça
-        Category.Option race = sheet.subspecies() != null ? sheet.subspecies() : Category.RACE.byId(sheet.race());
-        diamond(g, x + 22, y + 22, 24, UiKit.solid(UiKit.INK), 2);
-        diamond(g, x + 20, y + 20, 24, UiKit.solid(UiKit.PAPER), 0);
-        diamond(g, x + 20, y + 20, 21, hurt > 0.3f ? UiKit.solid(UiKit.RED) : UiKit.solid(race.color()), 0);
-        diamond(g, x + 20, y + 20, 17, UiKit.solid(UiKit.mix(race.color(), UiKit.INK, 0.7f)), 0);
-        Portrait.head(g, Portrait.look(sheet), x + 20, y + 19, 32, 0xFFFFFFFF);
+    private static Category.Option race(CharacterSheet sheet) {
+        return sheet.subspecies() != null ? sheet.subspecies() : Category.RACE.byId(sheet.race());
+    }
 
-        // placa do nível
-        String level = Integer.toString(stats.level());
-        int levelWidth = Math.max(18, font.width(level) + 10);
-        UiKit.ribbon(g, x + 20 - levelWidth / 2f, y + 39, levelWidth, 12, UNIT);
-        text(g, font, level, x + 20 - font.width(level) / 2, y + 41, UiKit.GOLD);
+    private static void card(GuiGraphicsExtractor g, float px, Stats stats, CharacterSheet sheet, float t) {
+        int color = race(sheet).color();
+        float shake = hurt > 0.05f ? Mth.sin(t * 70) * hurt * 2 : 0;
+        g.pose().pushMatrix();
+        g.pose().translate(shake, 0);
 
-        int left = x + 46;
+        // placa do nome e das linhas, atrás do retrato
+        HudStyle.plate(g, 30, 3, 116, 46, 6, rim());
+        HudStyle.gradient(g, 32, 4.5f, 112, 13, 5, UiKit.solid(HudStyle.shade(color, -0.35f)),
+                UiKit.solid(HudStyle.shade(color, -0.7f)));
         String name = Minecraft.getInstance().getUser().getName();
-        text(g, font, name, left, y - 1, UiKit.PAPER);
-        small(g, font, I18n.get(Category.CLASS.nameKey(clazz)).toUpperCase(), left + font.width(name) + 5, y + 1,
-                0.75f, clazz.color());
+        float room = 92 / Math.max(1f, HudStyle.width(px, name, 1.34f));
+        HudStyle.text(g, px, name, 48, 6.5f, UiKit.PAPER, Math.min(1.34f, 1.34f * room), 0);
 
-        if (survival) {
-            String health = Numbers.format(Math.ceil(player.getHealth())) + " / "
-                    + Numbers.format(Math.ceil(player.getMaxHealth()));
-            if (player.getAbsorptionAmount() > 0) {
-                health += "  +" + Numbers.format(Math.ceil(player.getAbsorptionAmount()));
-            }
-            int healthColor = shownHealth < 0.3f ? UiKit.mix(0xEE2D2A, 0xFF9A8A, 0.5f + 0.5f * Mth.sin(t * 8)) : 0xEE2D2A;
-            bar(g, left, y + 10, 118, 11, shownHealth, ghostHealth, healthColor);
-            small(g, font, health, left + 8, y + 12, 0.85f, UiKit.PAPER);
-        }
-        Vitals vitals = Progression.vitals(player);
-        bar(g, left - 3, y + 24, 106, 9, shownEnergy, 0, 0x9B59E8);
-        small(g, font, Numbers.format(vitals.energy()) + " / " + Numbers.format(stats.maxEnergy()), left + 5, y + 25,
-                0.75f, UiKit.PAPER);
-        bar(g, left - 6, y + 36, 90, 4, shownStamina, 0, 0x8FD46A);
-
-        // defesa, fome, ar
-        int row = y + 44;
-        if (survival) {
-            int defense = player.getArmorValue() + Math.round(Math.max(0,
-                    stats.total(Attribute.RESISTANCE) - Attribute.BASE) * stats.progress().release() / 100f);
-            int cursor = chip(g, font, left - 6, row, "resistance", Numbers.format(defense), 0x9CC0FF);
-            int food = player.getFoodData().getFoodLevel();
-            cursor = chip(g, font, cursor, row, "hunger", food + "/20",
-                    food <= 6 ? UiKit.mix(0xEE2D2A, 0xFFD0A0, 0.5f + 0.5f * Mth.sin(t * 8)) : 0xE6A050);
-            if (player.getAirSupply() < player.getMaxAirSupply()) {
-                chip(g, font, cursor, row, "energy", Math.max(0, player.getAirSupply() / 20) + "s", 0x7FD8FF);
-            }
-        }
-
-        // poder liberado e poder de luta
-        int release = stats.progress().release();
-        boolean high = release > 50;
-        int py = y + 60;
-        UiKit.strip(g, x, py, 92, 13, UNIT, high ? UiKit.GOLD : UiKit.RUNE, 0, 0);
-        fillSlant(g, x + 8, py + 2, 80 * release / 100f, 9,
-                high ? UiKit.mix(0x8A6A10, 0xC89A20, 0.5f + 0.5f * Mth.sin(t * 6)) : 0x5A2E86);
-        text(g, font, release + "%", x + 12, py + 3, high ? UiKit.GOLD : UiKit.PAPER);
-        small(g, font, I18n.get("hud.ucdmrpg.power", Numbers.format(stats.power())), x + 108, py + 4, 0.75f,
-                UiKit.RUNE);
-        String raceName = I18n.get(Category.RACE.nameKey(Category.RACE.byId(sheet.race())));
+        Category.Option raceBase = Category.RACE.byId(sheet.race());
+        String raceName = I18n.get(Category.RACE.nameKey(raceBase));
         if (sheet.subspecies() != null) {
-            raceName += " · " + I18n.get(Category.RACE.nameKey(Category.RACE.byId(sheet.race())) + "." + sheet.variant());
+            raceName += " · " + I18n.get(Category.RACE.nameKey(raceBase) + "." + sheet.variant());
         }
+        HudStyle.text(g, px, raceName, 48, 19.5f, HudStyle.shade(color, 0.25f), 1, 0);
+        Category.Option clazz = Category.CLASS.byId(sheet.clazz());
         Category.Option archetype = Category.ARCHETYPE.byId(sheet.archetype());
-        small(g, font, raceName, x + 4, py + 17, 0.7f, race.color());
-        small(g, font, I18n.get(Category.ARCHETYPE.nameKey(archetype)),
-                x + 10 + font.width(raceName) * 0.7f, py + 17, 0.7f, archetype.color());
+        float w = HudStyle.text(g, px, I18n.get(Category.CLASS.nameKey(clazz)), 46, 29,
+                HudStyle.shade(clazz.color(), 0.25f), 0.84f, 0);
+        HudStyle.text(g, px, I18n.get(Category.ARCHETYPE.nameKey(archetype)), 50 + w, 29,
+                HudStyle.shade(archetype.color(), 0.25f), 0.84f, 0);
+
+        // retrato: octógono com anel na cor da raça
+        UiKit.polygon(g, HudStyle.octagon(23.5f, 25, 23), 0x80050208);
+        UiKit.polygon(g, HudStyle.octagon(22, 22.5f, 23), UiKit.solid(UiKit.INK));
+        int ring = hurt > 0.3f ? UiKit.RED : healed > 0.3f ? 0x8FD46A : color;
+        UiKit.gradient(g, HudStyle.octagon(22, 22.5f, 21.8f), UiKit.solid(0xF4EFFA), UiKit.solid(0x7A6A8C));
+        UiKit.gradient(g, HudStyle.octagon(22, 22.5f, 20.2f), UiKit.solid(HudStyle.shade(ring, 0.3f)),
+                UiKit.solid(HudStyle.shade(ring, -0.45f)));
+        UiKit.gradient(g, HudStyle.octagon(22, 22.5f, 17), UiKit.solid(HudStyle.shade(color, -0.82f)),
+                UiKit.solid(HudStyle.shade(color, -0.5f)));
+        Portrait.head(g, Portrait.look(sheet), 22, 22, 32, 0xFFFFFFFF);
+
+        // nível
+        String level = Integer.toString(stats.level());
+        float lw = Math.max(16, HudStyle.width(px, level, 1) + 8);
+        HudStyle.plate(g, 22 - lw / 2 - 1, 39, lw, 10, 2.5f, UiKit.GOLD);
+        HudStyle.text(g, px, level, 22, 40.5f, UiKit.GOLD, 1, 0.5f);
+
+        // pontos de treino guardados
+        HudStyle.image(g, HudStyle.icon("power"), 49, 41.5f, 9, 9, 11, 11);
+        HudStyle.text(g, px, I18n.get("hud.ucdmrpg.stored", Numbers.format(stats.progress().tp())), 56, 38.5f,
+                UiKit.GOLD, 0.84f, 0);
+        g.pose().popMatrix();
     }
 
-    private static int chip(GuiGraphicsExtractor g, Font font, int x, int y, String icon, String value, int color) {
-        int width = 16 + font.width(value) + 6;
-        UiKit.polygon(g, UiKit.slanted(x, y, width, 12, 3), 0xD0100914);
-        icon(g, UcdmRpg.id("textures/gui/icon/" + icon + ".png"), x + 3, y + 1, 11, 11);
-        text(g, font, value, x + 16, y + 2, color);
-        return x + width + 3;
+    private static void chevron(GuiGraphicsExtractor g, float x, float y, float w, float h, int top, int bottom) {
+        UiKit.gradient(g, new float[]{x, y, x + w - 3, y, x + w + 1, y + h / 2, x + w - 3, y + h, x, y + h,
+                x + 4, y + h / 2}, top, bottom);
     }
 
-    private static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, float fill, float ghost, int color) {
-        float slant = h * 0.5f;
-        UiKit.polygon(g, UiKit.slanted(x - 1, y - 1, w + 2, h + 2, slant), UiKit.solid(0x8C7E98));
-        UiKit.polygon(g, UiKit.slanted(x, y, w, h, slant), UiKit.solid(UiKit.INK));
-        if (ghost > fill) {
-            fillSlant(g, x, y, w * Mth.clamp(ghost, 0, 1), h, 0xF4EFFA);
+    private static void power(GuiGraphicsExtractor g, float px, Stats stats, CharacterSheet sheet, float t) {
+        int color = race(sheet).color();
+        int release = stats.progress().release();
+        boolean over = release > 50;
+        HudStyle.plate(g, 2, 2, 143, 15, 4, over ? UiKit.GOLD : rim());
+        HudStyle.text(g, px, release + "%", 19, 5, over ? UiKit.GOLD : UiKit.PAPER, 1.34f, 0.5f);
+        for (int i = 0; i < 10; i++) {
+            float fill = Mth.clamp(release / 10f - i, 0, 1);
+            float x = 36 + i * 10.6f;
+            float wave = over ? Mth.sin(t * 9 - i * 0.7f) : 0;
+            chevron(g, x - 0.7f, 3.8f, 11, 11.4f, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
+            chevron(g, x, 4.5f, 9.6f, 10, UiKit.solid(HudStyle.shade(color, -0.82f)),
+                    UiKit.solid(HudStyle.shade(color, -0.65f)));
+            if (fill > 0) {
+                int lit = i >= 5 ? UiKit.mix(0xFFB92E, 0xFFF0A0, 0.5f + 0.5f * wave) : color;
+                chevron(g, x, 4.5f + 10 * (1 - fill), 9.6f, 10 * fill, UiKit.solid(HudStyle.shade(lit, 0.35f)),
+                        UiKit.solid(HudStyle.shade(lit, -0.35f)));
+            }
         }
-        if (fill > 0.001f) {
-            float width = w * Mth.clamp(fill, 0, 1);
-            fillSlant(g, x, y, width, h, color);
-            fillSlant(g, x, y, width, h * 0.35f, UiKit.mix(color, 0xFFFFFF, 0.3f));
+        // marca dos 50%: acima disso o poder gasta energia
+        UiKit.polygon(g, new float[]{85.5f, 0, 92.5f, 0, 89, 5}, UiKit.solid(UiKit.PAPER));
+        HudStyle.text(g, px, I18n.get("hud.ucdmrpg.power", Numbers.format(stats.power())), 36, 19, UiKit.RUNE, 1, 0);
+        if (over) {
+            HudStyle.text(g, px, I18n.get("hud.ucdmrpg.overdrive"), 36, 28, UiKit.GOLD, 0.84f, 0);
         }
     }
 
-    private static void fillSlant(GuiGraphicsExtractor g, float x, float y, float w, float h, int color) {
-        if (w >= 0.5f) {
-            UiKit.polygon(g, UiKit.slanted(x, y, w, h, h * 0.5f), UiKit.solid(color));
+    // ------------------------------------------------------------------ vida, energia, armadura, fome, ar
+
+    private static void emblem(GuiGraphicsExtractor g, float cx, float cy, int color, String icon, float grow) {
+        HudStyle.diamond(g, cx + 0.8f, cy + 1.6f, 10 + grow, 0x90050208, 0x90050208);
+        HudStyle.diamond(g, cx, cy, 10 + grow, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
+        HudStyle.diamond(g, cx, cy, 8.8f + grow, UiKit.solid(HudStyle.shade(color, 0.6f)),
+                UiKit.solid(HudStyle.shade(color, -0.3f)));
+        HudStyle.diamond(g, cx, cy, 7.2f + grow, UiKit.solid(HudStyle.shade(color, -0.75f)),
+                UiKit.solid(HudStyle.shade(color, -0.5f)));
+        HudStyle.image(g, HudStyle.icon(icon), cx, cy, 9, 9, 11, 11);
+    }
+
+    private static void health(GuiGraphicsExtractor g, float px, LocalPlayer player, float t) {
+        boolean low = shownHealth < 0.3f;
+        int color = low ? UiKit.mix(0xD81F2A, 0xFF6A5A, 0.5f + 0.5f * Mth.sin(t * 8)) : 0xE0262E;
+        if (player.isSprinting() && healed > 0.3f) {
+            color = UiKit.mix(color, 0xFF8A70, healed);
+        }
+        float shake = hurt > 0.05f ? Mth.sin(t * 80) * hurt * 1.6f : 0;
+        g.pose().pushMatrix();
+        g.pose().translate(0, shake);
+        HudStyle.plate(g, 8, 1, 86, 12, 3, low ? UiKit.RED : rim());
+        HudStyle.gauge(g, 10.5f, 3, 81, 8, 2, shownHealth, ghostHealth, color, t, false);
+        if (healed > 0.05f) {
+            UiKit.polygon(g, UiKit.slanted(10.5f, 3, 81 * shownHealth, 8, 2),
+                    (int) (healed * 110) << 24 | 0x9CFF8A);
+        }
+        String value = Numbers.format(Math.ceil(player.getHealth())) + " / "
+                + Numbers.format(Math.ceil(player.getMaxHealth()));
+        if (player.getAbsorptionAmount() > 0) {
+            UiKit.polygon(g, UiKit.slanted(10.5f, 9, 81 * Math.min(1, player.getAbsorptionAmount()
+                    / player.getMaxHealth()), 2, 0.5f), 0xFFFFD040);
+            value += " +" + Numbers.format(Math.ceil(player.getAbsorptionAmount()));
+        }
+        HudStyle.text(g, px, value, 53, 3.5f, UiKit.PAPER, 1, 0.5f);
+        emblem(g, 8, 7, 0xEE2D2A, "vitality", hurt * 1.5f);
+        g.pose().popMatrix();
+    }
+
+    private static void energy(GuiGraphicsExtractor g, float px, LocalPlayer player, Stats stats, float t) {
+        Vitals vitals = Progression.vitals(player);
+        HudStyle.plate(g, 1, 1, 86, 12, 3, rim());
+        HudStyle.gauge(g, 3.5f, 3, 81, 8, 2, shownEnergy, 0, 0x8E4FE8, t, true);
+        HudStyle.text(g, px, Numbers.format(vitals.energy()) + " / " + Numbers.format(stats.maxEnergy()), 44, 3.5f,
+                UiKit.PAPER, 1, 0.5f);
+        emblem(g, 88, 7, 0xB070FF, "energy", 0);
+    }
+
+    private static void pips(GuiGraphicsExtractor g, String kind, float x, float value, boolean mirror, float shake,
+                             float pop) {
+        for (int i = 0; i < 10; i++) {
+            float amount = value - i * 2;
+            String state = amount >= 1.5f ? "full" : amount >= 0.5f ? "half" : "empty";
+            float at = mirror ? x + (9 - i) * 8 : x + i * 8;
+            float jump = shake > 0 ? Mth.sin(shake * 40 + i * 1.7f) * 0.8f : 0;
+            float grow = state.equals("empty") ? 0 : pop * 2;
+            HudStyle.image(g, HudStyle.icon("pip_" + kind + "_" + state), at + 4.5f, 5.5f + jump, 11 + grow,
+                    11 + grow, 11, 11);
         }
     }
 
-    private static void diamond(GuiGraphicsExtractor g, float cx, float cy, float r, int color, int grow) {
-        UiKit.polygon(g, new float[]{cx, cy - r - grow, cx + r + grow, cy, cx, cy + r + grow, cx - r - grow, cy}, color);
+    private static void armor(GuiGraphicsExtractor g, float px, LocalPlayer player, Stats stats) {
+        int defense = player.getArmorValue() + Math.round(Math.max(0,
+                stats.total(Attribute.RESISTANCE) - Attribute.BASE) * stats.progress().release() / 100f);
+        pips(g, "armor", 15, player.getArmorValue(), false, 0, armorPop);
+        HudStyle.text(g, px, Numbers.format(defense), 13, 2, 0xBFD4FF, 1, 1);
+    }
+
+    private static void food(GuiGraphicsExtractor g, float px, LocalPlayer player, float t) {
+        int food = player.getFoodData().getFoodLevel();
+        boolean starving = food <= 6;
+        pips(g, "food", 0, food, true, starving ? t : 0, 0);
+        HudStyle.text(g, px, Integer.toString(food), 83, 2,
+                starving ? UiKit.mix(0xEE2D2A, 0xFFD0A0, 0.5f + 0.5f * Mth.sin(t * 8)) : 0xFFC880, 1, 0);
+    }
+
+    private static void air(GuiGraphicsExtractor g, float px, LocalPlayer player, float t) {
+        float value = 20f * Math.max(0, player.getAirSupply()) / player.getMaxAirSupply();
+        pips(g, "air", 0, Mth.ceil(value), true, value <= 6 ? t : 0, 0);
+        HudStyle.text(g, px, Math.max(0, player.getAirSupply() / 20) + "s", 83, 2, 0x9FE4FF, 1, 0);
+    }
+
+    private static void experience(GuiGraphicsExtractor g, float px, LocalPlayer player) {
+        HudStyle.gauge(g, 0, 2, 196, 3, 1.5f, player.experienceProgress, 0, 0x7ED957, 0, false);
+        if (player.experienceLevel > 0) {
+            HudStyle.text(g, px, Integer.toString(player.experienceLevel), 99, -0.5f, 0xB8FF8A, 1, 0.5f);
+        }
+    }
+
+    /** arco de estamina ao lado da mira: só aparece enquanto não está cheio. */
+    private static void stamina(GuiGraphicsExtractor g, float fill, float t) {
+        boolean low = fill < 0.25f;
+        for (int i = 0; i < 9; i++) {
+            float y = 33 - i * 4;
+            float x = 1 + 3.5f * Mth.sin((i + 0.5f) / 9f * Mth.PI);
+            boolean on = fill * 9 > i + 0.15f;
+            int color = low ? UiKit.mix(0xEE4A3A, 0xFFB090, 0.5f + 0.5f * Mth.sin(t * 10)) : 0x8FE06A;
+            UiKit.polygon(g, UiKit.slanted(x - 0.7f, y - 0.2f, 5.4f, 4, 1.2f), 0xD00B070E);
+            HudStyle.gradient(g, x, y + 0.5f, 4, 2.6f, 0.8f,
+                    on ? UiKit.solid(HudStyle.shade(color, 0.35f)) : 0x90403050,
+                    on ? UiKit.solid(HudStyle.shade(color, -0.25f)) : 0x90201828);
+        }
     }
 
     // ------------------------------------------------------------------ hotbar
 
-    private static void slot(GuiGraphicsExtractor g, int x, int y, boolean selected, float t) {
-        int edge = selected ? UiKit.solid(UiKit.GOLD) : UiKit.solid(0x8C7E98);
-        int lean = UiKit.boil(t) % 2;
+    private static void slot(GuiGraphicsExtractor g, float x, float y, boolean selected, float t) {
         if (selected) {
-            UiKit.polygon(g, new float[]{x - 2, y - 2, x + SLOT + 2, y - 3 + lean, x + SLOT + 1, y + SLOT + 2,
-                    x - 3 + lean, y + SLOT + 1}, UiKit.solid(UiKit.INK));
+            float glow = 0.5f + 0.5f * Mth.sin(t * 4);
+            g.fill((int) x - 2, (int) y - 2, (int) x + SLOT + 2, (int) y + SLOT + 2, 0xFF0B070E);
+            UiKit.gradient(g, new float[]{x - 1, y - 1, x + SLOT + 1, y - 1, x + SLOT + 1, y + SLOT + 1, x - 1,
+                    y + SLOT + 1}, UiKit.solid(UiKit.mix(UiKit.GOLD, 0xFFF6D0, glow)), UiKit.solid(0xC0801E));
+        } else {
+            UiKit.gradient(g, new float[]{x, y, x + SLOT, y, x + SLOT, y + SLOT, x, y + SLOT}, 0xFF5A4A70,
+                    0xFF8C7E98);
         }
-        g.fill(x, y, x + SLOT, y + SLOT, edge);
-        g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, selected ? 0xF0362546 : 0xC81E1526);
-    }
-
-    private static void hotbar(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer player, float t) {
-        int width = 9 * SLOT;
-        int x = (g.guiWidth() - width) / 2;
-        int y = g.guiHeight() - SLOT - 4;
-        UiKit.polygon(g, UiKit.slanted(x - 9, y - 3, width + 14, SLOT + 8, 6), 0xB0100914);
-        int selected = player.getInventory().getSelectedSlot();
-        for (int i = 0; i < 9; i++) {
-            boolean on = i == selected;
-            int lift = on ? Math.round(4 * UiKit.easeOutBack(selectTime / 0.18f)) : 0;
-            slot(g, x + i * SLOT, y - lift, on, t);
-            item(g, mc.font, player.getInventory().getItem(i), x + i * SLOT + 3, y - lift + 3);
-            small(g, mc.font, Integer.toString(i + 1), x + i * SLOT + 2, y - lift + 2, 0.5f,
-                    on ? UiKit.GOLD : UiKit.MUTED);
-        }
-        ItemStack off = player.getOffhandItem();
-        if (!off.isEmpty()) {
-            int ox = player.getMainArm() == HumanoidArm.RIGHT ? x - SLOT - 14 : x + width + 120;
-            slot(g, ox, y, false, t);
-            item(g, mc.font, off, ox + 3, y + 3);
-        }
-        // experiência do jogo (ainda serve para encantar)
-        if (mc.gameMode != null && mc.gameMode.canHurtPlayer()) {
-            g.fill(x, y - 8, x + width, y - 6, 0xC0100914);
-            g.fill(x, y - 8, x + Math.round(width * player.experienceProgress), y - 6, 0xFF8FD46A);
-            if (player.experienceLevel > 0) {
-                String level = Integer.toString(player.experienceLevel);
-                text(g, mc.font, level, x + width / 2 - mc.font.width(level) / 2, y - 17, 0x8FD46A);
-            }
-        }
-        // carga do golpe
-        float strength = player.getAttackStrengthScale(0);
-        if (strength < 1) {
-            int cx = g.guiWidth() / 2;
-            int cy = g.guiHeight() / 2 + 10;
-            g.fill(cx - 9, cy, cx + 9, cy + 3, 0xC0100914);
-            g.fill(cx - 8, cy + 1, cx - 8 + Math.round(16 * strength), cy + 2, 0xFFFFD66A);
-        }
+        // miolo afundado: sombra em cima e um fio de luz embaixo
+        UiKit.gradient(g, new float[]{x + 1, y + 1, x + SLOT - 1, y + 1, x + SLOT - 1, y + SLOT - 1, x + 1,
+                y + SLOT - 1}, selected ? 0xF51D1330 : 0xF0140D20, selected ? 0xF54A3362 : 0xE02C2040);
+        UiKit.gradient(g, new float[]{x + 1, y + 1, x + SLOT - 1, y + 1, x + SLOT - 1, y + 7, x + 1, y + 7},
+                0x90000000, 0x00000000);
     }
 
     private static void item(GuiGraphicsExtractor g, Font font, ItemStack stack, int x, int y) {
@@ -351,15 +531,40 @@ public final class RpgHud {
         }
     }
 
+    private static void hotbar(GuiGraphicsExtractor g, Font font, float px, LocalPlayer player, boolean preview,
+                               float t) {
+        HudStyle.plate(g, -3, -1, 204, 26, 2, rim());
+        int selected = player.getInventory().getSelectedSlot();
+        for (int i = 0; i < 9; i++) {
+            boolean on = i == selected;
+            int lift = on ? Math.round(3 * UiKit.easeOutBack(selectTime / 0.18f)) : 0;
+            slot(g, i * SLOT, 1 - lift, on, t);
+            item(g, font, player.getInventory().getItem(i), i * SLOT + 3, 4 - lift);
+            HudStyle.text(g, px, Integer.toString(i + 1), i * SLOT + 1.5f, 1.5f - lift, on ? UiKit.GOLD : UiKit.MUTED,
+                    0.67f, 0);
+        }
+        ItemStack off = player.getOffhandItem();
+        if (preview || !off.isEmpty()) {
+            float ox = player.getMainArm() == HumanoidArm.RIGHT ? -30 : 204;
+            HudStyle.plate(g, ox - 1, 0, 24, 24, 2, rim());
+            slot(g, ox, 1, false, t);
+            item(g, font, off, (int) ox + 3, 4);
+        }
+        ItemStack held = player.getInventory().getSelectedItem();
+        float fade = Mth.clamp((2.4f - selectTime) * 2.5f, 0, 1);
+        if (!held.isEmpty() && fade > 0.05f) {
+            float rise = (1 - UiKit.easeOut(selectTime / 0.2f)) * 4;
+            HudStyle.text(g, px, held.getHoverName().getString(), 99, -55 + rise, UiKit.PAPER, 1, 0.5f);
+        }
+    }
+
     // ------------------------------------------------------------------ habilidades
 
-    private static void skills(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer player, CharacterSheet sheet,
-                               float delta) {
+    private static void skills(GuiGraphicsExtractor g, float px, LocalPlayer player, CharacterSheet sheet, float delta) {
         Cooldowns cooldowns = Progression.cooldowns(player);
         Vitals vitals = Progression.vitals(player);
         long time = player.level().getGameTime();
-        int x = g.guiWidth() / 2 + 9 * SLOT / 2 + 24;
-        int y = g.guiHeight() - 20;
+        float y = 24;
         for (int i = 0; i < Skill.SLOTS; i++) {
             Skill skill = Skill.of(sheet, i);
             float left = cooldowns.left(i, time);
@@ -369,82 +574,122 @@ public final class RpgHud {
             }
             lastLeft[i] = left;
             ready[i] = Math.max(0, ready[i] - 2 * delta);
-            float cx = x + i * 34;
+            float cx = 17 + i * 33;
             boolean can = left <= 0 && vitals.energy() >= skill.energy;
-            float grow = ready[i] * 4;
-            diamond(g, cx + 2, y + 2, 16 + grow, UiKit.solid(UiKit.INK), 1);
-            diamond(g, cx, y, 16 + grow, UiKit.solid(can ? UiKit.PAPER : 0x6C6078), 0);
-            diamond(g, cx, y, 14 + grow, UiKit.solid(UiKit.mix(skill.color, UiKit.INK, can ? 0.55f : 0.85f)), 0);
-            icon(g, UcdmRpg.id("textures/gui/skill/" + skill.key() + ".png"), cx - 8, y - 8, 16, 16);
+            float grow = ready[i] * 3;
+            if (ready[i] > 0) {
+                float r = 15 + (1 - ready[i]) * 9;
+                HudStyle.diamond(g, cx, y, r, (int) (ready[i] * 150) << 24 | 0xFFFFFF,
+                        (int) (ready[i] * 150) << 24 | skill.color);
+            }
+            HudStyle.diamond(g, cx + 1.2f, y + 2, 15.5f + grow, 0x90050208, 0x90050208);
+            HudStyle.diamond(g, cx, y, 15.5f + grow, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
+            HudStyle.diamond(g, cx, y, 14.3f + grow, UiKit.solid(can ? 0xF4EFFA : 0x7A6C8C),
+                    UiKit.solid(can ? 0x8C7E98 : 0x453858));
+            HudStyle.diamond(g, cx, y, 12.6f + grow, UiKit.solid(HudStyle.shade(skill.color, can ? -0.15f : -0.75f)),
+                    UiKit.solid(HudStyle.shade(skill.color, can ? -0.65f : -0.9f)));
+            HudStyle.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/skill/" + skill.key() + ".png"), cx, y, 15, 15,
+                    16, 16);
             if (left > 0) {
                 // a sombra da recarga encolhe de cima para baixo
-                float top = y - 14 + 28 * (1 - left);
-                float half = 14 - Math.abs(top - y);
+                float r = 12.6f;
+                float top = y - r + 2 * r * (1 - left);
+                float half = r - Math.abs(top - y);
                 float[] shade = top < y
-                        ? new float[]{cx - half, top, cx + half, top, cx + 14, y, cx, y + 14, cx - 14, y}
-                        : new float[]{cx - half, top, cx + half, top, cx, y + 14};
-                UiKit.polygon(g, shade, 0xC0000000);
+                        ? new float[]{cx - half, top, cx + half, top, cx + r, y, cx, y + r, cx - r, y}
+                        : new float[]{cx - half, top, cx + half, top, cx, y + r};
+                UiKit.polygon(g, shade, 0xC8000000);
                 String seconds = Integer.toString(Mth.ceil((cooldowns.ready().get(i) - time) / 20f));
-                text(g, mc.font, seconds, (int) cx - mc.font.width(seconds) / 2, y - 4, UiKit.PAPER);
+                HudStyle.text(g, px, seconds, cx, y - 5, UiKit.PAPER, 1.34f, 0.5f);
+            } else if (!can) {
+                HudStyle.text(g, px, Integer.toString(Mth.ceil(skill.energy)), cx, y + 4, 0xFF7A70, 0.84f, 0.5f);
             }
-            String key = Keys.SKILLS[i].getTranslatedKeyMessage().getString().toUpperCase();
-            int width = Math.max(10, mc.font.width(key) + 4);
-            g.fill((int) cx - width / 2, y - 25, (int) cx + width / 2, y - 15, 0xE0100914);
-            text(g, mc.font, key, (int) cx - mc.font.width(key) / 2, y - 24, can ? UiKit.GOLD : UiKit.MUTED);
+            String key = Keys.SKILLS[i].getTranslatedKeyMessage().getString();
+            float width = Math.max(10, HudStyle.width(px, key, 1) + 5);
+            HudStyle.plate(g, cx - width / 2 - 1, 0, width, 9.5f, 2, can ? UiKit.GOLD : 0x6C6078);
+            HudStyle.text(g, px, key, cx, 1.2f, can ? UiKit.GOLD : UiKit.MUTED, 1, 0.5f);
         }
     }
 
     // ------------------------------------------------------------------ avisos
 
-    private static void popups(GuiGraphicsExtractor g, Font font, float t) {
-        if (gainedTime > 0) {
-            float in = UiKit.easeOutBack((2.2f - gainedTime) / 0.2f);
-            int x = Math.round(-60 + 66 * in);
-            String value = I18n.get("hud.ucdmrpg.tp", Numbers.format(gained));
-            UiKit.strip(g, x, 100, font.width(value) + 20, 13, UNIT, UiKit.GOLD, 0, 0);
-            text(g, font, value, x + 12, 103, UiKit.GOLD);
+    private static void battleTag(GuiGraphicsExtractor g, float px, float in, float t) {
+        g.pose().pushMatrix();
+        g.pose().translate(0, (in - 1) * 30);
+        g.pose().scale(1, Math.max(0.05f, in));
+        String title = I18n.get("hud.ucdmrpg.battle");
+        float width = HudStyle.width(px, title, 1) + 24;
+        UiKit.ribbon(g, 55 - width / 2, 1, width, 11, 0.2f);
+        HudStyle.text(g, px, title, 55, 2.5f, UiKit.mix(UiKit.GOLD, UiKit.PAPER, 0.5f + 0.5f * Mth.sin(t * 3)), 1, 0.5f);
+        g.pose().popMatrix();
+    }
+
+    private static void gains(GuiGraphicsExtractor g, float px, boolean preview) {
+        float in = preview ? 1 : UiKit.easeOutBack((2.2f - gainedTime) / 0.2f);
+        g.pose().pushMatrix();
+        g.pose().translate(-70 * (1 - in), 0);
+        String value = I18n.get("hud.ucdmrpg.tp", Numbers.format(preview ? 25 : gained));
+        HudStyle.plate(g, 2, 1, HudStyle.width(px, value, 1) + 20, 12, 3, UiKit.GOLD);
+        HudStyle.image(g, HudStyle.icon("power"), 9, 7, 9, 9, 11, 11);
+        HudStyle.text(g, px, value, 16, 3, UiKit.GOLD, 1, 0);
+        g.pose().popMatrix();
+    }
+
+    private static void levelUp(GuiGraphicsExtractor g, float px, boolean preview, float t) {
+        float in = preview ? 1 : UiKit.easeOutBack((3 - levelTime) / 0.35f);
+        float out = preview ? 1 : Math.min(1, levelTime / 0.3f);
+        float width = 170 * in * out;
+        String title = I18n.get("message.ucdmrpg.level_up", Math.max(1, lastLevel));
+        UiKit.ribbon(g, 95 - width / 2, 3, width, 20, 0.4f);
+        if (width > 120) {
+            HudStyle.text(g, px, title, 95, 6.5f, UiKit.GOLD, 1.67f, 0.5f);
         }
-        if (levelTime > 0) {
-            float in = UiKit.easeOutBack((3 - levelTime) / 0.35f);
-            float out = Math.min(1, levelTime / 0.3f);
-            int cx = g.guiWidth() / 2;
-            float width = 170 * in * out;
-            String title = I18n.get("message.ucdmrpg.level_up", lastLevel);
-            UiKit.ribbon(g, cx - width / 2, 46, width, 22, UNIT * 2);
-            if (width > 120) {
-                g.pose().pushMatrix();
-                g.pose().translate(cx, 51);
-                g.pose().scale(1.5f, 1.5f);
-                g.text(font, title, -font.width(title) / 2, 0, 0xFF000000 | UiKit.GOLD, true);
-                g.pose().popMatrix();
-            }
+        if (!preview) {
             for (int i = 0; i < 14; i++) {
                 float angle = i * Mth.TWO_PI / 14 + t;
                 float radius = 40 + 90 * (3 - levelTime) / 3;
                 Identifier glyph = Identifier.withDefaultNamespace("textures/particle/sga_" + (char) ('a' + i) + ".png");
-                icon(g, glyph, cx + Mth.cos(angle) * radius * 1.6f, 57 + Mth.sin(angle) * radius * 0.45f, 8, 8);
+                HudStyle.image(g, glyph, 95 + Mth.cos(angle) * radius * 1.6f, 13 + Mth.sin(angle) * radius * 0.45f, 8,
+                        8, 8, 8);
             }
         }
     }
 
-    // ------------------------------------------------------------------ peças pequenas
-
-    private static void text(GuiGraphicsExtractor g, Font font, String value, int x, int y, int rgb) {
-        g.text(font, value, x, y, 0xFF000000 | rgb, true);
+    /** bordas da tela na cor da raça enquanto o poder é liberado, e vermelhas com a vida no fim. */
+    private static void vignette(GuiGraphicsExtractor g, CharacterSheet sheet, Stats stats, float t) {
+        float power = ReleaseVfx.local();
+        if (power > 0.02f) {
+            edges(g, ReleaseVfx.color(sheet), power * (0.55f + 0.1f * Mth.sin(t * 9)), 0.09f + 0.06f * power);
+        }
+        if (shownHealth < 0.3f) {
+            edges(g, 0xD01820, 0.35f + 0.2f * Mth.sin(t * 5), 0.12f);
+        }
     }
 
-    private static void small(GuiGraphicsExtractor g, Font font, String value, float x, float y, float scale, int rgb) {
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.pose().scale(scale, scale);
-        g.text(font, value, 0, 0, 0xFF000000 | rgb, true);
-        g.pose().popMatrix();
+    private static void edges(GuiGraphicsExtractor g, int color, float alpha, float depth) {
+        float w = g.guiWidth();
+        float h = g.guiHeight();
+        float d = h * depth;
+        int strong = (int) (Mth.clamp(alpha, 0, 1) * 255) << 24 | color;
+        int none = color;
+        UiKit.gradient(g, new float[]{0, 0, w, 0, w, d, 0, d}, strong, none);
+        UiKit.gradient(g, new float[]{0, h - d, w, h - d, w, h, 0, h}, none, strong);
+        for (int i = 0; i < 6; i++) {
+            float x = d * i / 6;
+            int side = (int) (Mth.clamp(alpha, 0, 1) * 255 * (1 - i / 6f) * 0.55f) << 24 | color;
+            UiKit.polygon(g, new float[]{x, 0, x + d / 6, 0, x + d / 6, h, x, h}, side);
+            UiKit.polygon(g, new float[]{w - x - d / 6, 0, w - x, 0, w - x, h, w - x - d / 6, h}, side);
+        }
     }
 
-    private static void icon(GuiGraphicsExtractor g, Identifier id, float x, float y, int w, int h) {
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, w, h, w, h);
-        g.pose().popMatrix();
+    /** a carga do golpe, logo abaixo da mira. */
+    private static void attackCharge(GuiGraphicsExtractor g, LocalPlayer player) {
+        float strength = player.getAttackStrengthScale(0);
+        if (strength < 1) {
+            int cx = g.guiWidth() / 2;
+            int cy = g.guiHeight() / 2 + 10;
+            g.fill(cx - 9, cy, cx + 9, cy + 3, 0xC0100914);
+            g.fill(cx - 8, cy + 1, cx - 8 + Math.round(16 * strength), cy + 2, 0xFFFFD66A);
+        }
     }
 }

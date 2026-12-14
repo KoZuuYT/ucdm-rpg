@@ -94,7 +94,8 @@ public final class LoadingArt {
         String know = I18n.get("menu.ucdmrpg.did_you_know");
         MenuText.draw(g, know, l.x(1920) - MenuText.width(know, fp) / 2, l.y(1570), fp, 1, 0xC184FF);
         Font font = Minecraft.getInstance().font;
-        FormattedText fact = Component.translatable("menu.ucdmrpg.fact." + (FIRST + step) % FACTS);
+        FormattedText fact = kmod.com.ucdmrpg.client.ui.Caps.of(
+                Component.translatable("menu.ucdmrpg.fact." + (FIRST + step) % FACTS));
         List<FormattedCharSequence> lines = font.split(fact, Math.max(60, (int) (l.size(2200) / fp)));
         int color = MenuDraw.argb(factAlpha * alpha, 0xF2ECEA);
         for (int i = 0; i < lines.size() && (color >>> 24) > 4; i++) {

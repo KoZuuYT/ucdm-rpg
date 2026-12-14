@@ -117,19 +117,101 @@ public final class Anims {
                 .move(move.duration, SMOOTH, 0, 0, 0);
     }
 
-    private static void roll(Move move, float pitch, float tilt) {
+    /**
+     * Esquiva no jeito do Minecraft: nada de cambalhota, um salto curto e duro, inclinando o corpo todo para o lado
+     * do movimento, com braços e pernas retos.
+     */
+    private static void lunge(Move move, float pitch, float tilt, float hop, float arms, float legs) {
         Anim a = anim(move);
         float d = move.duration;
-        a.root(0, LINEAR, 0, 0, 0).root(2, IN, pitch * 0.12f, 0, tilt * 0.4f).root(d - 3, LINEAR, pitch, 0, tilt)
-                .root(d, OUT, pitch, 0, 0);
-        a.move(0, LINEAR, 0, 0, 0).move(d / 2, OUT, 0, pitch == 0 ? -3 : -7, 0).move(d, IN, 0, 0, 0);
-        a.rarm(0, LINEAR, -40, 0, 10).rarm(3, OUT, pitch == 0 ? -30 : -100, -20, pitch == 0 ? 60 : 10)
-                .rarm(d, SMOOTH, -40, 0, 10);
-        a.larm(0, LINEAR, -40, 0, -10).larm(3, OUT, pitch == 0 ? -30 : -100, 20, pitch == 0 ? -60 : -10)
-                .larm(d, SMOOTH, -40, 0, -10);
-        a.rleg(0, LINEAR, 0, 0, 0).rleg(3, OUT, -70, 0, 4).rleg(d, SMOOTH, 0, 0, 0);
-        a.lleg(0, LINEAR, 0, 0, 0).lleg(3, OUT, pitch == 0 ? 20 : -60, 0, -4).lleg(d, SMOOTH, 0, 0, 0);
-        a.head(0, LINEAR, 0, 0, 0).head(3, OUT, pitch == 0 ? 0 : 35, 0, 0).head(d, SMOOTH, 0, 0, 0);
+        a.root(0, LINEAR, 0, 0, 0).root(2, SNAP, pitch, 0, tilt).root(d - 4, LINEAR, pitch, 0, tilt)
+                .root(d - 1, BACK, -pitch * 0.15f, 0, -tilt * 0.15f).root(d, SMOOTH, 0, 0, 0);
+        a.move(0, LINEAR, 0, -2, 0).move(3, SNAP, 0, hop, 0).move(d - 4, IN, 0, hop * 0.3f, 0)
+                .move(d - 2, OUT, 0, -2.5f, 0).move(d, SMOOTH, 0, 0, 0);
+        a.rarm(0, LINEAR, -20, 0, 8).rarm(2, SNAP, arms, 0, 6 + Math.abs(tilt)).rarm(d - 3, LINEAR, arms, 0, 6
+                + Math.abs(tilt)).rarm(d, SMOOTH, -20, 0, 8);
+        a.larm(0, LINEAR, -20, 0, -8).larm(2, SNAP, arms, 0, -6 - Math.abs(tilt)).larm(d - 3, LINEAR, arms, 0, -6
+                - Math.abs(tilt)).larm(d, SMOOTH, -20, 0, -8);
+        a.rleg(0, LINEAR, 0, 0, 0).rleg(2, SNAP, legs, 0, 3).rleg(d - 3, LINEAR, legs, 0, 3).rleg(d, SMOOTH, 0, 0, 0);
+        a.lleg(0, LINEAR, 0, 0, 0).lleg(2, SNAP, -legs, 0, -3).lleg(d - 3, LINEAR, -legs, 0, -3)
+                .lleg(d, SMOOTH, 0, 0, 0);
+        a.head(0, LINEAR, 0, 0, 0).head(2, SNAP, -pitch * 0.6f, 0, -tilt * 0.6f).head(d - 2, SMOOTH, 0, 0, 0);
+    }
+
+    /** pose parada de quem libera poder: entra em 8 ticks e fica "respirando". */
+    private static Anim stance(Move move) {
+        return anim(move).loop();
+    }
+
+    /** um canal que vai até a pose e depois oscila entre ela e {@code pose + swing}. */
+    private static void hold(Anim a, int channel, float x, float y, float z, float swing) {
+        a.key(channel, 0, LINEAR, 0, 0, 0).key(channel, 7, BACK, x, y, z);
+        for (int t = 17, i = 0; t <= 200; t += 10, i++) {
+            float s = i % 2 == 0 ? swing : 0;
+            a.key(channel, t, SMOOTH, x + s, y, z + s * Math.signum(z) * 0.5f);
+        }
+    }
+
+    private static void stances() {
+        // humano: a clássica, punhos ao lado do corpo e pernas afastadas
+        Anim a = stance(Move.POWER_HUMAN);
+        hold(a, Anim.RIGHT_ARM, -30, -10, 34, 5);
+        hold(a, Anim.LEFT_ARM, -30, 10, -34, 5);
+        hold(a, Anim.RIGHT_LEG, 0, 0, 13, 0);
+        hold(a, Anim.LEFT_LEG, 0, 0, -13, 0);
+        hold(a, Anim.HEAD, -12, 0, 0, -5);
+        a.move(0, LINEAR, 0, 0, 0).move(7, OUT, 0, -1.5f, 0);
+        // cyberhuman: antebraço à frente conferindo o sistema, o outro braço travado
+        a = stance(Move.POWER_CYBERHUMAN);
+        hold(a, Anim.RIGHT_ARM, -86, -48, 0, 0);
+        hold(a, Anim.LEFT_ARM, -8, 0, -18, 2);
+        hold(a, Anim.HEAD, 14, -8, 0, 0);
+        hold(a, Anim.RIGHT_LEG, 0, 0, 6, 0);
+        hold(a, Anim.LEFT_LEG, 0, 0, -6, 0);
+        // demi-human: agachado, garras à frente, pronto para o bote
+        a = stance(Move.POWER_DEMIHUMAN);
+        hold(a, Anim.RIGHT_ARM, -66, -18, 22, 7);
+        hold(a, Anim.LEFT_ARM, -66, 18, -22, 7);
+        hold(a, Anim.HEAD, -24, 0, 0, -4);
+        hold(a, Anim.RIGHT_LEG, -26, 8, 10, 0);
+        hold(a, Anim.LEFT_LEG, 30, -8, -10, 0);
+        a.root(0, LINEAR, 0, 0, 0).root(7, BACK, 20, 0, 0);
+        a.move(0, LINEAR, 0, 0, 0).move(7, OUT, 0, -3, 0);
+        // beast: braços escancarados e cabeça para trás, rugindo
+        a = stance(Move.POWER_BEAST);
+        hold(a, Anim.RIGHT_ARM, -24, 0, 84, 10);
+        hold(a, Anim.LEFT_ARM, -24, 0, -84, 10);
+        hold(a, Anim.HEAD, -36, 0, 0, -8);
+        hold(a, Anim.RIGHT_LEG, -10, 0, 16, 0);
+        hold(a, Anim.LEFT_LEG, 10, 0, -16, 0);
+        a.root(0, LINEAR, 0, 0, 0).root(7, BACK, -13, 0, 0);
+        // ondina: flutua, braços abertos como quem nada parado
+        a = stance(Move.POWER_ONDINA);
+        hold(a, Anim.RIGHT_ARM, -14, 0, 62, 24);
+        hold(a, Anim.LEFT_ARM, -14, 0, -62, 24);
+        hold(a, Anim.HEAD, -16, 0, 0, 0);
+        hold(a, Anim.RIGHT_LEG, 8, 0, 3, 8);
+        hold(a, Anim.LEFT_LEG, 16, 0, -3, -8);
+        a.move(0, LINEAR, 0, 0, 0).move(7, OUT, 0, 3, 0);
+        for (int t = 27, i = 0; t <= 200; t += 20, i++) {
+            a.move(t, SMOOTH, 0, i % 2 == 0 ? 5 : 3, 0);
+        }
+        // revenant: curvado, braços mortos pendurados, cabeça torta
+        a = stance(Move.POWER_REVENANT);
+        hold(a, Anim.RIGHT_ARM, -34, 4, 10, -9);
+        hold(a, Anim.LEFT_ARM, -18, -4, -6, 9);
+        hold(a, Anim.HEAD, 22, 10, 18, 5);
+        hold(a, Anim.RIGHT_LEG, -6, 0, 5, 0);
+        hold(a, Anim.LEFT_LEG, 8, 0, -5, 0);
+        a.root(0, LINEAR, 0, 0, 0).root(7, OUT, 17, 0, 6);
+        // wardenborn: braços cruzados sobre o peito, cabeça baixa, pulsando
+        a = stance(Move.POWER_WARDENBORN);
+        hold(a, Anim.RIGHT_ARM, -74, -52, 10, 8);
+        hold(a, Anim.LEFT_ARM, -74, 52, -10, 8);
+        hold(a, Anim.HEAD, 24, 0, 0, -6);
+        hold(a, Anim.RIGHT_LEG, 0, 0, 8, 0);
+        hold(a, Anim.LEFT_LEG, 0, 0, -8, 0);
+        a.root(0, LINEAR, 0, 0, 0).root(7, OUT, 8, 0, 0);
     }
 
     static {
@@ -195,10 +277,11 @@ public final class Anims {
                 .larm(0, LINEAR, -102, 40, 0).larm(2, SNAP, -70, 10, -48).larm(10, SMOOTH, -62, 22, -8)
                 .root(0, LINEAR, 8, 0, 0).root(2, SNAP, -12, 0, 0).root(10, SMOOTH, 0, 0, 0);
 
-        roll(Move.DODGE_FORWARD, 360, 0);
-        roll(Move.DODGE_BACK, -360, 0);
-        roll(Move.DODGE_LEFT, 0, -34);
-        roll(Move.DODGE_RIGHT, 0, 34);
+        lunge(Move.DODGE_FORWARD, 34, 0, 1.5f, 58, 34);
+        lunge(Move.DODGE_BACK, -22, 0, 4, -72, -26);
+        lunge(Move.DODGE_LEFT, 6, -30, 3, -34, 10);
+        lunge(Move.DODGE_RIGHT, 6, 30, 3, -34, 10);
+        stances();
 
         anim(Move.CAST).rarm(0, LINEAR, -20, 0, 8).rarm(4, OUT, 10, 0, 60).rarm(7, SNAP, -112, -18, 0)
                 .rarm(14, SMOOTH, -20, 0, 8).larm(0, LINEAR, -20, 0, -8).larm(4, OUT, 10, 0, -60)
@@ -212,12 +295,18 @@ public final class Anims {
                 .move(0, LINEAR, 0, 0, 0).move(5, OUT, 0, 3, 0).move(8, SNAP, 0, -5, 0).move(18, SMOOTH, 0, 0, 0)
                 .rleg(0, LINEAR, 0, 0, 0).rleg(8, SNAP, -50, 0, 14).rleg(18, SMOOTH, 0, 0, 0)
                 .lleg(0, LINEAR, 0, 0, 0).lleg(8, SNAP, 30, 0, -14).lleg(18, SMOOTH, 0, 0, 0);
-        anim(Move.DASH).rarm(0, LINEAR, -20, 0, 8).rarm(3, OUT, 62, 0, 26).rarm(12, SMOOTH, -20, 0, 8)
-                .larm(0, LINEAR, -20, 0, -8).larm(3, OUT, 62, 0, -26).larm(12, SMOOTH, -20, 0, -8)
-                .root(0, LINEAR, 0, 0, 0).root(3, OUT, 46, 0, 0).root(9, LINEAR, 46, 0, 0).root(12, SMOOTH, 0, 0, 0)
-                .head(0, LINEAR, 0, 0, 0).head(3, OUT, -30, 0, 0).head(12, SMOOTH, 0, 0, 0)
-                .rleg(0, LINEAR, 0, 0, 0).rleg(3, OUT, 40, 0, 0).rleg(12, SMOOTH, 0, 0, 0)
-                .lleg(0, LINEAR, 0, 0, 0).lleg(3, OUT, -40, 0, 0).lleg(12, SMOOTH, 0, 0, 0);
+        Anim dash = anim(Move.DASH).rarm(0, LINEAR, -20, 0, 8).rarm(2, SNAP, 76, 0, 8).rarm(9, LINEAR, 76, 0, 8)
+                .rarm(12, SMOOTH, -20, 0, 8).larm(0, LINEAR, -20, 0, -8).larm(2, SNAP, 76, 0, -8)
+                .larm(9, LINEAR, 76, 0, -8).larm(12, SMOOTH, -20, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(2, SNAP, 38, 0, 0).root(9, LINEAR, 38, 0, 0)
+                .root(11, BACK, -7, 0, 0).root(12, SMOOTH, 0, 0, 0)
+                .head(0, LINEAR, 0, 0, 0).head(2, SNAP, -32, 0, 0).head(12, SMOOTH, 0, 0, 0)
+                .rleg(0, LINEAR, 0, 0, 0).lleg(0, LINEAR, 0, 0, 0);
+        for (int t = 2, i = 0; t <= 8; t += 3, i++) {
+            float swing = i % 2 == 0 ? 52 : -52;
+            dash.rleg(t, SNAP, swing, 0, 0).lleg(t, SNAP, -swing, 0, 0);
+        }
+        dash.rleg(12, SMOOTH, 0, 0, 0).lleg(12, SMOOTH, 0, 0, 0);
         anim(Move.BREATH).rarm(0, LINEAR, -20, 0, 8).rarm(5, OUT, 30, 20, 46).rarm(26, LINEAR, 36, 20, 52)
                 .rarm(30, SMOOTH, -20, 0, 8).larm(0, LINEAR, -20, 0, -8).larm(5, OUT, 30, -20, -46)
                 .larm(26, LINEAR, 36, -20, -52).larm(30, SMOOTH, -20, 0, -8)

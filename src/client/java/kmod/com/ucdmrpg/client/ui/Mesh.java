@@ -6,12 +6,14 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
 
 /** Um polígono qualquer (inclusive côncavo) desenhado de uma vez só, em triângulos. */
-record Mesh(Matrix3x2f pose, float[] triangles, int color, ScreenRectangle bounds) implements GuiElementRenderState {
-    static Mesh of(Matrix3x2f pose, float[] xy, int color) {
+record Mesh(Matrix3x2f pose, float[] triangles, int color, int bottom, float minY, float maxY,
+            ScreenRectangle bounds) implements GuiElementRenderState {
+    static Mesh of(Matrix3x2f pose, float[] xy, int color, int bottomColor) {
         float minX = Float.MAX_VALUE;
         float minY = Float.MAX_VALUE;
         float maxX = -Float.MAX_VALUE;
@@ -24,7 +26,7 @@ record Mesh(Matrix3x2f pose, float[] triangles, int color, ScreenRectangle bound
         }
         ScreenRectangle bounds = new ScreenRectangle(Mth.floor(minX), Mth.floor(minY),
                 Mth.ceil(maxX - minX) + 1, Mth.ceil(maxY - minY) + 1).transformAxisAligned(pose);
-        return new Mesh(pose, triangulate(xy), color, bounds);
+        return new Mesh(pose, triangulate(xy), color, bottomColor, minY, maxY, bounds);
     }
 
     /** corta "orelhas" até sobrar um triângulo. */
@@ -99,7 +101,11 @@ record Mesh(Matrix3x2f pose, float[] triangles, int color, ScreenRectangle bound
     }
 
     private void vertex(VertexConsumer consumer, int i) {
-        consumer.addVertexWith2DPose(this.pose, this.triangles[i], this.triangles[i + 1]).setColor(this.color);
+        float y = this.triangles[i + 1];
+        int shade = this.color == this.bottom ? this.color
+                : ARGB.linearLerp(Mth.clamp((y - this.minY) / Math.max(0.001f, this.maxY - this.minY), 0, 1), this.color,
+                this.bottom);
+        consumer.addVertexWith2DPose(this.pose, this.triangles[i], y).setColor(shade);
     }
 
     @Override

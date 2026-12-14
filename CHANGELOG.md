@@ -2,6 +2,18 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.12.0 — HUD novo e personalizável
+<!-- tags: hud,efeitos -->
+
+- HUD redesenhado: vida e energia grandes acima da hotbar, fileiras de armadura e fome no lugar de sempre, ficha com retrato no canto, medidor de poder em setas, estamina em arco ao lado da mira. Tudo maior, com contorno no texto, sombra e volume.
+- Personalização do HUD (tecla H, ou o botão no menu de treino): mover, mudar o tamanho, girar e esconder cada peça, salvar presets e voltar ao padrão.
+- Fonte própria em Small Caps na interface do mod.
+- Liberar poder (G) agora é diferente para cada raça: pose, aura, partículas, sons e borda da tela na cor dela, com um estouro aos 50% e aos 100%.
+- Esquiva e avanço no estilo do Minecraft: salto curto, vultos quadrados, riscos em blocos, poeira e migalhas do chão.
+- Sons novos: abrir e fechar o menu, ligar o modo de luta, tecla sem efeito, coração com vida baixa, ganho de pontos, fôlego.
+- Balões de informação ao passar o mouse na raça, classe, arquétipo e origem do menu de treino.
+- Correções: as abas Mundo e Mais da criação de mundo voltaram a funcionar; os textos x1, x10 e x100 acompanham os botões.
+
 ## 0.11.0 — Cutscenes de chegada
 <!-- tags: cutscene -->
 

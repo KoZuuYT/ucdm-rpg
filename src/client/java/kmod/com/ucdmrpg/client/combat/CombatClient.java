@@ -5,6 +5,9 @@ import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.client.Keys;
 import kmod.com.ucdmrpg.client.anim.PlayerAnims;
 import kmod.com.ucdmrpg.client.cutscene.Cutscene;
+import kmod.com.ucdmrpg.client.hud.HudSounds;
+import kmod.com.ucdmrpg.progress.Progression;
+import kmod.com.ucdmrpg.skill.Skill;
 import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Grip;
@@ -123,6 +126,13 @@ public final class CombatClient {
         return 0;
     }
 
+    /** a habilidade está recarregada e há energia (o servidor confere de novo). */
+    private static boolean ready(LocalPlayer player, int slot) {
+        CharacterSheet sheet = player.getAttached(Characters.SHEET);
+        return sheet != null && Progression.cooldowns(player).left(slot, player.level().getGameTime()) <= 0
+                && Progression.vitals(player).energy() >= Skill.of(sheet, slot).energy;
+    }
+
     private static void tick(Minecraft mc) {
         if (mc.player == null || !Characters.has(mc.player)) {
             attackHeld = -1;
@@ -136,13 +146,20 @@ public final class CombatClient {
         }
         while (Keys.DODGE.consumeClick()) {
             if (free) {
+                if (Progression.vitals(mc.player).stamina() < 13) {
+                    HudSounds.denied();
+                }
                 send(CombatPackets.DODGE, direction(mc));
             }
         }
         for (int i = 0; i < Keys.SKILLS.length; i++) {
             while (Keys.SKILLS[i].consumeClick()) {
                 if (free) {
-                    send(CombatPackets.SKILL, i);
+                    if (ready(mc.player, i)) {
+                        send(CombatPackets.SKILL, i);
+                    } else {
+                        HudSounds.denied();
+                    }
                 }
             }
         }

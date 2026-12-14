@@ -61,7 +61,19 @@ public final class UiKit {
         if (color >>> 24 == 0) {
             return;
         }
-        ((GuiGraphicsAccessor) g).ucdmrpg$renderState().addGuiElement(Mesh.of(new Matrix3x2f(g.pose()), xy, color));
+        ((GuiGraphicsAccessor) g).ucdmrpg$renderState().addGuiElement(Mesh.of(new Matrix3x2f(g.pose()), xy, color,
+                color));
+    }
+
+    /** Polígono com degradê de cima para baixo (cores com transparência): dá volume e sombra às peças. */
+    public static void gradient(GuiGraphicsExtractor g, float[] xy, int top, int bottom) {
+        top = MenuDraw.faded(top);
+        bottom = MenuDraw.faded(bottom);
+        if (top >>> 24 == 0 && bottom >>> 24 == 0) {
+            return;
+        }
+        ((GuiGraphicsAccessor) g).ucdmrpg$renderState().addGuiElement(Mesh.of(new Matrix3x2f(g.pose()), xy, top,
+                bottom));
     }
 
     /** linha grossa entre dois pontos. */
@@ -175,7 +187,7 @@ public final class UiKit {
     public static float paragraph(GuiGraphicsExtractor g, Component text, float x, float y, float width, int px,
                                   int color) {
         Font font = Minecraft.getInstance().font;
-        var lines = font.split(text, Math.max(40, (int) (width / px)));
+        var lines = font.split(Caps.of(text), Math.max(40, (int) (width / px)));
         color = MenuDraw.faded(color);
         for (int i = 0; i < lines.size() && (color >>> 24) > 4; i++) {
             g.pose().pushMatrix();

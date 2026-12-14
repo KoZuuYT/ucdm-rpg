@@ -36,6 +36,9 @@ public final class Vfx {
         int life;
         int age;
         long seed;
+        /** por onde quem avançou passou (para os vultos). */
+        final List<Vec3> trail = new ArrayList<>();
+        final List<Float> facing = new ArrayList<>();
     }
 
     private static final List<Effect> EFFECTS = new ArrayList<>();
@@ -50,7 +53,10 @@ public final class Vfx {
                 (payload, context) -> add(payload));
         ClientTickEvents.END_CLIENT_TICK.register(Vfx::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(Vfx::render);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> EFFECTS.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            EFFECTS.clear();
+            ReleaseVfx.clear();
+        });
     }
 
     /** quanto a câmera deve tremer agora (0 a 1). */
@@ -69,6 +75,10 @@ public final class Vfx {
                 burst(packet.pos().add(0, 1, 0), ModParticles.SHARD, 30, 0.35);
                 return;
             }
+        }
+        if (kind == Fx.RELEASE) {
+            ReleaseVfx.pulse(packet.id(), packet.size());
+            return;
         }
         Effect effect = new Effect();
         effect.kind = kind;
@@ -149,9 +159,54 @@ public final class Vfx {
                 }
             }
             case HEAL -> burst(e.pos.add(0, 1, 0), ModParticles.WISP, 20, 0.08);
+            case DASH, DODGE -> {
+                // arranque: nuvem quadrada e migalhas do chão
+                if (e.motion.lengthSqr() > 0.01) {
+                    burst(e.pos.add(0, 0.25, 0), ModParticles.PUFF, 9, 0.14);
+                    ground(e.pos, e.motion.normalize().scale(-0.25), 14);
+                }
+            }
             case CHARGE -> burst(e.pos.add(0, 1, 0), ModParticles.RUNE, 10, 0.12);
             default -> {
             }
+        }
+    }
+
+    /** migalhas do bloco sob o ponto, jogadas na direção pedida. */
+    private static void ground(Vec3 pos, Vec3 push, int count) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        var state = level.getBlockState(net.minecraft.core.BlockPos.containing(pos.x, pos.y - 0.2, pos.z));
+        if (state.isAir()) {
+            return;
+        }
+        var particle = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, state);
+        for (int i = 0; i < count; i++) {
+            level.addParticle(particle, pos.x + RANDOM.nextGaussian() * 0.25, pos.y + 0.1,
+                    pos.z + RANDOM.nextGaussian() * 0.25, push.x * 8, 1.5, push.z * 8);
+        }
+    }
+
+    /** enquanto dura o avanço: poeira nos pés e um vulto a cada dois ticks. */
+    private static void follow(net.minecraft.client.multiplayer.ClientLevel level, Effect e) {
+        Entity entity = level.getEntity(e.id);
+        if (entity == null || e.motion.lengthSqr() < 0.01 || e.age > 8) {
+            return;
+        }
+        Vec3 feet = entity.position();
+        level.addParticle(ModParticles.PUFF, feet.x + RANDOM.nextGaussian() * 0.15, feet.y + 0.15,
+                feet.z + RANDOM.nextGaussian() * 0.15, 0, 0.015, 0);
+        if (e.age % 2 == 1) {
+            e.trail.add(feet);
+            e.facing.add(entity.getVisualRotationYInDegrees());
+            ground(feet, e.motion.normalize().scale(-0.12), 3);
+        }
+        if (e.age == 8) {
+            // freada
+            burst(feet.add(0, 0.2, 0), ModParticles.PUFF, 6, 0.08);
+            ground(feet, e.motion.normalize().scale(0.2), 8);
         }
     }
 
@@ -163,8 +218,12 @@ public final class Vfx {
         if (mc.level == null || mc.isPaused()) {
             return;
         }
+        ReleaseVfx.tick(mc.level);
         EFFECTS.removeIf(e -> ++e.age >= e.life);
         for (Effect e : EFFECTS) {
+            if (e.kind == Fx.DASH || e.kind == Fx.DODGE) {
+                follow(mc.level, e);
+            }
             if (e.kind == Fx.BOLT) {
                 e.pos = e.pos.add(e.motion);
                 mc.level.addParticle(ModParticles.WISP, e.pos.x, e.pos.y, e.pos.z, 0, 0, 0);
@@ -182,12 +241,13 @@ public final class Vfx {
 
     private static void render(LevelRenderContext context) {
         Minecraft mc = Minecraft.getInstance();
-        if (EFFECTS.isEmpty() || mc.level == null) {
+        if (mc.level == null) {
             return;
         }
         Vec3 camera = mc.gameRenderer.mainCamera().position();
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         PoseStack pose = context.poseStack();
+        ReleaseVfx.render(context, pose, camera, partial);
         for (Effect e : EFFECTS) {
             float p = Mth.clamp((e.age + partial) / e.life, 0, 1);
             Vec3 pos = e.pos;
@@ -320,23 +380,28 @@ public final class Vfx {
                 }
             }
             case DASH, DODGE -> {
-                // riscos de velocidade atrás de quem avança
-                Vec3 way = e.motion.lengthSqr() < 0.01 ? new Vec3(0, 0, 0) : e.motion.normalize();
-                if (way.lengthSqr() < 0.01) {
-                    quad(context, pose, Shape.RING, at.add(0, 1, 0), right.scale(e.size), up.scale(e.size), e.color,
+                // riscos de velocidade em blocos e vultos quadrados atrás de quem avança
+                Vec3 way = e.motion.lengthSqr() < 0.01 ? Vec3.ZERO : e.motion.normalize();
+                if (way == Vec3.ZERO) {
+                    quad(context, pose, Shape.HEX, at.add(0, 1, 0), right.scale(e.size), up.scale(e.size), e.color,
                             0.9f, p);
                     return;
                 }
                 Random random = new Random(e.seed);
-                for (int i = 0; i < 7; i++) {
-                    Vec3 start = at.add((random.nextDouble() - 0.5) * 0.9, 0.2 + random.nextDouble() * 1.6,
-                            (random.nextDouble() - 0.5) * 0.9);
-                    Vec3 end = start.add(way.scale(1.2 + random.nextDouble() * 1.6));
-                    Vec3 wide = way.cross(toCamera).normalize().scale(0.07);
-                    strip(context, pose, Shape.BOLT, start, end, wide, e.color, 0.8f, p);
+                Vec3 wide = way.cross(toCamera).normalize();
+                for (int i = 0; i < 6; i++) {
+                    Vec3 start = at.add((random.nextDouble() - 0.5) * 1.1, 0.25 + random.nextDouble() * 1.5,
+                            (random.nextDouble() - 0.5) * 1.1);
+                    Vec3 end = start.add(way.scale(0.7 + random.nextDouble() * 1.3));
+                    strip(context, pose, Shape.STREAK, start, end, wide.scale(0.04), i % 2 == 0 ? 0xFFFFFF : e.color,
+                            0.9f, p);
                 }
-                quad(context, pose, Shape.RING, at.add(0, 0.06, 0), x.scale(1.4 * e.size), z.scale(1.4 * e.size),
-                        e.color, 0.55f, p);
+                for (int i = 0; i < e.trail.size(); i++) {
+                    float fade = 1 - Mth.clamp((e.age - i * 2) / 9f, 0, 1);
+                    if (fade > 0.05f) {
+                        ghost(context, pose, e.trail.get(i).subtract(camera), e.facing.get(i), e.color, 0.55f * fade);
+                    }
+                }
             }
             case HEAL -> {
                 Vec3 centre = at.add(0, 1.1, 0);
@@ -346,15 +411,35 @@ public final class Vfx {
         }
     }
 
+    /** um vulto de "blocos" com as medidas do jogador. */
+    private static void ghost(LevelRenderContext context, PoseStack pose, Vec3 feet, float yaw, int color, float alpha) {
+        double a = Math.toRadians(yaw);
+        Vec3 side = new Vec3(Math.cos(a), 0, Math.sin(a));
+        Vec3 front = new Vec3(-Math.sin(a), 0, Math.cos(a));
+        // largura, profundidade, base, altura, deslocamento para o lado (em blocos)
+        double[][] parts = {{0.47, 0.47, 1.4, 0.47, 0}, {0.47, 0.23, 0.7, 0.7, 0}, {0.23, 0.23, 0.7, 0.7, 0.36},
+                {0.23, 0.23, 0.7, 0.7, -0.36}, {0.23, 0.23, 0, 0.7, 0.12}, {0.23, 0.23, 0, 0.7, -0.12}};
+        for (double[] part : parts) {
+            Vec3 centre = feet.add(side.scale(part[4])).add(0, part[2] + part[3] / 2, 0);
+            Vec3 half = new Vec3(0, part[3] / 2, 0);
+            Vec3 x = side.scale(part[0] / 2);
+            Vec3 z = front.scale(part[1] / 2);
+            quad(context, pose, Shape.SOLID, centre.add(z), x, half, color, alpha, 0);
+            quad(context, pose, Shape.SOLID, centre.subtract(z), x, half, color, alpha, 0);
+            quad(context, pose, Shape.SOLID, centre.add(x), z, half, color, alpha * 0.8f, 0);
+            quad(context, pose, Shape.SOLID, centre.subtract(x), z, half, color, alpha * 0.8f, 0);
+        }
+    }
+
     /** um quadrado no mundo: centro (relativo à câmera) e os dois meios-lados. */
-    private static void quad(LevelRenderContext context, PoseStack pose, Shape shape, Vec3 c, Vec3 a, Vec3 b, int rgb,
+    static void quad(LevelRenderContext context, PoseStack pose, Shape shape, Vec3 c, Vec3 a, Vec3 b, int rgb,
                              float alpha, float progress) {
         emit(context, pose, shape, c.subtract(a).add(b), c.add(a).add(b), c.add(a).subtract(b),
                 c.subtract(a).subtract(b), rgb, alpha, progress);
     }
 
     /** uma fita de {@code from} a {@code to}. */
-    private static void strip(LevelRenderContext context, PoseStack pose, Shape shape, Vec3 from, Vec3 to, Vec3 wide,
+    static void strip(LevelRenderContext context, PoseStack pose, Shape shape, Vec3 from, Vec3 to, Vec3 wide,
                               int rgb, float alpha, float progress) {
         cone(context, pose, shape, from, to, wide, wide, rgb, alpha, progress);
     }

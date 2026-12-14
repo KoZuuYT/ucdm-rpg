@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.11.0** (exportada em 2026-12-14) |
+| Versão atual | **0.12.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 7 passando |
-| Pendências abertas | conferir jogando: sons, teclas reais, multiplayer |
+| Pendências abertas | conferir jogando: sons, editor do HUD com o mouse, tela ultrawide, multiplayer |
 
 ## Pastas
 
@@ -47,6 +47,15 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - Atributos ainda não mudam o jogo (entram na Etapa 1 do GDD). Falta o conteúdo oficial do UCDM (perguntado).
   - O roteiro de prints agora também passa pela criação (inclusive com cliques).
 - Próximo depois disso: respostas sobre o UCDM e aprovação do GDD; Etapa 1 do GDD (status, nível, pontos, tela).
+
+- (2026-12-14) 0.12.0: HUD refeito e personalizável, fonte Small Caps, balões, sons, dash e liberação de poder por raça.
+  - HUD: `client/hud/` (`Piece` lugares de fábrica, `HudConfig` -> `config/ucdmrpg_hud.json`, `HudStyle`, `RpgHud`,
+    `HudEditorScreen` na tecla H, `HudSounds`).
+  - Liberação: servidor manda `Fx.RELEASE` e a pose `Move.POWER_<RAÇA>`; desenho em `client/vfx/ReleaseVfx`.
+  - Esquiva: `Anims.lunge`; vultos e poeira em `Vfx.follow`/`ghost`.
+  - Armadilha: botões movidos da `TabNavigationBar` só recebem clique com `TabNavigationBarMixin`.
+  - Conferido por prints a 1600x900 e 1280x720. Não conferido: sons de ouvido, arrastar no editor com mouse de
+    verdade, ultrawide, multiplayer.
 
 ## Menus (onde fica cada coisa)
 

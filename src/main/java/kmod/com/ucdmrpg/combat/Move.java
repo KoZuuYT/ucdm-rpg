@@ -52,7 +52,16 @@ public enum Move {
     INTRO_BEAST(110, -1),
     INTRO_ONDINA(110, -1),
     INTRO_REVENANT(110, -1),
-    INTRO_WARDENBORN(110, -1);
+    INTRO_WARDENBORN(110, -1),
+
+    // pose de quem libera o poder (uma por raça)
+    POWER_HUMAN(200, -1),
+    POWER_CYBERHUMAN(200, -1),
+    POWER_DEMIHUMAN(200, -1),
+    POWER_BEAST(200, -1),
+    POWER_ONDINA(200, -1),
+    POWER_REVENANT(200, -1),
+    POWER_WARDENBORN(200, -1);
 
     public final int duration;
     public final int hitTick;

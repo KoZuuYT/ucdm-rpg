@@ -107,7 +107,7 @@ public final class PlayerAnims {
         if (sample(frame, Anim.HEAD)) {
             rotate(model.head, w, true);
         }
-        float tremble = frame.move == Move.CHARGE || frame.move == Move.FOCUS
+        float tremble = frame.move == Move.CHARGE || frame.move == Move.FOCUS || frame.move.name().startsWith("POWER_")
                 ? Mth.sin(frame.time * 5.3f) * 0.035f * w : 0;
         if (sample(frame, Anim.RIGHT_ARM)) {
             rotate(model.rightArm, w, false);
