@@ -2,6 +2,15 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.1.1 — Menu principal do UCDM
+<!-- tags: menu -->
+
+- Menu principal novo, com a arte do UCDM: título, botões Singleplayer e Multiplayer com a seta indicando o escolhido, ícones de opções, Essential e sair do jogo.
+- Cabe em qualquer resolução sem esticar.
+- Fundo xadrez escuro que troca de cor devagar, moldura branca e cubos nos cantos.
+- Cada botão anima e faz som quando o mouse passa por cima; também funciona pelo teclado.
+- Versão do mod no topo; clicando no papel aparecem as novidades.
+
 ## 0.1.0 — Começo do projeto
 
 - Primeira versão do mod para Minecraft 26.3 (Fabric). Ainda não tem conteúdo de jogo: é a base para as próximas etapas.
