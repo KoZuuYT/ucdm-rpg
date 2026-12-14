@@ -2,7 +2,10 @@ package kmod.com.ucdmrpg.client.menu;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
+import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.client.character.CharacterCreationScreen;
 import kmod.com.ucdmrpg.menu.MenuArt;
+import kmod.com.ucdmrpg.menu.MenuLayout;
 import kmod.com.ucdmrpg.rank.Rank;
 import kmod.com.ucdmrpg.rank.RankStore;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -65,6 +68,16 @@ public final class MenuCapture {
         click(mc, l.x(MenuArt.SINGLE.cx()), l.y(MenuArt.SINGLE.cy()));
     }
 
+    private static void key(Minecraft mc, int key) {
+        mc.gui.screen().keyPressed(new KeyEvent(key, 0, 0));
+    }
+
+    /** clica em um ponto dado nas medidas do desenho (3840x2160). */
+    private static void clickDesign(Minecraft mc, float x, float y) {
+        var l = MenuLayout.of(mc.getWindow().getWidth(), mc.getWindow().getHeight());
+        click(mc, l.x(x), l.y(y));
+    }
+
     private static void script() {
         step(MenuCapture::onTitle, 7.5f, mc -> {
         });
@@ -74,10 +87,33 @@ public final class MenuCapture {
         // Enter cria o mundo com as opções padrão
         step(mc -> true, 0.3f, mc -> mc.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
         shot(0.4f, "3_carregando");
-        step(mc -> mc.level != null && mc.gui.screen() == null && mc.getSingleplayerServer() != null, 6, mc -> {
+        // criação de personagem: um print de cada passo, escolhendo com as setas
+        shot(mc -> mc.gui.screen() instanceof CharacterCreationScreen, 1.5f, "p1_raca");
+        // clique de mouse na raça Broto e no botão Próximo
+        step(mc -> true, 0.2f, mc -> clickDesign(mc, 650, 830));
+        shot(1.2f, "p2_raca_broto");
+        step(mc -> true, 0.1f, mc -> UcdmRpg.LOGGER.info("fps na criacao de personagem: {}", mc.getFps()));
+        step(mc -> true, 0.2f, mc -> clickDesign(mc, 2350, 1875));
+        step(mc -> true, 0.3f, mc -> mc.getWindow().setWindowed(1280, 720));
+        step(mc -> true, 0.3f, Minecraft::resizeGui);
+        shot(1.2f, "p3_classe");
+        step(mc -> true, 0.2f, mc -> key(mc, InputConstants.KEY_DOWN));
+        step(mc -> true, 0.2f, mc -> key(mc, InputConstants.KEY_DOWN));
+        step(mc -> true, 0.2f, mc -> key(mc, InputConstants.KEY_RIGHT));
+        shot(1.2f, "p4_arquetipo");
+        step(mc -> true, 0.2f, mc -> key(mc, InputConstants.KEY_RIGHT));
+        step(mc -> true, 0.2f, mc -> key(mc, InputConstants.KEY_RIGHT));
+        shot(1.5f, "p5_ficha");
+        step(mc -> true, 0.2f, mc -> key(mc, InputConstants.KEY_RETURN));
+        shot(0.5f, "p6_confirmando");
+        step(mc -> mc.level != null && mc.gui.screen() == null && mc.getSingleplayerServer() != null, 4, mc -> {
             var server = mc.getSingleplayerServer();
             var player = mc.getUser().getProfileId();
-            server.execute(() -> RankStore.write(server.getWorldPath(LevelResource.ROOT), player, Rank.DIAMOND));
+            server.execute(() -> {
+                var online = server.getPlayerList().getPlayer(player);
+                UcdmRpg.LOGGER.info("personagem salvo: {}", online == null ? null : online.getAttached(Characters.SHEET));
+                RankStore.write(server.getWorldPath(LevelResource.ROOT), player, Rank.DIAMOND);
+            });
         });
         step(mc -> true, 1, mc -> {
             mc.disconnectWithSavingScreen();

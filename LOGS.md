@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.3.0** (exportada em 2026-12-14) |
+| Versão atual | **0.4.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 4 passando |
-| Pendências abertas | Progressão que dá o ranque; botões do Essential no menu de pausa |
+| Gametests | 5 passando |
+| Pendências abertas | Atributos com efeito no jogo; conteúdo oficial do UCDM |
 
 ## Pastas
 
@@ -40,6 +40,12 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - Ranque: `rank/` (arquivo `<mundo>/ucdmrpg/ranks.json`, comando `/ucdm ranque`). Ainda não há progressão que o mude.
   - Carregamento: `LoadingArt`; curiosidades em `menu.ucdmrpg.fact.N` nos arquivos de idioma (ajustar `FACTS`).
   - Conferido por prints e por clique simulado (Singleplayer e Jogar). Não conferido: "Editar / excluir", pausa, sons.
+- (2026-12-14) 0.4.0: criação de personagem na primeira entrada no mundo.
+  - Dados: `character/` (`Category` = conteúdo PROVISÓRIO de raça/classe/arquétipo/origem + bônus; `Attribute`;
+    `CharacterSheet` salvo como attachment no jogador; `Characters` = pacotes, proteção, `/ucdm personagem refazer`).
+  - Tela: `client/character/`; retratos das raças em `textures/gui/character/` (desenhos do usuário).
+  - Atributos ainda não mudam o jogo (entram na Etapa 1 do GDD). Falta o conteúdo oficial do UCDM (perguntado).
+  - O roteiro de prints agora também passa pela criação (inclusive com cliques).
 - Próximo depois disso: respostas sobre o UCDM e aprovação do GDD; Etapa 1 do GDD (status, nível, pontos, tela).
 
 ## Menus (onde fica cada coisa)
@@ -53,6 +59,11 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   -> `run/screenshots/menu_*.png`; o jogo fecha sozinho. O roteiro cria um mundo em `run/saves` a cada execução.
 
 
+## Interface nova: seguir `ESTILO_UI.md`
+
+Toda tela/HUD/aviso novo usa o estilo "Recorte" e as peças de `client/ui/UiKit` (pedido do usuário: bonito,
+profissional, original, dinâmico, "não pode parecer IA").
+
 ## Código
 
 - `src/main/java/kmod/com/ucdmrpg/` (comum e servidor), `src/client/java/.../client/` (telas, HUD, render), `src/gametest/` (testes).
@@ -65,6 +76,9 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   `mod-workflow`; os outros mods ainda têm o painel antigo.
 
 ## Armadilhas técnicas deste projeto
+
+- Não desenhar formas com muitos `fill` (tiras): o 26.3 compara cada elemento com os outros e o FPS despenca. Usar
+  `UiKit.polygon` (um `Mesh` por forma).
 
 - Botão esquerdo do mouse no 26.3 é **1** (`InputConstants.MOUSE_BUTTON_LEFT`), não 0. Comparar sempre com a constante.
 

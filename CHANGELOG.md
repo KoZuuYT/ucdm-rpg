@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.4.0 — Criação de personagem
+<!-- tags: personagem, menu -->
+
+- Ao entrar em um mundo pela primeira vez abre a criação de personagem: raça, classe, arquétipo, origem e a ficha final, com gráfico de atributos.
+- Raças, classes, arquétipos e origens ainda são provisórios. Os atributos ficam salvos no personagem, mas ainda não mudam o jogo.
+- Enquanto cria o personagem, o jogo pausa (um jogador) ou o personagem não leva dano (multijogador, por até 5 minutos).
+- Com comandos liberados, /ucdm personagem refazer apaga o personagem e abre a criação de novo.
+
 ## 0.3.0 — Tela de mundos e ranques
 <!-- tags: menu -->
 

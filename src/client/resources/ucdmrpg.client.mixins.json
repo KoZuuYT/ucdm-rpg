@@ -6,6 +6,7 @@
     "AbstractWidgetMixin",
     "CreateWorldScreenMixin",
     "GenericMessageScreenMixin",
+    "GuiGraphicsAccessor",
     "GuiMixin",
     "LevelLoadingScreenMixin",
     "LoadingOverlayMixin",
