@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.mixin;
 
+import kmod.com.ucdmrpg.client.menu.LoadingArt;
 import kmod.com.ucdmrpg.client.menu.MenuScreens;
 import kmod.com.ucdmrpg.client.menu.MenuTransition;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,6 +27,7 @@ public class ScreenMixin {
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("TAIL"))
     private void ucdmrpg$fade(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        LoadingArt.cover((Screen) (Object) this, g);
         MenuTransition.draw(g);
     }
 }

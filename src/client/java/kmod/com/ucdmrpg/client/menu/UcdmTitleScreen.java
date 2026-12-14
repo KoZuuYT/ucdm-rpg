@@ -58,6 +58,13 @@ public class UcdmTitleScreen extends Screen {
     private int lastMouseY = -1;
     private String notice = "";
     private float noticeTime;
+    private static boolean started;
+
+    /** o menu principal já apareceu nesta execução (o carregamento inicial acabou)? */
+    public static boolean gameStarted() {
+        return started;
+    }
+
     /** usado só pela captura automática de prints: finge que o mouse está sobre um item. */
     Item forced;
 
@@ -108,6 +115,7 @@ public class UcdmTitleScreen extends Screen {
         MenuDraw.begin(g);
         // a abertura só começa depois que a tela de carregamento sai da frente
         if (this.minecraft.gui.overlay() == null) {
+            started = true;
             this.intro.advance(delta);
         }
         if (this.intro.showingLogo()) {

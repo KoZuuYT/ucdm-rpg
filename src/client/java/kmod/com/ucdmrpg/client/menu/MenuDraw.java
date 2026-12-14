@@ -22,7 +22,7 @@ public final class MenuDraw {
     private MenuDraw() {
     }
 
-    static int faded(int color) {
+    public static int faded(int color) {
         return fade >= 1 ? color : Math.round((color >>> 24) * fade) << 24 | (color & 0xFFFFFF);
     }
 
@@ -51,7 +51,7 @@ public final class MenuDraw {
         int iy0 = Math.round(y0);
         int ix1 = Math.max(Math.round(x1), ix0 + 1);
         int iy1 = Math.max(Math.round(y1), iy0 + 1);
-        g.fill(ix0, iy0, ix1, iy1, color);
+        g.fill(ix0, iy0, ix1, iy1, faded(color));
     }
 
     /** Textura centrada em (cx, cy) com tamanho w x h. */

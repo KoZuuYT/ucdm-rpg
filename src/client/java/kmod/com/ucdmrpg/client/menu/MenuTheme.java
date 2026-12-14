@@ -26,7 +26,8 @@ public final class MenuTheme {
         int light = 0xFF000000 | Mth.hsvToRgb(hue, 0.26f, 0.21f);
         int cell = Math.max(8, Math.round(l.size(170)));
         int shift = (int) ((t * l.size(18)) % (cell * 2));
-        g.fill(0, 0, l.width(), l.height(), dark);
+        g.fill(0, 0, l.width(), l.height(), MenuDraw.faded(dark));
+        light = MenuDraw.faded(light);
         for (int row = -2; row * cell + shift < l.height(); row++) {
             for (int col = -2 + (row & 1); col * cell + shift < l.width(); col += 2) {
                 int x = col * cell + shift;
@@ -43,8 +44,8 @@ public final class MenuTheme {
     public static void frame(GuiGraphicsExtractor g, MenuLayout l) {
         int w = l.width();
         int h = l.height();
-        g.fillGradient(0, 0, w, Math.round(l.size(400)), 0x903B001C, 0x003B001C);
-        g.fillGradient(0, h - Math.round(l.size(420)), w, h, 0x003B001C, 0x903B001C);
+        g.fillGradient(0, 0, w, Math.round(l.size(400)), MenuDraw.faded(0x903B001C), 0x003B001C);
+        g.fillGradient(0, h - Math.round(l.size(420)), w, h, 0x003B001C, MenuDraw.faded(0x903B001C));
 
         MenuDraw.rect(g, 0, 0, w, l.size(129), 0xFF000000);
         MenuDraw.rect(g, 0, l.size(129), w, l.size(153), 0xFFFFFFFF);

@@ -2,6 +2,11 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.2.4 — Telas de carregamento
+<!-- tags: menu -->
+
+- Tela de carregamento nova ao criar e carregar mundos, salvar e recarregar pacotes de recursos, com curiosidades sobre o UCDM.
+
 ## 0.2.3 — Transições entre menus
 <!-- tags: menu -->
 

@@ -2,6 +2,16 @@
   "required": true,
   "package": "kmod.com.ucdmrpg.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["AbstractWidgetMixin", "GuiMixin", "ScreenMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "AbstractWidgetMixin",
+    "GenericMessageScreenMixin",
+    "GuiMixin",
+    "LevelLoadingScreenMixin",
+    "LoadingOverlayMixin",
+    "ProgressScreenMixin",
+    "ScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
