@@ -2,6 +2,13 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.1.2 — Título animado
+<!-- tags: menu -->
+
+- O título ganhou vida: a borda branca troca de desenho a cada 3 segundos e ele balança de leve.
+- De vez em quando um brilho passa pelo título; com o mouse em cima ele cresce e solta raios de luz roxa.
+- As runas se mexem e soltam letras de encantamento.
+
 ## 0.1.1 — Menu principal do UCDM
 <!-- tags: menu -->
 

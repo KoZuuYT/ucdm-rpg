@@ -52,7 +52,7 @@ public class ChangelogScreen extends Screen {
     private List<Line> wrap(int width) {
         List<Line> lines = new ArrayList<>();
         for (String raw : this.source) {
-            if (raw.startsWith("# ") || raw.startsWith("Mudanças de cada")) {
+            if (raw.startsWith("# ") || raw.startsWith("<!--") || raw.startsWith("Mudanças de cada")) {
                 continue;
             }
             int color = 0xFFE8E2E0;

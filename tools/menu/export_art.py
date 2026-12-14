@@ -149,10 +149,12 @@ def main():
         crop_save(f'rune{i}', runes_only, tuple(box))
 
     # brilho ao redor do titulo (halo borrado da silhueta)
-    bbox = logo.getbbox(alpha_only=True)
-    pad = 110
+    glow = logo.copy()
+    glow.alpha_composite(kra.layer('layer6'))
+    bbox = glow.getbbox(alpha_only=True)
+    pad = 140
     sil = Image.new('L', (bbox[2] - bbox[0] + pad * 2, bbox[3] - bbox[1] + pad * 2), 0)
-    sil.paste(logo.getchannel('A').crop(bbox), (pad, pad))
+    sil.paste(glow.getchannel('A').crop(bbox), (pad, pad))
     sil = sil.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(36))
     halo = Image.new('RGBA', sil.size, (255, 255, 255, 0))
     halo.putalpha(sil)

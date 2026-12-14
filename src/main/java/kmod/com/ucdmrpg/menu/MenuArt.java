@@ -18,7 +18,7 @@ public final class MenuArt {
     public static final Sprite RUNE5 = new Sprite("rune5", 2800, 384, 136, 156);
     public static final Sprite RUNE6 = new Sprite("rune6", 2940, 384, 76, 192);
     public static final Sprite RUNE7 = new Sprite("rune7", 3012, 420, 148, 120);
-    public static final Sprite TITLE_HALO = new Sprite("title_halo", 831, 144, 2268, 886);
+    public static final Sprite TITLE_HALO = new Sprite("title_halo", 586, 61, 2749, 1063);
     public static final Sprite OUTLINE0 = new Sprite("outline0", 722, 197, 2477, 791);
     public static final Sprite OUTLINE1 = new Sprite("outline1", 723, 188, 2476, 788);
     public static final Sprite OUTLINE2 = new Sprite("outline2", 709, 196, 2500, 792);
