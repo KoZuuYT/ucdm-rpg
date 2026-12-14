@@ -22,7 +22,8 @@ public final class MenuScreens {
 
     /** Menu do jogo (pausa, opções, mundos, servidores...). Inventários e afins ficam como são. */
     private static boolean isMenu(Screen screen) {
-        if (screen instanceof UcdmTitleScreen || screen instanceof ChangelogScreen || screen.isInGameUi()) {
+        if (screen instanceof UcdmTitleScreen || screen instanceof ChangelogScreen
+                || screen instanceof EssentialMenuScreen || screen.isInGameUi()) {
             return false;
         }
         if (Minecraft.getInstance().level == null) {

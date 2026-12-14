@@ -4,14 +4,11 @@ import kmod.com.ucdmrpg.UcdmRpg;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
-import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -42,16 +39,24 @@ public final class MenuCapture {
         at(4.45f, "0b_subindo");
         at(5.35f, "0c_chegando");
         force(7.2f, null);
-        at(8.0f, "1_menu");
-        step(8.5f, mc -> mc.gui.setScreen(new OptionsScreen(mc.gui.screen(), mc.options)));
-        at(9.8f, "8_opcoes");
-        step(10.3f, mc -> mc.gui.setScreen(new SelectWorldScreen(mc.gui.screen())));
-        at(12.0f, "9_mundos");
-        step(12.5f, mc -> mc.gui.setScreen(new JoinMultiplayerScreen(mc.gui.screen())));
-        at(14.0f, "10_multiplayer");
-        step(14.5f, mc -> CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(null)));
-        at(17.5f, "11_criar_mundo");
-        step(18.5f, Minecraft::stop);
+        at(9.0f, "1_menu");
+        // o submenu e as telas do Essential só com ele em run/mods (usar gradlew runProdClient)
+        if (!EssentialBridge.isInstalled()) {
+            step(9.5f, Minecraft::stop);
+            return;
+        }
+        step(9.5f, mc -> mc.gui.setScreen(new EssentialMenuScreen(mc.gui.screen())));
+        at(10.8f, "2_essential");
+        float time = 11.3f;
+        for (EssentialBridge.Page page : EssentialBridge.Page.values()) {
+            step(time, mc -> {
+                mc.gui.setScreen(new EssentialMenuScreen(new UcdmTitleScreen()));
+                UcdmRpg.LOGGER.info("abrir {} -> {}", page, EssentialBridge.open(page));
+            });
+            at(time + 3.5f, "3_" + page.name().toLowerCase(Locale.ROOT));
+            time += 4f;
+        }
+        step(time + 0.5f, Minecraft::stop);
     }
 
     private static void step(float at, Consumer<Minecraft> action) {

@@ -58,6 +58,8 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    productionRuntimeMods "com.geckolib:geckolib-fabric-${minecraft_version}:${geckolib_version}"
     // Modelos e animações (o jogador precisa do GeckoLib instalado)
     implementation "com.geckolib:geckolib-fabric-${minecraft_version}:${geckolib_version}"
 }
@@ -77,6 +79,12 @@ processResources {
     filesMatching('fabric.mod.json') {
         expand props
     }
+}
+
+// Jogo "de verdade" (sem modo de desenvolvimento), para testar mods de terceiros como o Essential, que ficam em run/mods.
+// Uso: gradlew runProdClient
+tasks.register('runProdClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    runDir = layout.projectDirectory.dir('run')
 }
 
 // O menu mostra o mesmo CHANGELOG.md do projeto

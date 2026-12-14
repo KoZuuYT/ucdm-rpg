@@ -2,6 +2,12 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.2.1 — Essential no menu
+<!-- tags: menu -->
+
+- O botão azul do menu agora abre o menu do Essential, no estilo do UCDM: amigos e mensagens, guarda-roupa, fotos e configurações.
+- O Essential continua opcional: sem ele, o botão só avisa que não está instalado.
+
 ## 0.2.0 — Menus do UCDM
 <!-- tags: menu -->
 

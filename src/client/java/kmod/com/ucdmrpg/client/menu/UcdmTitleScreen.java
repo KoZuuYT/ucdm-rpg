@@ -308,7 +308,9 @@ public class UcdmTitleScreen extends Screen {
     }
 
     private void openEssential() {
-        if (!FabricLoader.getInstance().isModLoaded("essential")) {
+        if (EssentialBridge.isInstalled()) {
+            this.minecraft.gui.setScreen(new EssentialMenuScreen(this));
+        } else {
             notice("O Essential não está instalado");
         }
     }

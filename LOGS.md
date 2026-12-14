@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.2.0** (exportada em 2026-12-14) |
+| Versão atual | **0.2.1** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 3 passando |
-| Pendências abertas | Integração com o Essential; conferir menu de pausa dentro de um mundo |
+| Pendências abertas | Botões do Essential no menu de pausa |
 
 ## Pastas
 
@@ -30,9 +30,10 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - (2026-12-13) 0.1.0: esqueleto Fabric pronto (sem conteúdo de jogo). Cliente de dev abriu sem crash; 2 gametests passam.
 - (2026-12-14) 0.2.0: menus personalizados a partir de `UCDM RPG\menu.kra` + `logo ucedeêmica.png` (arte do usuário).
   - [x] 0.1.1 menu principal adaptativo · [x] 0.1.2 título animado · [x] 0.1.3 abertura · [x] 0.2.0 telas de opções
-  - [ ] Essential: o botão azul só avisa que não está instalado. Falta o usuário autorizar baixar o Essential (Fabric 26.3)
-    no perfil do CurseForge; depois ler o jar, abrir os menus dele pelo botão e conferir se ele não desenha nada por cima.
-  - Não conferido: menu de pausa dentro de um mundo, sons (ouvidos), Essential.
+  - [x] 0.2.1 Essential 1.5.3: o botão azul abre `EssentialMenuScreen` (amigos, guarda-roupa, fotos, configurações),
+    via reflexão (`EssentialBridge`). O Essential não desenha nada no nosso menu principal (conferido por prints).
+  - Não conferido: menu de pausa dentro de um mundo (o Essential deve continuar pondo os botões dele lá), botões
+    "voltar" das telas do Essential, sons (ouvidos).
 - Próximo depois disso: respostas sobre o UCDM e aprovação do GDD; Etapa 1 do GDD (status, nível, pontos, tela).
 
 ## Menus (onde fica cada coisa)
@@ -58,6 +59,10 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   `mod-workflow`; os outros mods ainda têm o painel antigo.
 
 ## Armadilhas técnicas deste projeto
+
+- O Essential **não abre no cliente de desenvolvimento** ("Failed to find tiny mappings"): para testar, copiar o jar para
+  `run/mods`, rodar `tools/dev-scripts/gw.ps1 runProdClient` e **tirar o jar de `run/mods` depois** (senão o
+  `client-check.ps1` quebra).
 
 - 26.3 desenha a interface por `GuiGraphicsExtractor` (`extractRenderState`, `extractBackground`); telas abrem por
   `minecraft.gui.setScreen`. O menu vanilla é trocado no `GuiMixin`; a tela nova não herda de `TitleScreen`.
