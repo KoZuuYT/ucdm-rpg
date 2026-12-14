@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.12.0** (exportada em 2026-12-14) |
+| Versão atual | **0.13.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 7 passando |
-| Pendências abertas | conferir jogando: sons, editor do HUD com o mouse, tela ultrawide, multiplayer |
+| Gametests | 9 passando |
+| Pendências abertas | conferir jogando: sons, equilíbrio das habilidades, multiplayer |
 
 ## Pastas
 
@@ -60,6 +60,16 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - Armadilha: botões movidos da `TabNavigationBar` só recebem clique com `TabNavigationBarMixin`.
   - Conferido por prints a 1600x900 e 1280x720. Não conferido: sons de ouvido, arrastar no editor com mouse de
     verdade, ultrawide, multiplayer.
+
+- (2026-12-14) 0.13.0: 3 habilidades por raça + árvore de habilidades.
+  - `skill/SkillTree` (9 nós em bits; preços/níveis PROVISÓRIOS), `Progress.tree`, pacote `Unlock`,
+    `Progression.unlock`. `Skill.SLOTS` = 5 (0-2 raça, 3 classe, 4 disparo).
+  - Habilidades novas em `skill/RaceSkills` (as antigas continuam em `Skills`; `Skills.boost` = bônus de Força).
+  - Tela `client/progress/SkillTreeScreen` (tecla K / botão no treino). Efeitos `Fx.ROAR..RINGS` + formas novas no
+    `vfx.fsh`. Teclas: raça Z/X/C, classe B, disparo N, árvore K (nomes novos para não herdar atalhos antigos).
+  - Testes: `SkillTreeGameTests` usa as 5 habilidades das 7 raças num jogador simulado.
+  - Prints: `WW_MENU_CAPTURE=1` + `WW_SKILLS=1` usa a 2ª e a 3ª habilidade de cada raça numa plataforma.
+  - Não conferido: sons de ouvido, equilíbrio (dano/preço), multiplayer, variantes winged/draconic.
 
 ## Menus (onde fica cada coisa)
 

@@ -32,6 +32,18 @@ public final class ProgressPackets {
         }
     }
 
+    /** comprar um nó da árvore de habilidades. */
+    public record Unlock(int node) implements CustomPacketPayload {
+        public static final Type<Unlock> TYPE = new Type<>(UcdmRpg.id("unlock_skill"));
+        public static final StreamCodec<ByteBuf, Unlock> CODEC =
+                ByteBufCodecs.VAR_INT.map(Unlock::new, Unlock::node);
+
+        @Override
+        public Type<Unlock> type() {
+            return TYPE;
+        }
+    }
+
     private ProgressPackets() {
     }
 }

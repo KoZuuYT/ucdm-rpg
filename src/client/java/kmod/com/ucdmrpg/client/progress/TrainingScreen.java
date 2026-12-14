@@ -77,7 +77,10 @@ public class TrainingScreen extends Screen {
         return Progression.stats(this.minecraft.player);
     }
 
-    /** 0..5 = botão + de cada atributo; 6..8 = quantidade; 9 = fechar; 10..13 = raça, classe, arquétipo e origem. */
+    /**
+     * 0..5 = botão + de cada atributo; 6..8 = quantidade; 9 = fechar; 10..13 = raça, classe, arquétipo e origem;
+     * 14 = HUD; 15 = árvore de habilidades.
+     */
     private int zoneAt(double mouseX, double mouseY) {
         MenuLayout l = layout();
         int scale = this.minecraft.getWindow().getGuiScale();
@@ -100,6 +103,9 @@ public class TrainingScreen extends Screen {
         }
         if (l.over(x, y, 3000, 180, 580, 130)) {
             return 14;
+        }
+        if (l.over(x, y, 2320, 180, 600, 130)) {
+            return 15;
         }
         return l.over(x, y, 3200, 1740, 380, 130) ? 9 : -1;
     }
@@ -125,6 +131,11 @@ public class TrainingScreen extends Screen {
         if (zone == 14) {
             MenuDraw.sound(SoundEvents.BOOK_PAGE_TURN, 1.2f, 1f);
             this.minecraft.gui.setScreen(new HudEditorScreen());
+            return true;
+        }
+        if (zone == 15) {
+            MenuDraw.sound(SoundEvents.BOOK_PAGE_TURN, 1.2f, 1f);
+            this.minecraft.gui.setScreen(new SkillTreeScreen(this));
             return true;
         }
         if (zone < 0 || zone > 9) {
@@ -195,6 +206,11 @@ public class TrainingScreen extends Screen {
         String hud = I18n.get("training.ucdmrpg.hud");
         UiKit.title(g, hud, l.x(3290) + UiKit.shift(u, this.hover[14], 0), l.y(245),
                 Math.min(l.size(6), l.size(440) / MenuText.width(hud, 1)), 1, UiKit.PAPER);
+
+        UiKit.strip(g, l.x(2320), l.y(190), l.size(560), l.size(110), u, UiKit.GOLD, this.hover[15], 0);
+        String tree = I18n.get("training.ucdmrpg.tree");
+        UiKit.title(g, tree, l.x(2620) + UiKit.shift(u, this.hover[15], 0), l.y(245),
+                Math.min(l.size(6), l.size(460) / MenuText.width(tree, 1)), 1, UiKit.GOLD);
 
         card(g, l, u, t, stats, sheet);
         rows(g, l, u, t, stats);

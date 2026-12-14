@@ -154,6 +154,88 @@ void main() {
     }
 #endif
 
+#ifdef SHAPE_BEAM
+    // raio grosso (u ao longo, v na largura): miolo branco, anéis de energia correndo e bordas quebradas
+    float open = min(1.0, p * 5.0) * (1.0 - max(0.0, p - 0.55) / 0.45);
+    float band = step(0.55, fract(uv.x * 6.0 - p * 9.0));
+    float side3 = abs(c.y);
+    float limit = (0.75 + 0.2 * noise(vec2(uv.x * 14.0, p * 40.0))) * open;
+    if (side3 < limit) {
+        white = side3 < limit * 0.4 ? 1.0 : 0.0;
+        alpha = side3 < limit * 0.4 ? 1.0 : (band > 0.5 ? 0.85 : 0.5);
+    }
+#endif
+
+#ifdef SHAPE_WAVE
+    // parede de água: crista branca irregular que se quebra e corpo em faixas
+    float crest = 0.18 + 0.16 * noise(vec2(uv.x * 7.0 + p * 6.0, p * 9.0)) + 0.25 * pow(abs(c.x), 3.0);
+    if (uv.y > crest) {
+        float depth = uv.y - crest;
+        float stripe = noise(vec2(uv.x * 11.0, uv.y * 7.0 + p * 24.0));
+        white = depth < 0.1 || stripe > 0.76 ? 1.0 : 0.0;
+        alpha = depth < 0.1 ? 1.0 : 0.8 - depth * 0.45;
+        alpha *= smoothstep(0.0, 0.1, p) * (1.0 - smoothstep(0.8, 1.0, p));
+    }
+#endif
+
+#ifdef SHAPE_BUBBLE
+    // bolha: borda forte, miolo quase transparente e um brilho no alto
+    float wob = 0.9 + 0.04 * sin(a * 4.0 + p * 2.0 * PI * 3.0);
+    if (r < wob) {
+        alpha = r > wob - 0.14 ? 0.85 : 0.22;
+        if (length(c - vec2(-0.38, -0.42)) < 0.17) {
+            alpha = 1.0;
+            white = 1.0;
+        }
+    }
+#endif
+
+#ifdef SHAPE_HAND
+    // mão que sai do chão: braço, palma e três dedos tortos
+    float grow = min(1.0, p * 6.0) * (1.0 - max(0.0, p - 0.85) / 0.15);
+    float up2 = 1.0 - uv.y;
+    float x = c.x + 0.12 * sin(up2 * 5.0 + p * 20.0);
+    if (up2 < grow) {
+        bool arm = up2 < 0.5 && abs(x) < 0.22;
+        bool palm = up2 >= 0.5 && up2 < 0.68 && abs(x) < 0.42;
+        bool finger = up2 >= 0.68 && (abs(x + 0.32) < 0.1 && up2 < 0.9 || abs(x) < 0.1 && up2 < 0.98
+                || abs(x - 0.32) < 0.1 && up2 < 0.87);
+        if (arm || palm || finger) {
+            alpha = 0.95;
+            white = finger && up2 > 0.82 ? 1.0 : 0.0;
+        }
+    }
+#endif
+
+#ifdef SHAPE_SIGIL
+    // círculo de magia no chão: dois anéis, marcas girando e uma estrela
+    float spin = a + p * PI * 3.0;
+    float show = min(1.0, p * 5.0) * (1.0 - smoothstep(0.85, 1.0, p));
+    if (r < 0.96 && r > 0.88) {
+        alpha = show;
+        white = r > 0.92 ? 1.0 : 0.0;
+    } else if (r < 0.82 && r > 0.72 && fract(spin * 12.0 / PI) > 0.5) {
+        alpha = 0.75 * show;
+    } else if (r < 0.62) {
+        float point = 0.3 + 0.3 * pow(abs(cos((a - p * PI * 2.0) * 3.0)), 6.0);
+        if (abs(r - point) < 0.05) {
+            alpha = 0.85 * show;
+        }
+    }
+#endif
+
+#ifdef SHAPE_CLAW
+    // três riscos curvos de garra que se abrem de cima para baixo
+    for (int i = -1; i <= 1; i++) {
+        float path = float(i) * 0.46 + 0.22 * c.y * c.y - 0.1;
+        float taper = 0.13 * (1.0 - c.y * c.y);
+        if (abs(c.x - path) < taper && uv.y < p * 3.2) {
+            alpha = 1.0 - p * p;
+            white = abs(c.x - path) < taper * 0.4 ? 1.0 : 0.0;
+        }
+    }
+#endif
+
     alpha = floor(clamp(alpha, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
     if (alpha <= 0.0) {
         discard;

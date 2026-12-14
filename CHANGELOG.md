@@ -2,6 +2,30 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.13.0 — 3 habilidades por raça e árvore de habilidades
+
+### Cada raça com 3 habilidades
+| Raça | 1ª | 2ª | 3ª |
+|---|---|---|---|
+| Humano | Segundo Fôlego | Grito de Guerra | Superar Limites |
+| Cyberhuman | Sobrecarga | Canhão de Trilho | Ataque Orbital |
+| Demi-Human | Bote | Garras Cruzadas | Caçada Selvagem |
+| Beast | Investida / Voo Alado / Sopro | Rugido Bestial | Racha-Terra |
+| Ondina | Jato de Maré | Prisão de Bolha | Maré Alta |
+| Revenant | Dreno | Mãos do Túmulo | Legião de Almas |
+| Wardenborn | Ecolocalização | Estrondo Sônico | Erupção Sculk |
+
+### Árvore de habilidades
+- Abre com a tecla **K** ou pelo botão **Habilidades** no menu de treino (V).
+- As habilidades de raça começam bloqueadas e são liberadas em ordem, com pontos de treino e nível.
+- Cada uma tem duas melhorias: **Força** (+35% de dano, cura e duração) e **Fluidez** (-25% de recarga, -15% de energia).
+- Cada habilidade nova tem efeito, partículas, sons e pose próprios.
+- O HUD mostra as cinco habilidades em favo; as bloqueadas aparecem com cadeado.
+
+### Teclas
+- Habilidades de raça: **Z**, **X**, **C**. Classe: **B**. Disparo de energia: **N**.
+- `/ucdm personagem refazer` devolve os pontos gastos na árvore.
+
 ## 0.12.0 — HUD novo e personalizável
 <!-- tags: hud,efeitos -->
 

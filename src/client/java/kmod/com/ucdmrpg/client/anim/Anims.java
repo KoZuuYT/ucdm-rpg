@@ -345,5 +345,48 @@ public final class Anims {
                 .rleg(0, LINEAR, 0, 0, 0).rleg(6, OUT, 0, 0, 12).rleg(24, SMOOTH, 0, 0, 0)
                 .lleg(0, LINEAR, 0, 0, 0).lleg(6, OUT, 0, 0, -12).lleg(24, SMOOTH, 0, 0, 0)
                 .move(0, LINEAR, 0, 0, 0).move(6, OUT, 0, -1.5f, 0).move(24, SMOOTH, 0, 0, 0);
+        // rugido: enche o peito e joga o tronco para a frente com os braços abertos
+        anim(Move.ROAR).rarm(0, LINEAR, -20, 0, 8).rarm(6, OUT, 26, 0, 40).rarm(9, SNAP, 34, 0, 78)
+                .rarm(18, LINEAR, 30, 0, 72).rarm(22, SMOOTH, -20, 0, 8)
+                .larm(0, LINEAR, -20, 0, -8).larm(6, OUT, 26, 0, -40).larm(9, SNAP, 34, 0, -78)
+                .larm(18, LINEAR, 30, 0, -72).larm(22, SMOOTH, -20, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(6, OUT, -16, 0, 0).root(9, SNAP, 20, 0, 0).root(18, LINEAR, 16, 0, 0)
+                .root(22, SMOOTH, 0, 0, 0)
+                .head(0, LINEAR, 0, 0, 0).head(6, OUT, 20, 0, 0).head(9, SNAP, -34, 0, 0).head(18, LINEAR, -28, 0, 0)
+                .head(22, SMOOTH, 0, 0, 0);
+        // garras: os dois braços abrem e cruzam na frente
+        anim(Move.CLAW).rarm(0, LINEAR, -40, 0, 8).rarm(3, OUT, -130, 20, 50).rarm(6, SNAP, -40, -44, -22)
+                .rarm(14, SMOOTH, -20, 0, 8)
+                .larm(0, LINEAR, -40, 0, -8).larm(3, OUT, -130, -20, -50).larm(6, SNAP, -40, 44, 22)
+                .larm(14, SMOOTH, -20, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(3, OUT, -10, 0, 0).root(6, SNAP, 26, 0, 0).root(14, SMOOTH, 0, 0, 0)
+                .rleg(0, LINEAR, 0, 0, 0).rleg(6, SNAP, -34, 0, 6).rleg(14, SMOOTH, 0, 0, 0)
+                .lleg(0, LINEAR, 0, 0, 0).lleg(6, SNAP, 26, 0, -6).lleg(14, SMOOTH, 0, 0, 0);
+        // mira: braço direito esticado, o esquerdo segura; coice no fim
+        anim(Move.AIM).rarm(0, LINEAR, -20, 0, 8).rarm(4, BACK, -90, -8, 0).rarm(10, LINEAR, -92, -8, 0)
+                .rarm(12, SNAP, -126, -4, 0).rarm(20, SMOOTH, -20, 0, 8)
+                .larm(0, LINEAR, -20, 0, -8).larm(4, BACK, -80, 44, 0).larm(10, LINEAR, -82, 44, 0)
+                .larm(12, SNAP, -104, 38, 0).larm(20, SMOOTH, -20, 0, -8)
+                .body(0, LINEAR, 0, 0, 0).body(4, OUT, 0, -14, 0).body(12, SNAP, 0, 8, 0).body(20, SMOOTH, 0, 0, 0)
+                .root(0, LINEAR, 0, 0, 0).root(10, OUT, 6, 0, 0).root(12, SNAP, -12, 0, 0).root(20, SMOOTH, 0, 0, 0)
+                .rleg(0, LINEAR, 0, 0, 0).rleg(4, OUT, -18, 0, 6).rleg(20, SMOOTH, 0, 0, 0)
+                .lleg(0, LINEAR, 0, 0, 0).lleg(4, OUT, 18, 0, -6).lleg(20, SMOOTH, 0, 0, 0);
+        // braço ao céu
+        anim(Move.RAISE).rarm(0, LINEAR, -20, 0, 8).rarm(4, OUT, 24, 0, 24).rarm(9, BACK, -176, 0, 12)
+                .rarm(21, LINEAR, -180, 0, 12).rarm(26, SMOOTH, -20, 0, 8)
+                .larm(0, LINEAR, -20, 0, -8).larm(9, BACK, 10, 0, -38).larm(21, LINEAR, 14, 0, -40)
+                .larm(26, SMOOTH, -20, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(4, OUT, 10, 0, 0).root(9, SNAP, -10, 0, 0).root(26, SMOOTH, 0, 0, 0)
+                .head(0, LINEAR, 0, 0, 0).head(9, OUT, -30, 0, 0).head(26, SMOOTH, 0, 0, 0)
+                .move(0, LINEAR, 0, 0, 0).move(4, OUT, 0, -2, 0).move(9, SNAP, 0, 1.5f, 0).move(26, SMOOTH, 0, 0, 0);
+        // agarrar: mão no chão e depois puxa para cima
+        anim(Move.GRIP).rarm(0, LINEAR, -20, 0, 8).rarm(5, OUT, -46, -10, 0).rarm(12, LINEAR, -40, -10, 0)
+                .rarm(15, SNAP, -128, -16, 6).rarm(20, SMOOTH, -20, 0, 8)
+                .larm(0, LINEAR, -20, 0, -8).larm(5, OUT, 34, 0, -28).larm(20, SMOOTH, -20, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(5, OUT, 36, 0, 0).root(12, LINEAR, 38, 0, 0).root(15, SNAP, -8, 0, 0)
+                .root(20, SMOOTH, 0, 0, 0)
+                .move(0, LINEAR, 0, 0, 0).move(5, OUT, 0, -5, 0).move(12, LINEAR, 0, -5, 0).move(15, SNAP, 0, 0, 0)
+                .rleg(0, LINEAR, 0, 0, 0).rleg(5, OUT, -48, 0, 6).rleg(15, SNAP, 0, 0, 0)
+                .lleg(0, LINEAR, 0, 0, 0).lleg(5, OUT, 30, 0, -6).lleg(15, SNAP, 0, 0, 0);
     }
 }

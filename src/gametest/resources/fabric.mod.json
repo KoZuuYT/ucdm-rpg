@@ -10,6 +10,7 @@
       "kmod.com.ucdmrpg.test.RankGameTests",
       "kmod.com.ucdmrpg.test.CharacterGameTests",
       "kmod.com.ucdmrpg.test.ProgressGameTests",
-      "kmod.com.ucdmrpg.test.CombatGameTests"]
+      "kmod.com.ucdmrpg.test.CombatGameTests",
+      "kmod.com.ucdmrpg.test.SkillTreeGameTests"]
   }
 }

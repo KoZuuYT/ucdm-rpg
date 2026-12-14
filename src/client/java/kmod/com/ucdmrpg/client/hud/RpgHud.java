@@ -15,6 +15,7 @@ import kmod.com.ucdmrpg.progress.Stats;
 import kmod.com.ucdmrpg.progress.Vitals;
 import kmod.com.ucdmrpg.skill.Cooldowns;
 import kmod.com.ucdmrpg.skill.Skill;
+import kmod.com.ucdmrpg.skill.SkillTree;
 import kmod.com.ucdmrpg.util.Numbers;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -564,7 +565,7 @@ public final class RpgHud {
         Cooldowns cooldowns = Progression.cooldowns(player);
         Vitals vitals = Progression.vitals(player);
         long time = player.level().getGameTime();
-        float y = 24;
+        int tree = Progression.progress(player).tree();
         for (int i = 0; i < Skill.SLOTS; i++) {
             Skill skill = Skill.of(sheet, i);
             float left = cooldowns.left(i, time);
@@ -574,8 +575,14 @@ public final class RpgHud {
             }
             lastLeft[i] = left;
             ready[i] = Math.max(0, ready[i] - 2 * delta);
-            float cx = 17 + i * 33;
-            boolean can = left <= 0 && vitals.energy() >= skill.energy;
+            // em favo: as três da raça em cima, classe e disparo embaixo, encaixadas
+            boolean racial = i < SkillTree.SKILLS;
+            float cx = racial ? 17 + i * 33 : 33.5f + (i - SkillTree.SKILLS) * 33;
+            float y = racial ? 24 : 46;
+            boolean locked = racial && !SkillTree.has(tree, i, SkillTree.UNLOCK);
+            float cost = skill.energy
+                    * (racial && SkillTree.has(tree, i, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
+            boolean can = !locked && left <= 0 && vitals.energy() >= cost;
             float grow = ready[i] * 3;
             if (ready[i] > 0) {
                 float r = 15 + (1 - ready[i]) * 9;
@@ -588,7 +595,9 @@ public final class RpgHud {
                     UiKit.solid(can ? 0x8C7E98 : 0x453858));
             HudStyle.diamond(g, cx, y, 12.6f + grow, UiKit.solid(HudStyle.shade(skill.color, can ? -0.15f : -0.75f)),
                     UiKit.solid(HudStyle.shade(skill.color, can ? -0.65f : -0.9f)));
-            HudStyle.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/skill/" + skill.key() + ".png"), cx, y, 15, 15,
+            String icon = locked ? "locked" : skill.key();
+            float size = locked ? 11 : 15;
+            HudStyle.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/skill/" + icon + ".png"), cx, y, size, size,
                     16, 16);
             if (left > 0) {
                 // a sombra da recarga encolhe de cima para baixo
@@ -601,13 +610,14 @@ public final class RpgHud {
                 UiKit.polygon(g, shade, 0xC8000000);
                 String seconds = Integer.toString(Mth.ceil((cooldowns.ready().get(i) - time) / 20f));
                 HudStyle.text(g, px, seconds, cx, y - 5, UiKit.PAPER, 1.34f, 0.5f);
-            } else if (!can) {
-                HudStyle.text(g, px, Integer.toString(Mth.ceil(skill.energy)), cx, y + 4, 0xFF7A70, 0.84f, 0.5f);
+            } else if (!can && !locked) {
+                HudStyle.text(g, px, Integer.toString(Mth.ceil(cost)), cx, y + 4, 0xFF7A70, 0.84f, 0.5f);
             }
             String key = Keys.SKILLS[i].getTranslatedKeyMessage().getString();
             float width = Math.max(10, HudStyle.width(px, key, 1) + 5);
-            HudStyle.plate(g, cx - width / 2 - 1, 0, width, 9.5f, 2, can ? UiKit.GOLD : 0x6C6078);
-            HudStyle.text(g, px, key, cx, 1.2f, can ? UiKit.GOLD : UiKit.MUTED, 1, 0.5f);
+            float plate = racial ? 0 : 58;
+            HudStyle.plate(g, cx - width / 2 - 1, plate, width, 9.5f, 2, can ? UiKit.GOLD : 0x6C6078);
+            HudStyle.text(g, px, key, cx, plate + 1.2f, can ? UiKit.GOLD : UiKit.MUTED, 1, 0.5f);
         }
     }
 

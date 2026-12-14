@@ -29,7 +29,31 @@ public enum Fx {
     DODGE,
     CHARGE,
     /** alguém liberando poder: o tamanho é a porcentagem (0 a 1). */
-    RELEASE;
+    RELEASE,
+    /** rugido em cone: motion = direção, tamanho = alcance. */
+    ROAR,
+    /** raio grosso de pos até pos + motion, tamanho = largura. */
+    BEAM,
+    /** coluna de luz caindo do céu, tamanho = raio. */
+    PILLAR,
+    /** círculo mágico no chão, tamanho = raio. */
+    SIGIL,
+    /** riscos de garra: motion = direção. */
+    CLAWS,
+    /** parede de água que anda: motion = velocidade por tick, tamanho = meia largura. */
+    WAVE,
+    /** bolha presa a uma criatura. */
+    BUBBLE,
+    /** mãos saindo do chão, tamanho = raio. */
+    HANDS,
+    /** almas girando em volta de alguém. */
+    SOULS,
+    /** uma alma disparada de pos até pos + motion. */
+    SOUL,
+    /** rachaduras no chão, tamanho = raio. */
+    FISSURE,
+    /** anéis ao longo de um tiro: de pos até pos + motion. */
+    RINGS;
 
     private static final double RANGE = 64;
 

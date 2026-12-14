@@ -24,6 +24,11 @@ public final class ModParticles {
     /** pegada de energia dos demi-humans. */
     public static final SimpleParticleType PAW = FabricParticleTypes.simple(true);
 
+    /** gota d'água das ondinas. */
+    public static final SimpleParticleType DROP = FabricParticleTypes.simple(true);
+    /** lasca de osso dos revenants. */
+    public static final SimpleParticleType BONE = FabricParticleTypes.simple(true);
+
     private ModParticles() {
     }
 
@@ -35,6 +40,8 @@ public final class ModParticles {
         register("puff", PUFF);
         register("bit", BIT);
         register("paw", PAW);
+        register("drop", DROP);
+        register("bone", BONE);
     }
 
     private static void register(String name, SimpleParticleType type) {

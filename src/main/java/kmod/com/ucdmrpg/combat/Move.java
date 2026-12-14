@@ -61,7 +61,14 @@ public enum Move {
     POWER_BEAST(200, -1),
     POWER_ONDINA(200, -1),
     POWER_REVENANT(200, -1),
-    POWER_WARDENBORN(200, -1);
+    POWER_WARDENBORN(200, -1),
+
+    // poses das habilidades de raça
+    ROAR(22, -1),
+    CLAW(14, -1),
+    AIM(20, -1),
+    RAISE(26, -1),
+    GRIP(20, -1);
 
     public final int duration;
     public final int hitTick;

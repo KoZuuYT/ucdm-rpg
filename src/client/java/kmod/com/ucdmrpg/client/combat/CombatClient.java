@@ -8,6 +8,7 @@ import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.client.hud.HudSounds;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.skill.Skill;
+import kmod.com.ucdmrpg.skill.SkillTree;
 import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Grip;
@@ -129,8 +130,17 @@ public final class CombatClient {
     /** a habilidade está recarregada e há energia (o servidor confere de novo). */
     private static boolean ready(LocalPlayer player, int slot) {
         CharacterSheet sheet = player.getAttached(Characters.SHEET);
-        return sheet != null && Progression.cooldowns(player).left(slot, player.level().getGameTime()) <= 0
-                && Progression.vitals(player).energy() >= Skill.of(sheet, slot).energy;
+        if (sheet == null || Progression.cooldowns(player).left(slot, player.level().getGameTime()) > 0) {
+            return false;
+        }
+        int tree = Progression.progress(player).tree();
+        if (slot < SkillTree.SKILLS && !SkillTree.has(tree, slot, SkillTree.UNLOCK)) {
+            // o servidor explica que falta liberar na árvore
+            return true;
+        }
+        float cost = Skill.of(sheet, slot).energy * (sheet.archetype().equals("sage") ? 0.8f : 1)
+                * (slot < SkillTree.SKILLS && SkillTree.has(tree, slot, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
+        return Progression.vitals(player).energy() >= cost;
     }
 
     private static void tick(Minecraft mc) {

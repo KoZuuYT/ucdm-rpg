@@ -6,7 +6,10 @@ import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.combat.Fx;
+import kmod.com.ucdmrpg.particle.ModParticles;
 import kmod.com.ucdmrpg.skill.Cooldowns;
+import kmod.com.ucdmrpg.skill.Skill;
+import kmod.com.ucdmrpg.skill.SkillTree;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -161,6 +164,30 @@ public final class Progression {
         return bought;
     }
 
+    /** compra um nó da árvore de habilidades; devolve false se não podia. */
+    public static boolean unlock(ServerPlayer player, int node) {
+        if (!Characters.has(player) || node < 0 || node >= SkillTree.NODES) {
+            return false;
+        }
+        Progress progress = progress(player);
+        if (SkillTree.check(progress, node) != SkillTree.Check.OK) {
+            return false;
+        }
+        player.setAttached(PROGRESS, progress.withNode(node, SkillTree.cost(node)));
+        ServerLevel level = player.level();
+        Skill skill = Skill.race(player.getAttached(Characters.SHEET))[node / 3];
+        Vec3 pos = player.position();
+        boolean main = node % 3 == SkillTree.UNLOCK;
+        Fx.SHOCKWAVE.send(level, 0, pos, Vec3.ZERO, skill.color, main ? 3 : 2, 14);
+        Fx.HEAL.send(level, player.getId(), pos, Vec3.ZERO, skill.color, 1, 20);
+        Fx.particles(level, ModParticles.RUNE, pos.add(0, 1, 0), main ? 40 : 18, 0.6, 0.2);
+        Fx.sound(level, pos, SoundEvents.ENCHANTMENT_TABLE_USE, 0.8f, main ? 1.1f : 1.5f);
+        if (main) {
+            Fx.sound(level, pos, SoundEvents.PLAYER_LEVELUP, 0.6f, 1.6f);
+        }
+        return true;
+    }
+
     private static void modifier(ServerPlayer player, Holder<net.minecraft.world.entity.ai.attributes.Attribute> type,
                                  String id, double value, AttributeModifier.Operation operation) {
         AttributeInstance instance = player.getAttribute(type);
@@ -278,6 +305,9 @@ public final class Progression {
                 buy(context.player(), Attribute.values()[payload.attribute()], payload.amount());
             }
         });
+        PayloadTypeRegistry.serverboundPlay().register(ProgressPackets.Unlock.TYPE, ProgressPackets.Unlock.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ProgressPackets.Unlock.TYPE,
+                (payload, context) -> unlock(context.player(), payload.node()));
         ServerPlayNetworking.registerGlobalReceiver(ProgressPackets.Charge.TYPE, (payload, context) ->
                 runtime(context.player()).charge = Integer.signum(payload.direction()));
 

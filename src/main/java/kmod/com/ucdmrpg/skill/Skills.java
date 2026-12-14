@@ -50,11 +50,18 @@ public final class Skills {
     }
 
     /** um efeito que dura vários ticks (rajada de socos, sopro, investida, barreira). */
-    private static final class Channel {
+    static final class Channel {
         UUID owner;
         Skill skill;
         int tick;
         int duration;
+        /** força comprada na árvore (vale enquanto o efeito durar). */
+        float boost;
+        ServerLevel level;
+        /** ponto, direção e alvos usados pelas habilidades de raça. */
+        Vec3 spot;
+        Vec3 way;
+        final List<LivingEntity> targets = new ArrayList<>();
     }
 
     private static final List<Bolt> BOLTS = new ArrayList<>();
@@ -62,6 +69,8 @@ public final class Skills {
     /** quanto a barreira de cada jogador ainda aguenta. */
     private static final java.util.Map<UUID, Float> BARRIERS = new java.util.HashMap<>();
     private static int nextBolt = 1;
+    /** multiplicador de força da habilidade que está agindo agora. */
+    static float boost = 1;
 
     private Skills() {
     }
@@ -78,27 +87,44 @@ public final class Skills {
         if (cooldowns.ready().get(slot) > now) {
             return;
         }
-        float cost = skill.energy * (sheet.archetype().equals("sage") ? 0.8f : 1);
+        int tree = Progression.progress(player).tree();
+        boolean racial = slot < SkillTree.SKILLS;
+        if (racial && !SkillTree.has(tree, slot, SkillTree.UNLOCK)) {
+            player.sendOverlayMessage(Component.translatable("message.ucdmrpg.skill_locked"));
+            Fx.sound(level, player.position(), SoundEvents.CHEST_LOCKED, 0.6f, 1.4f);
+            return;
+        }
+        if (!RaceSkills.hasTarget(player, skill)) {
+            player.sendOverlayMessage(Component.translatable("message.ucdmrpg.no_target"));
+            Fx.sound(level, player.position(), SoundEvents.DISPENSER_FAIL, 0.7f, 1.2f);
+            return;
+        }
+        boolean swift = racial && SkillTree.has(tree, slot, SkillTree.SWIFT);
+        float cost = skill.energy * (sheet.archetype().equals("sage") ? 0.8f : 1)
+                * (swift ? SkillTree.SWIFT_COST : 1);
         if (!Progression.spendEnergy(player, cost)) {
             player.sendOverlayMessage(Component.translatable("message.ucdmrpg.no_energy"));
             Fx.sound(level, player.position(), SoundEvents.BEACON_DEACTIVATE, 0.5f, 1.8f);
             return;
         }
-        int wait = Math.max(6, Math.round(skill.cooldown * Progression.stats(player).cooldownFactor()));
+        int wait = Math.max(6, Math.round(skill.cooldown * Progression.stats(player).cooldownFactor()
+                * (swift ? SkillTree.SWIFT_COOLDOWN : 1)));
         player.setAttached(Progression.COOLDOWNS, cooldowns.with(slot, now + wait, wait));
+        boost = racial && SkillTree.has(tree, slot, SkillTree.POWER) ? SkillTree.POWER_BONUS : 1;
         cast(player, skill);
+        boost = 1;
     }
 
-    private static Vec3 forward(ServerPlayer player) {
+    static Vec3 forward(ServerPlayer player) {
         return player.getLookAngle().multiply(1, 0, 1).normalize();
     }
 
-    private static float power(ServerPlayer player, float base) {
+    static float power(ServerPlayer player, float base) {
         Stats stats = Progression.stats(player);
-        return base * stats.skillPower() * (1 + Math.max(0, stats.meleeMultiplier()) * 0.3f);
+        return base * boost * stats.skillPower() * (1 + Math.max(0, stats.meleeMultiplier()) * 0.3f);
     }
 
-    private static List<LivingEntity> around(ServerPlayer player, Vec3 center, double radius) {
+    static List<LivingEntity> around(ServerPlayer player, Vec3 center, double radius) {
         List<LivingEntity> found = new ArrayList<>();
         for (Entity entity : player.level().getEntities(player, new AABB(center, center).inflate(radius))) {
             if (entity instanceof LivingEntity living && living.isAlive() && !(entity instanceof ArmorStand)
@@ -110,7 +136,7 @@ public final class Skills {
         return found;
     }
 
-    private static boolean harm(ServerPlayer player, LivingEntity target, float damage, Vec3 from, double knockback) {
+    static boolean harm(ServerPlayer player, LivingEntity target, float damage, Vec3 from, double knockback) {
         var source = player.damageSources().playerAttack(player);
         target.setInvulnerableTime(0);
         if (!target.hurtServer(player.level(), source, damage)) {
@@ -126,12 +152,17 @@ public final class Skills {
         return true;
     }
 
-    private static void channel(ServerPlayer player, Skill skill, int duration) {
+    static Channel channel(ServerPlayer player, Skill skill, int duration) {
         Channel channel = new Channel();
         channel.owner = player.getUUID();
         channel.skill = skill;
         channel.duration = duration;
+        channel.boost = boost;
+        channel.level = player.level();
+        channel.spot = player.position();
+        channel.way = forward(player);
         CHANNELS.add(channel);
+        return channel;
     }
 
     private static void bolt(ServerPlayer player, Vec3 direction, double speed, float damage, float blast, int color,
@@ -178,14 +209,14 @@ public final class Skills {
             }
             case OVERLOAD -> {
                 Combat.animate(player, Move.SLAM);
-                for (LivingEntity target : around(player, chest, 5)) {
+                for (LivingEntity target : RaceSkills.foes(player, chest, 5)) {
                     harm(player, target, power(player, 5), pos, 0.6);
                     Combat.stagger(target, 40);
                     Fx.ELECTRIC.send(level, target.getId(), chest,
                             target.position().add(0, target.getBbHeight() / 2, 0).subtract(chest), skill.color, 1, 10);
                 }
-                player.addEffect(new MobEffectInstance(MobEffects.SPEED, 100, 1, false, false));
-                player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 100, 0, false, false));
+                player.addEffect(new MobEffectInstance(MobEffects.SPEED, (int) (100 * boost), 1, false, false));
+                player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, (int) (100 * boost), 0, false, false));
                 Fx.NOVA.send(level, player.getId(), chest, Vec3.ZERO, skill.color, 5, 14);
                 Fx.particles(level, ParticleTypes.ELECTRIC_SPARK, chest, 60, 0.8, 1.2);
                 Fx.sound(level, pos, SoundEvents.TRIDENT_THUNDER.value(), 0.5f, 1.8f);
@@ -207,9 +238,12 @@ public final class Skills {
             case WING_LEAP -> {
                 Combat.animate(player, Move.LEAP);
                 Combat.push(player, new Vec3(flat.x * 0.7, 1.15, flat.z * 0.7));
-                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false));
+                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, (int) (120 * boost), 0, false, false));
                 Fx.SHOCKWAVE.send(level, 0, pos, Vec3.ZERO, skill.color, 3, 12);
                 Fx.particles(level, ParticleTypes.GUST, pos, 2, 0.3, 0);
+                for (LivingEntity target : RaceSkills.foes(player, chest, 3.5)) {
+                    harm(player, target, power(player, 4), pos, 1.1);
+                }
                 Fx.sound(level, pos, SoundEvents.ENDER_DRAGON_FLAP, 1f, 1.3f);
             }
             case DRAGON_BREATH -> {
@@ -227,7 +261,7 @@ public final class Skills {
             case DRAIN -> {
                 Combat.animate(player, Move.CAST);
                 float healed = 0;
-                for (LivingEntity target : around(player, chest, 6)) {
+                for (LivingEntity target : RaceSkills.foes(player, chest, 6)) {
                     float damage = power(player, 5);
                     if (harm(player, target, damage, pos, 0)) {
                         healed += damage * 0.5f;
@@ -248,7 +282,7 @@ public final class Skills {
                     ids.add(target.getId());
                 }
                 if (ServerPlayNetworking.canSend(player, CombatPackets.Reveal.TYPE)) {
-                    ServerPlayNetworking.send(player, new CombatPackets.Reveal(ids, 160));
+                    ServerPlayNetworking.send(player, new CombatPackets.Reveal(ids, (int) (160 * boost)));
                 }
                 Fx.SONIC.send(level, player.getId(), chest, Vec3.ZERO, skill.color, 32, 30);
                 Fx.particles(level, ParticleTypes.SCULK_SOUL, chest, 12, 0.6, 0.05);
@@ -269,7 +303,7 @@ public final class Skills {
             }
             case ARCANE_NOVA -> {
                 Combat.animate(player, Move.SLAM);
-                for (LivingEntity target : around(player, chest, 6)) {
+                for (LivingEntity target : RaceSkills.foes(player, chest, 6)) {
                     harm(player, target, power(player, 10), pos, 1.3);
                 }
                 Fx.NOVA.send(level, player.getId(), chest, Vec3.ZERO, skill.color, 6.5f, 18);
@@ -301,6 +335,7 @@ public final class Skills {
                 int color = Progression.stats(player).progress().release() > 50 ? 0xFFD66A : 0x7FD8FF;
                 bolt(player, look, 1.6, damage, 0, color, 1, ParticleTypes.END_ROD, 0, 0);
             }
+            default -> RaceSkills.cast(player, skill);
         }
     }
 
@@ -331,7 +366,7 @@ public final class Skills {
         Vec3 flat = forward(player);
         switch (channel.skill) {
             case POUNCE -> {
-                for (LivingEntity target : around(player, chest.add(flat.scale(0.8)), 1.4)) {
+                for (LivingEntity target : RaceSkills.foes(player, chest.add(flat.scale(0.8)), 1.4)) {
                     harm(player, target, power(player, 8), player.position(), 0.7);
                     Combat.stagger(target, 20);
                     Fx.HEAVY_HIT.send(level, target.getId(), target.position().add(0, 1, 0), flat, 0xFF9F6E, 1.3f, 8);
@@ -341,7 +376,7 @@ public final class Skills {
             case HORN_CHARGE -> {
                 Combat.push(player, new Vec3(flat.x * 0.95, Math.min(0, player.getDeltaMovement().y), flat.z * 0.95));
                 Fx.particles(level, ParticleTypes.CLOUD, player.position(), 3, 0.3, 0.02);
-                for (LivingEntity target : around(player, chest.add(flat.scale(1)), 1.5)) {
+                for (LivingEntity target : RaceSkills.foes(player, chest.add(flat.scale(1)), 1.5)) {
                     if (target.hurtTime == 0) {
                         harm(player, target, power(player, 9), player.position(), 1.6);
                         Combat.stagger(target, 30);
@@ -358,7 +393,7 @@ public final class Skills {
                             way.x, way.y, way.z, 0.8);
                 }
                 if (tick % 6 == 0) {
-                    for (LivingEntity target : around(player, mouth.add(look.scale(3.5)), 3.5)) {
+                    for (LivingEntity target : RaceSkills.foes(player, mouth.add(look.scale(3.5)), 3.5)) {
                         Vec3 to = target.getEyePosition().subtract(mouth).normalize();
                         if (to.dot(look) > 0.75) {
                             harm(player, target, power(player, 3.5f), player.position(), 0.15);
@@ -370,7 +405,7 @@ public final class Skills {
             }
             case FLURRY -> {
                 if (tick % 4 == 0) {
-                    for (LivingEntity target : around(player, chest.add(flat.scale(1.6)), 1.8)) {
+                    for (LivingEntity target : RaceSkills.foes(player, chest.add(flat.scale(1.6)), 1.8)) {
                         harm(player, target, power(player, 3), player.position(), 0.05);
                         Combat.stagger(target, 8);
                     }
@@ -386,13 +421,13 @@ public final class Skills {
                 return !BARRIERS.containsKey(player.getUUID());
             }
             default -> {
-                return true;
+                return RaceSkills.tick(channel, player, tick);
             }
         }
         return false;
     }
 
-    private static double random(double range) {
+    static double random(double range) {
         return (ThreadLocalRandom.current().nextDouble() - 0.5) * range;
     }
 
@@ -432,7 +467,7 @@ public final class Skills {
     private static void explode(Bolt bolt, LivingEntity hit) {
         Fx.BOLT_END.send(bolt.level, bolt.id, bolt.pos, Vec3.ZERO, bolt.color, Math.max(1, bolt.blast), 12);
         if (bolt.blast > 0) {
-            for (LivingEntity target : around(bolt.owner, bolt.pos, bolt.blast)) {
+            for (LivingEntity target : RaceSkills.foes(bolt.owner, bolt.pos, bolt.blast)) {
                 harm(bolt.owner, target, bolt.damage, bolt.pos, 1.1);
             }
             Fx.SHOCKWAVE.send(bolt.level, 0, bolt.pos, Vec3.ZERO, bolt.color, bolt.blast, 12);
@@ -457,7 +492,11 @@ public final class Skills {
             }
             for (Channel channel : new ArrayList<>(CHANNELS)) {
                 ServerPlayer player = server.getPlayerList().getPlayer(channel.owner);
-                if (player == null || !player.isAlive() || tick(channel, player) || channel.tick >= channel.duration) {
+                boost = channel.boost;
+                boolean done = player == null || !player.isAlive() || player.level() != channel.level
+                        || tick(channel, player) || channel.tick >= channel.duration;
+                boost = 1;
+                if (done) {
                     CHANNELS.remove(channel);
                     if (channel.skill == Skill.BARRIER) {
                         BARRIERS.remove(channel.owner);

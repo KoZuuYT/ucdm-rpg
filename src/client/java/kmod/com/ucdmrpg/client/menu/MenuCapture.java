@@ -49,7 +49,9 @@ public final class MenuCapture {
         if (!"1".equals(System.getenv("WW_MENU_CAPTURE"))) {
             return;
         }
-        if ("1".equals(System.getenv("WW_CUTSCENE"))) {
+        if ("1".equals(System.getenv("WW_SKILLS"))) {
+            skillsOnly();
+        } else if ("1".equals(System.getenv("WW_CUTSCENE"))) {
             cutscenes();
         } else {
             script();
@@ -217,6 +219,21 @@ public final class MenuCapture {
         shot(0.8f, "t2_balao_raca");
         step(mc -> true, 0.2f, mc -> mouseDesign(mc, 800, 1460));
         shot(0.8f, "t3_balao_origem");
+        step(mc -> true, 0.2f, mc -> mouse(mc, 0, 0));
+        step(mc -> true, 0.3f, mc -> mc.gui.setScreen(new kmod.com.ucdmrpg.client.progress.SkillTreeScreen(null)));
+        shot(1.2f, "a1_arvore_vazia");
+        step(mc -> true, 0.2f, mc -> server(mc, online -> Progression.gain(online, 6000)));
+        step(mc -> true, 0.6f, mc -> server(mc, online -> {
+            Progression.buy(online, kmod.com.ucdmrpg.character.Attribute.STRENGTH, 40);
+            Progression.unlock(online, 0);
+            Progression.unlock(online, 1);
+            Progression.unlock(online, 3);
+        }));
+        shot(0.25f, "a2_arvore_compra");
+        step(mc -> true, 1.2f, mc -> mouseDesign(mc, 2030, 1030));
+        shot(0.8f, "a3_arvore_balao");
+        step(mc -> true, 0.2f, mc -> mouseDesign(mc, 2920, 1180));
+        shot(0.8f, "a4_arvore_balao_3");
         step(mc -> true, 0.2f, mc -> mouse(mc, 0, 0));
         step(mc -> true, 0.3f, mc -> mc.gui.setScreen(null));
         step(mc -> true, 0.3f, mc -> {
@@ -386,6 +403,102 @@ public final class MenuCapture {
         step(mc -> true, 0.3f, mc -> click(mc, 824, 621));
         step(mc -> mc.level != null && mc.gui.screen() == null, 2, mc -> UcdmRpg.LOGGER.info("entrou no mundo pelo botao"));
         step(mc -> true, 0.5f, Minecraft::stop);
+    }
+
+    private static void server(Minecraft mc, Consumer<net.minecraft.server.level.ServerPlayer> action) {
+        var server = mc.getSingleplayerServer();
+        var id = mc.getUser().getProfileId();
+        server.execute(() -> action.accept(server.getPlayerList().getPlayer(id)));
+    }
+
+    /**
+     * WW_SKILLS=1: cria um mundo e, numa plataforma no alto, cada raça usa a segunda e a terceira habilidade contra
+     * três zumbis.
+     */
+    private static void skillsOnly() {
+        step(MenuCapture::onTitle, 7.5f, MenuCapture::single);
+        step(MenuCapture::onWorlds, 1, mc -> key(mc, InputConstants.KEY_RETURN));
+        step(mc -> mc.gui.screen() instanceof CharacterCreationScreen, 1, mc -> {
+            for (int i = 0; i < 4; i++) {
+                key(mc, InputConstants.KEY_RIGHT);
+            }
+            key(mc, InputConstants.KEY_RETURN);
+        });
+        step(mc -> mc.level != null && mc.gui.screen() == null && mc.getSingleplayerServer() != null
+                && !kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 12, mc -> server(mc, online -> {
+            var level = online.level();
+            for (int dx = -14; dx <= 14; dx++) {
+                for (int dz = -14; dz <= 20; dz++) {
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(dx, 200, dz),
+                            net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
+                }
+            }
+            online.teleportTo(level, 0.5, 201, 0.5, java.util.Set.of(), 0, 16, true);
+        }));
+        step(mc -> true, 2, mc -> action(CombatPackets.TOGGLE, 0));
+        for (String race : new String[]{"human", "cyberhuman", "demihuman", "beast", "ondina", "revenant",
+                "wardenborn"}) {
+            for (int slot = 1; slot <= 2; slot++) {
+                int key = slot;
+                step(mc -> true, 0.3f, mc -> {
+                    mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                    mc.player.setXRot(16);
+                    server(mc, online -> {
+                        var level = online.level();
+                        String variant = race.equals("demihuman") ? "cat" : race.equals("beast") ? "horned" : "";
+                        online.setAttached(Characters.SHEET, new kmod.com.ucdmrpg.character.CharacterSheet(race,
+                                "fighter", "hero", "village", variant));
+                        online.teleportTo(level, 0.5, 201, 0.5, java.util.Set.of(), 0, 16, true);
+                        for (var old : level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class,
+                                online.getBoundingBox().inflate(40))) {
+                            old.discard();
+                        }
+                        for (int i = -1; i <= 1; i++) {
+                            var target = net.minecraft.world.entity.EntityTypes.HUSK.create(level,
+                                    net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                            target.setPos(0.5 + i * 2.2, 201, 6.5);
+                            target.setNoAi(true);
+                            level.addFreshEntity(target);
+                        }
+                        online.setAttached(Progression.COOLDOWNS, kmod.com.ucdmrpg.skill.Cooldowns.NONE);
+                        var progress = Progression.progress(online);
+                        online.setAttached(Progression.PROGRESS, new kmod.com.ucdmrpg.progress.Progress(
+                                progress.spent(), progress.tp(), 50, 511));
+                        Progression.refundStamina(online, 500);
+                        Progression.spendEnergy(online, -5000);
+                    });
+                });
+                step(mc -> true, 1.6f, mc -> {
+                    mc.player.setYRot(0);
+                    mc.player.setXRot(16);
+                    action(CombatPackets.SKILL, key);
+                });
+                // o instante mais vistoso de cada uma
+                float when = switch (race + slot) {
+                    case "cyberhuman2" -> 1.45f;
+                    case "cyberhuman1", "wardenborn1" -> 0.75f;
+                    case "beast2" -> 1.0f;
+                    case "ondina2", "revenant1", "revenant2" -> 0.8f;
+                    default -> 0.4f;
+                };
+                shot(when, "s_" + race + "_" + slot);
+                step(mc -> true, 2.2f, mc -> {
+                });
+            }
+        }
+        // os raios vistos de lado (de trás o próprio personagem os esconde)
+        for (Fx kind : new Fx[]{Fx.BEAM, Fx.RINGS}) {
+            step(mc -> true, 0.5f, mc -> {
+                var p = mc.player;
+                var look = p.getLookAngle().multiply(1, 0, 1).normalize();
+                var side = look.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+                var from = p.position().add(look.scale(5)).add(side.scale(-6)).add(0, 1.4, 0);
+                kmod.com.ucdmrpg.client.vfx.Vfx.local(kind, 0, from, side.scale(12),
+                        kind == Fx.BEAM ? 0x54F0E0 : 0x2FE0D0, kind == Fx.BEAM ? 0.55f : 1.3f, 16);
+            });
+            shot(0.3f, "s_lado_" + kind.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        step(mc -> true, 1, Minecraft::stop);
     }
 
     private static void step(Predicate<Minecraft> ready, float delay, Consumer<Minecraft> action) {

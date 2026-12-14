@@ -28,8 +28,12 @@ public class CombatGameTests {
             String variant = race.variants().isEmpty() ? "" : race.variants().getLast().id();
             for (Category.Option clazz : Category.CLASS.options()) {
                 CharacterSheet sheet = new CharacterSheet(race.id(), clazz.id(), "hero", "village", variant);
-                check(context, Skill.of(sheet, 0) != Skill.of(sheet, 1), "habilidades repetidas: " + race.id());
-                check(context, Skill.of(sheet, 2) == Skill.KI_BLAST, "sem disparo de energia");
+                var all = new java.util.HashSet<Skill>();
+                for (int slot = 0; slot < Skill.SLOTS; slot++) {
+                    all.add(Skill.of(sheet, slot));
+                }
+                check(context, all.size() == Skill.SLOTS, "habilidades repetidas: " + race.id());
+                check(context, Skill.of(sheet, Skill.BLAST_SLOT) == Skill.KI_BLAST, "sem disparo de energia");
             }
         }
         check(context, Skill.of(new CharacterSheet("beast", "fighter", "hero", "village", "draconic"), 0)
