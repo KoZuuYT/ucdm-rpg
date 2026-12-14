@@ -1,6 +1,8 @@
 package kmod.com.ucdmrpg.client;
 
 import kmod.com.ucdmrpg.client.menu.MenuCapture;
+import kmod.com.ucdmrpg.client.menu.MenuTransition;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.api.ClientModInitializer;
 
 /** Ponto de entrada só do cliente: telas, HUD, teclas e render ficam aqui. */
@@ -8,5 +10,6 @@ public class UcdmRpgClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MenuCapture.initIfRequested();
+        ClientTickEvents.END_CLIENT_TICK.register(MenuTransition::tick);
     }
 }

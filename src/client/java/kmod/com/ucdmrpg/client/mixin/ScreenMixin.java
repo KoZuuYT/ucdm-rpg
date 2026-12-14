@@ -1,6 +1,7 @@
 package kmod.com.ucdmrpg.client.mixin;
 
 import kmod.com.ucdmrpg.client.menu.MenuScreens;
+import kmod.com.ucdmrpg.client.menu.MenuTransition;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,5 +22,10 @@ public class ScreenMixin {
     @Inject(method = "extractBackground", at = @At("TAIL"))
     private void ucdmrpg$moldura(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         MenuScreens.overlay((Screen) (Object) this, g);
+    }
+
+    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("TAIL"))
+    private void ucdmrpg$fade(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        MenuTransition.draw(g);
     }
 }

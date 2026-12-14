@@ -2,6 +2,11 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.2.3 — Transições entre menus
+<!-- tags: menu -->
+
+- Os menus agora trocam com um fade preto suave.
+
 ## 0.2.2 — Clique, rolagem e idioma
 <!-- tags: menu -->
 
