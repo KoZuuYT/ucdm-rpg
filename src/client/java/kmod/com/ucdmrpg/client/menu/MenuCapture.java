@@ -1,26 +1,36 @@
 package kmod.com.ucdmrpg.client.menu;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
+import kmod.com.ucdmrpg.menu.MenuArt;
+import kmod.com.ucdmrpg.rank.Rank;
+import kmod.com.ucdmrpg.rank.RankStore;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.util.Util;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Só para desenvolvimento: com a variável WW_MENU_CAPTURE=1 o jogo percorre o menu sozinho, tira prints
  * (run/screenshots/menu_*.png) e fecha. Sem a variável nada disto é ligado.
  */
 public final class MenuCapture {
-    private record Step(float at, Consumer<Minecraft> action) {
+    /** espera a condição, depois mais {@code delay} segundos, e age. */
+    private record Step(Predicate<Minecraft> ready, float delay, Consumer<Minecraft> action) {
     }
 
     private static final List<Step> STEPS = new ArrayList<>();
-    private static long start;
+    private static long since;
     private static int next;
 
     private MenuCapture() {
@@ -34,58 +44,84 @@ public final class MenuCapture {
         ClientTickEvents.END_CLIENT_TICK.register(MenuCapture::tick);
     }
 
+    private static boolean onTitle(Minecraft mc) {
+        return mc.gui.screen() instanceof UcdmTitleScreen && mc.gui.overlay() == null;
+    }
+
+    private static boolean onWorlds(Minecraft mc) {
+        return mc.gui.screen() instanceof CreateWorldScreen && mc.gui.overlay() == null;
+    }
+
+    /** um clique de mouse de verdade na tela atual (coordenadas em pixels da janela). */
+    private static void click(Minecraft mc, double x, double y) {
+        int scale = mc.getWindow().getGuiScale();
+        var event = new MouseButtonEvent(x / scale, y / scale,
+                new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+        UcdmRpg.LOGGER.info("clique em {},{} aceito: {}", (int) x, (int) y, mc.gui.screen().mouseClicked(event, false));
+    }
+
+    private static void single(Minecraft mc) {
+        var l = ((UcdmTitleScreen) mc.gui.screen()).layout();
+        click(mc, l.x(MenuArt.SINGLE.cx()), l.y(MenuArt.SINGLE.cy()));
+    }
+
     private static void script() {
-        at(1.9f, "0a_logo");
-        at(4.45f, "0b_subindo");
-        at(5.35f, "0c_chegando");
-        force(7.2f, null);
-        at(9.0f, "1_menu");
-        // o submenu e as telas do Essential só com ele em run/mods (usar gradlew runProdClient)
-        if (!EssentialBridge.isInstalled()) {
-            step(9.5f, Minecraft::stop);
-            return;
-        }
-        step(9.5f, mc -> mc.gui.setScreen(new EssentialMenuScreen(mc.gui.screen())));
-        at(10.8f, "2_essential");
-        float time = 11.3f;
-        for (EssentialBridge.Page page : EssentialBridge.Page.values()) {
-            step(time, mc -> {
-                mc.gui.setScreen(new EssentialMenuScreen(new UcdmTitleScreen()));
-                UcdmRpg.LOGGER.info("abrir {} -> {}", page, EssentialBridge.open(page));
-            });
-            at(time + 3.5f, "3_" + page.name().toLowerCase(Locale.ROOT));
-            time += 4f;
-        }
-        step(time + 0.5f, Minecraft::stop);
-    }
-
-    private static void step(float at, Consumer<Minecraft> action) {
-        STEPS.add(new Step(at, action));
-    }
-
-    private static void at(float at, String name) {
-        step(at, mc -> Screenshot.grab(mc.gameDirectory, "menu_" + name + ".png", mc.gameRenderer.mainRenderTarget(), 1,
-                message -> UcdmRpg.LOGGER.info("print {}", name)));
-    }
-
-    private static void force(float at, UcdmTitleScreen.Item item) {
-        step(at, mc -> {
-            if (mc.gui.screen() instanceof UcdmTitleScreen screen) {
-                screen.forced = item;
-            }
+        step(MenuCapture::onTitle, 7.5f, mc -> {
         });
+        shot(0.3f, "1_menu");
+        step(mc -> true, 0.3f, MenuCapture::single);
+        shot(MenuCapture::onWorlds, 1.5f, "2_mundos_vazio");
+        // Enter cria o mundo com as opções padrão
+        step(mc -> true, 0.3f, mc -> mc.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
+        shot(0.4f, "3_carregando");
+        step(mc -> mc.level != null && mc.gui.screen() == null && mc.getSingleplayerServer() != null, 6, mc -> {
+            var server = mc.getSingleplayerServer();
+            var player = mc.getUser().getProfileId();
+            server.execute(() -> RankStore.write(server.getWorldPath(LevelResource.ROOT), player, Rank.DIAMOND));
+        });
+        step(mc -> true, 1, mc -> {
+            mc.disconnectWithSavingScreen();
+            mc.gui.setScreen(new UcdmTitleScreen());
+        });
+        step(MenuCapture::onTitle, 1.5f, MenuCapture::single);
+        shot(MenuCapture::onWorlds, 2.5f, "4_mundos");
+        step(mc -> true, 0.3f, mc -> mc.reloadResourcePacks());
+        shot(0.9f, "5_recarregando");
+        step(MenuCapture::onWorlds, 2, mc -> mc.getWindow().setWindowed(1280, 720));
+        step(mc -> true, 0.3f, Minecraft::resizeGui);
+        shot(2, "6_mundos_pequeno");
+        // botão "Jogar" da lista, clicado com o mouse (janela 1280x720, escala 2)
+        step(mc -> true, 0.3f, mc -> click(mc, 824, 621));
+        step(mc -> mc.level != null && mc.gui.screen() == null, 2, mc -> UcdmRpg.LOGGER.info("entrou no mundo pelo botao"));
+        step(mc -> true, 0.5f, Minecraft::stop);
+    }
+
+    private static void step(Predicate<Minecraft> ready, float delay, Consumer<Minecraft> action) {
+        STEPS.add(new Step(ready, delay, action));
+    }
+
+    private static void shot(float delay, String name) {
+        shot(mc -> true, delay, name);
+    }
+
+    private static void shot(Predicate<Minecraft> ready, float delay, String name) {
+        step(ready, delay, mc -> Screenshot.grab(mc.gameDirectory, "menu_" + name + ".png",
+                mc.gameRenderer.mainRenderTarget(), 1, message -> UcdmRpg.LOGGER.info("print {}", name)));
     }
 
     private static void tick(Minecraft mc) {
-        if (start == 0) {
-            if (!(mc.gui.screen() instanceof UcdmTitleScreen) || mc.gui.overlay() != null) {
-                return;
-            }
-            start = Util.getMillis();
+        if (next >= STEPS.size()) {
+            return;
         }
-        float seconds = (Util.getMillis() - start) / 1000f;
-        while (next < STEPS.size() && STEPS.get(next).at() <= seconds) {
-            STEPS.get(next++).action().accept(mc);
+        Step step = STEPS.get(next);
+        if (since == 0) {
+            if (step.ready().test(mc)) {
+                since = Util.getMillis();
+            }
+        } else if ((Util.getMillis() - since) / 1000f >= step.delay()) {
+            since = 0;
+            next++;
+            step.action().accept(mc);
         }
     }
 }

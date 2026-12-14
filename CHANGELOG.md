@@ -2,6 +2,13 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.3.0 — Tela de mundos e ranques
+<!-- tags: menu -->
+
+- Nova tela de mundos: a criação de um mundo novo à esquerda (abas embaixo), os seus mundos no meio com foto, tempo de jogo, nome e ranque, e um quadro com os detalhes do mundo escolhido.
+- Botões "Jogar" e "Editar / excluir" (este abre a lista original do jogo). Dois cliques em um mundo também entram nele.
+- Ranques do personagem, de Carvão a Netherite. Por enquanto todos começam em Carvão; com comandos liberados dá para testar com /ucdm ranque <nome> (por exemplo, /ucdm ranque diamond).
+
 ## 0.2.4 — Telas de carregamento
 <!-- tags: menu -->
 

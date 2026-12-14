@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.2.4** (exportada em 2026-12-14) |
+| Versão atual | **0.3.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 3 passando |
-| Pendências abertas | Tela de mundos com ranque |
+| Gametests | 4 passando |
+| Pendências abertas | Progressão que dá o ranque; botões do Essential no menu de pausa |
 
 ## Pastas
 
@@ -34,6 +34,12 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
     via reflexão (`EssentialBridge`). O Essential não desenha nada no nosso menu principal (conferido por prints).
   - Não conferido: menu de pausa dentro de um mundo (o Essential deve continuar pondo os botões dele lá), botões
     "voltar" das telas do Essential, sons (ouvidos).
+- (2026-12-14) 0.3.0: [x] 0.2.2 clique/rolagem/idioma · [x] 0.2.3 fade preto · [x] 0.2.4 carregamento · [x] 0.3.0 mundos.
+  - Mundos: `CreateWorldScreenMixin` (criação vanilla na coluna esquerda) + `WorldPanel`/`WorldEntry`. `SelectWorldScreen`
+    é trocada por ela no `GuiMixin`; "Editar / excluir" abre a vanilla. `WindowMixin` reduz a escala só nessa tela.
+  - Ranque: `rank/` (arquivo `<mundo>/ucdmrpg/ranks.json`, comando `/ucdm ranque`). Ainda não há progressão que o mude.
+  - Carregamento: `LoadingArt`; curiosidades em `menu.ucdmrpg.fact.N` nos arquivos de idioma (ajustar `FACTS`).
+  - Conferido por prints e por clique simulado (Singleplayer e Jogar). Não conferido: "Editar / excluir", pausa, sons.
 - Próximo depois disso: respostas sobre o UCDM e aprovação do GDD; Etapa 1 do GDD (status, nível, pontos, tela).
 
 ## Menus (onde fica cada coisa)
@@ -44,7 +50,7 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - `client/menu/`: `UcdmTitleScreen`, `TitleLogo` (outline/brilho/raios/runas), `MenuIntro` (abertura), `MenuTheme`
   (xadrez e moldura), `MenuScreens` (outras telas), `ChangelogScreen` (lê o CHANGELOG.md), `MenuCapture` (prints).
 - Prints automáticos: `$env:WW_MENU_CAPTURE='1'` e `client-check.ps1 -Seconds 45 -Window 1600x900`
-  -> `run/screenshots/menu_*.png`; o jogo fecha sozinho.
+  -> `run/screenshots/menu_*.png`; o jogo fecha sozinho. O roteiro cria um mundo em `run/saves` a cada execução.
 
 
 ## Código
@@ -59,6 +65,8 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   `mod-workflow`; os outros mods ainda têm o painel antigo.
 
 ## Armadilhas técnicas deste projeto
+
+- Botão esquerdo do mouse no 26.3 é **1** (`InputConstants.MOUSE_BUTTON_LEFT`), não 0. Comparar sempre com a constante.
 
 - O Essential **não abre no cliente de desenvolvimento** ("Failed to find tiny mappings"): para testar, copiar o jar para
   `run/mods`, rodar `tools/dev-scripts/gw.ps1 runProdClient` e **tirar o jar de `run/mods` depois** (senão o

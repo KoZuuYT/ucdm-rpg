@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -285,7 +285,7 @@ public class UcdmTitleScreen extends Screen {
         return true;
     }
 
-    private void activate(Item item) {
+    void activate(Item item) {
         if (item == Item.TITLE || item == Item.CUBE_TOP || item == Item.CUBE_BOTTOM) {
             this.flash[item.ordinal()] = 1;
             MenuDraw.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 1f);
@@ -293,7 +293,7 @@ public class UcdmTitleScreen extends Screen {
         }
         MenuDraw.sound(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
         switch (item) {
-            case SINGLE -> this.minecraft.gui.setScreen(new SelectWorldScreen(this));
+            case SINGLE -> CreateWorldScreen.openFresh(this.minecraft, () -> this.minecraft.gui.setScreen(this));
             case MULTI -> openMultiplayer();
             case GEAR -> this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options));
             case ESSENTIAL -> openEssential();

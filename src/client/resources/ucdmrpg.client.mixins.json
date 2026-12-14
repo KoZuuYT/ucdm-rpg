@@ -4,12 +4,15 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "AbstractWidgetMixin",
+    "CreateWorldScreenMixin",
     "GenericMessageScreenMixin",
     "GuiMixin",
     "LevelLoadingScreenMixin",
     "LoadingOverlayMixin",
+    "MenuTabBarMixin",
     "ProgressScreenMixin",
-    "ScreenMixin"
+    "ScreenMixin",
+    "WindowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

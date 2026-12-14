@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg;
 
+import kmod.com.ucdmrpg.rank.RankCommand;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ public class UcdmRpg implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        RankCommand.register();
         LOGGER.info("UCDM RPG carregado");
     }
 

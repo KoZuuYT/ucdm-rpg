@@ -13,6 +13,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -47,7 +48,9 @@ public final class LoadingArt {
         // título pequeno balançando de leve
         float scale = 0.52f;
         float bob = Mth.sin(t * 1.7f) * 8;
-        for (MenuArt.Sprite s : new MenuArt.Sprite[]{MenuArt.OUTLINE0, MenuArt.TITLE}) {
+        List<MenuArt.Sprite> pieces = new ArrayList<>(List.of(MenuArt.OUTLINE0, MenuArt.TITLE));
+        pieces.addAll(List.of(MenuArt.RUNES));
+        for (MenuArt.Sprite s : pieces) {
             MenuDraw.image(g, s, l.x(1920 + (s.cx() - 1965) * scale), l.y(520 + (s.cy() - 590) * scale + bob),
                     l.size(s.w() * scale), l.size(s.h() * scale), 0, 0xFFFFFFFF);
         }
