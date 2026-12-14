@@ -16,7 +16,14 @@ import java.util.Map;
 public final class MenuDraw {
     private static final Map<String, Identifier> TEXTURES = new HashMap<>();
 
+    /** multiplica a opacidade de tudo (usado enquanto as peças do menu estão chegando). */
+    static float fade = 1;
+
     private MenuDraw() {
+    }
+
+    static int faded(int color) {
+        return fade >= 1 ? color : Math.round((color >>> 24) * fade) << 24 | (color & 0xFFFFFF);
     }
 
     public static Identifier texture(String name) {
@@ -55,6 +62,7 @@ public final class MenuDraw {
 
     public static void image(GuiGraphicsExtractor g, Identifier id, int tw, int th, float cx, float cy, float w, float h,
                              float angle, int color) {
+        color = faded(color);
         if ((color >>> 24) == 0 || w <= 0 || h <= 0) {
             return;
         }

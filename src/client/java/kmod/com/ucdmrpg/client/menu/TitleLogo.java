@@ -131,14 +131,15 @@ final class TitleLogo {
                 int x1 = Math.min(s.w(), Math.round(xc + widths[i] / 2f));
                 if (x1 > x0) {
                     g.blit(RenderPipelines.GUI_TEXTURED, MenuDraw.texture(s.name()), s.x() + x0, s.y() + y, x0, y,
-                            x1 - x0, h, s.w(), s.h(), MenuDraw.argb(alpha * strength[i], 0xFFFFFF));
+                            x1 - x0, h, s.w(), s.h(),
+                            MenuDraw.faded(MenuDraw.argb(alpha * strength[i], 0xFFFFFF)));
                 }
             }
         }
     }
 
     private void particles(GuiGraphicsExtractor g, float alpha, float hover, float delta) {
-        this.spawn += delta * (6 + 16 * hover);
+        this.spawn += delta * (9 + 18 * hover);
         while (this.spawn >= 1 && this.glyphs.size() < 90) {
             this.spawn -= 1;
             MenuArt.Sprite rune = MenuArt.RUNES[this.random.nextInt(MenuArt.RUNES.length)];
@@ -149,7 +150,7 @@ final class TitleLogo {
             p.vx = (p.x < PIVOT_X ? -1 : 1) * (40 + this.random.nextFloat() * 130);
             p.vy = -90 + this.random.nextFloat() * 130;
             p.life = 1.2f + this.random.nextFloat() * 1.3f;
-            p.size = 34 + this.random.nextFloat() * 26;
+            p.size = 52 + this.random.nextFloat() * 40;
             p.letter = this.random.nextInt(26);
             p.color = this.random.nextBoolean() ? 0xB57BFF : this.random.nextBoolean() ? 0x7FE8FF : 0xE9D9FF;
             this.glyphs.add(p);

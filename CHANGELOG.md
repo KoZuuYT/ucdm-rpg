@@ -2,6 +2,11 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.1.3 — Abertura do jogo
+<!-- tags: menu -->
+
+- Abertura ao iniciar o jogo: tela preta com a logo da equipe entrando e saindo suave, depois o menu sobe de baixo para cima e cada peça chega no lugar com rastro pontilhado. Clique ou qualquer tecla pula.
+
 ## 0.1.2 — Título animado
 <!-- tags: menu -->
 

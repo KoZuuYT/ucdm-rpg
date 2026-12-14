@@ -11,6 +11,7 @@ public final class MenuText {
 
     /** @param px tamanho de um pixel da fonte, em pixels reais da janela; (x, y) é o canto de cima. */
     public static void draw(GuiGraphicsExtractor g, String text, float x, float y, float px, float alpha, int face) {
+        alpha *= MenuDraw.fade;
         if (alpha <= 0.02f) {
             return;
         }

@@ -35,24 +35,26 @@ public final class MenuCapture {
     }
 
     private static void script() {
-        at(2.5f, "1_menu");
-        force(3.0f, UcdmTitleScreen.Item.SINGLE);
-        at(3.8f, "2_singleplayer");
-        force(4.2f, UcdmTitleScreen.Item.TITLE);
-        at(5.2f, "3_titulo");
-        force(5.5f, UcdmTitleScreen.Item.GEAR);
-        at(6.2f, "4_opcoes_icone");
-        force(6.4f, null);
-        step(6.6f, mc -> mc.getWindow().setWindowed(1024, 768));
-        at(8.0f, "5_quadrado");
-        step(8.2f, mc -> mc.getWindow().setWindowed(1800, 700));
-        at(9.6f, "6_largo");
-        step(9.8f, mc -> mc.getWindow().setWindowed(1600, 900));
-        step(10.5f, mc -> mc.gui.setScreen(new ChangelogScreen(mc.gui.screen())));
-        at(11.5f, "7_novidades");
-        step(12.0f, mc -> mc.gui.setScreen(new OptionsScreen(mc.gui.screen(), mc.options)));
-        at(13.2f, "8_opcoes");
-        step(14.0f, Minecraft::stop);
+        at(1.9f, "0a_logo");
+        at(4.45f, "0b_subindo");
+        at(5.35f, "0c_chegando");
+        force(7.2f, null);
+        at(8.0f, "1_menu");
+        force(8.2f, UcdmTitleScreen.Item.SINGLE);
+        at(9.0f, "2_singleplayer");
+        force(9.2f, UcdmTitleScreen.Item.TITLE);
+        at(10.3f, "3_titulo");
+        force(10.5f, UcdmTitleScreen.Item.GEAR);
+        at(11.2f, "4_opcoes_icone");
+        force(11.4f, null);
+        step(11.6f, mc -> mc.getWindow().setWindowed(1024, 768));
+        at(13.0f, "5_quadrado");
+        step(13.2f, mc -> mc.getWindow().setWindowed(1600, 900));
+        step(14.0f, mc -> mc.gui.setScreen(new ChangelogScreen(mc.gui.screen())));
+        at(15.0f, "7_novidades");
+        step(15.5f, mc -> mc.gui.setScreen(new OptionsScreen(mc.gui.screen(), mc.options)));
+        at(16.7f, "8_opcoes");
+        step(17.5f, Minecraft::stop);
     }
 
     private static void step(float at, Consumer<Minecraft> action) {

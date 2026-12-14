@@ -45,6 +45,7 @@ public class UcdmTitleScreen extends Screen {
     private final float[] hover = new float[Item.values().length];
     private final float[] flash = new float[Item.values().length];
     private final TitleLogo logo = new TitleLogo();
+    private final MenuIntro intro = new MenuIntro();
     private Item hovered;
     private Item keyboard;
     private int selected;
@@ -101,25 +102,66 @@ public class UcdmTitleScreen extends Screen {
             this.keyboard = null;
         }
         int scale = this.minecraft.getWindow().getGuiScale();
-        updateHover(itemAt(l, mouseX * (double) scale, mouseY * (double) scale), delta);
+        updateHover(this.intro.running() ? null : itemAt(l, mouseX * (double) scale, mouseY * (double) scale), delta);
 
         MenuDraw.begin(g);
+        // a abertura só começa depois que a tela de carregamento sai da frente
+        if (this.minecraft.gui.overlay() == null) {
+            this.intro.advance(delta);
+        }
+        if (this.intro.showingLogo()) {
+            g.fill(0, 0, l.width(), l.height(), 0xFF000000);
+            this.intro.drawLogo(g, l);
+            MenuDraw.end(g);
+            return;
+        }
+        float rise = this.intro.riseOffset(l);
+        if (rise > 0) {
+            g.fill(0, 0, l.width(), l.height(), 0xFF000000);
+            g.pose().pushMatrix();
+            g.pose().translate(0, rise);
+        }
         MenuTheme.checker(g, l);
         drawSpotlight(g, l);
         MenuTheme.frame(g, l);
         MenuTheme.notch(g, l);
-        this.logo.draw(g, l, 1f, hover(Item.TITLE), t, delta);
-        drawVersion(g, l, t);
-        drawButton(g, l, Item.SINGLE, MenuArt.SINGLE, MenuArt.SINGLE_WHITE, t);
-        drawButton(g, l, Item.MULTI, MenuArt.MULTI, MenuArt.MULTI_WHITE, t);
-        drawArrow(g, l, t, delta);
-        drawIcon(g, l, Item.GEAR, MenuArt.GEAR, MenuArt.GEAR_WHITE, "Opções", t, delta);
-        drawIcon(g, l, Item.ESSENTIAL, MenuArt.ESSENTIAL, MenuArt.ESSENTIAL_WHITE, "Essential", t, delta);
-        drawIcon(g, l, Item.EXIT, MenuArt.EXIT, MenuArt.EXIT_WHITE, "Sair do jogo", t, delta);
-        drawCube(g, l, Item.CUBE_TOP, MenuArt.CUBE_TOP, t, 0f);
-        drawCube(g, l, Item.CUBE_BOTTOM, MenuArt.CUBE_BOTTOM, t, 2.1f);
+
+        // cada peça chega na sua vez, subindo um pouco e aparecendo
+        piece(g, l, 0, 1920, 105, 1920, -400, () -> drawVersion(g, l, t));
+        piece(g, l, 1, 1965, 590, -300, 2300, () -> this.logo.draw(g, l, 1f, hover(Item.TITLE), t, delta));
+        piece(g, l, 2, 160, 2010, -400, 900, () -> drawCube(g, l, Item.CUBE_BOTTOM, MenuArt.CUBE_BOTTOM, t, 2.1f));
+        piece(g, l, 2, 3715, 135, 4240, 1400, () -> drawCube(g, l, Item.CUBE_TOP, MenuArt.CUBE_TOP, t, 0f));
+        piece(g, l, 3, MenuArt.SINGLE.cx(), MenuArt.SINGLE.cy(), 4200, 1900,
+                () -> drawButton(g, l, Item.SINGLE, MenuArt.SINGLE, MenuArt.SINGLE_WHITE, t));
+        piece(g, l, 4, MenuArt.MULTI.cx(), MenuArt.MULTI.cy(), -400, 1900,
+                () -> drawButton(g, l, Item.MULTI, MenuArt.MULTI, MenuArt.MULTI_WHITE, t));
+        piece(g, l, 5, MenuArt.ARROW.cx(), MenuArt.ARROW.cy(), -500, 700, () -> drawArrow(g, l, t, delta));
+        piece(g, l, 6, MenuArt.GEAR.cx(), MenuArt.GEAR.cy(), 300, 2500,
+                () -> drawIcon(g, l, Item.GEAR, MenuArt.GEAR, MenuArt.GEAR_WHITE, "Opções", t, delta));
+        piece(g, l, 7, MenuArt.ESSENTIAL.cx(), MenuArt.ESSENTIAL.cy(), 2900, 2600,
+                () -> drawIcon(g, l, Item.ESSENTIAL, MenuArt.ESSENTIAL, MenuArt.ESSENTIAL_WHITE, "Essential", t, delta));
+        piece(g, l, 8, MenuArt.EXIT.cx(), MenuArt.EXIT.cy(), 3600, 2500,
+                () -> drawIcon(g, l, Item.EXIT, MenuArt.EXIT, MenuArt.EXIT_WHITE, "Sair do jogo", t, delta));
         drawNotice(g, l, delta);
+        if (rise > 0) {
+            g.pose().popMatrix();
+        }
         MenuDraw.end(g);
+    }
+
+    private void piece(GuiGraphicsExtractor g, MenuLayout l, int order, float toX, float toY, float fromX, float fromY,
+                       Runnable drawing) {
+        float a = this.intro.appear(order);
+        this.intro.trail(g, l, order, l.x(toX), l.y(toY), l.x(fromX), l.y(fromY));
+        if (a <= 0) {
+            return;
+        }
+        MenuDraw.fade = a;
+        g.pose().pushMatrix();
+        g.pose().translate(0, (1 - a) * l.size(140));
+        drawing.run();
+        g.pose().popMatrix();
+        MenuDraw.fade = 1;
     }
 
     // ------------------------------------------------------------------ interação
@@ -194,6 +236,10 @@ public class UcdmTitleScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (this.intro.running()) {
+            this.intro.skip();
+            return true;
+        }
         if (event.button() != 0) {
             return false;
         }
@@ -208,6 +254,10 @@ public class UcdmTitleScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (this.intro.running()) {
+            this.intro.skip();
+            return true;
+        }
         Item current = this.keyboard != null ? this.keyboard : this.selected == 0 ? Item.SINGLE : Item.MULTI;
         boolean icon = current == Item.GEAR || current == Item.ESSENTIAL || current == Item.EXIT;
         if (event.isUp()) {

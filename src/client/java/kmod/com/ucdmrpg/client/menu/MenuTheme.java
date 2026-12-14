@@ -31,7 +31,10 @@ public final class MenuTheme {
             for (int col = -2 + (row & 1); col * cell + shift < l.width(); col += 2) {
                 int x = col * cell + shift;
                 int y = row * cell + shift;
-                g.fill(x, y, x + cell, y + cell, light);
+                // nada passa do topo: durante a abertura o menu inteiro está deslocado
+                if (y + cell > 0) {
+                    g.fill(x, Math.max(0, y), x + cell, y + cell, light);
+                }
             }
         }
     }
