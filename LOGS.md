@@ -27,6 +27,10 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 
 ## Onde paramos
 
+- Regra do usuário (2026-12-14): `UCDM RPG\libs` guarda **todas** as versões (nunca apagar nem substituir jar), e o
+  perfil do CurseForge é atualizado mesmo com o jogo aberto (`build-and-export.ps1` já faz; não rodar o preparador da
+  skill por cima).
+
 - (2026-12-13) 0.1.0: esqueleto Fabric pronto (sem conteúdo de jogo). Cliente de dev abriu sem crash; 2 gametests passam.
 - (2026-12-14) 0.2.0: menus personalizados a partir de `UCDM RPG\menu.kra` + `logo ucedeêmica.png` (arte do usuário).
   - [x] 0.1.1 menu principal adaptativo · [x] 0.1.2 título animado · [x] 0.1.3 abertura · [x] 0.2.0 telas de opções
