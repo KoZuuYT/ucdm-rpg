@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.2.0 — Menus do UCDM
+<!-- tags: menu -->
+
+- Menus novos completos: opções, mundos, servidores e criação de mundo ganharam o fundo, a moldura, os botões e os sons no mesmo estilo do menu principal.
+- No jogo pausado, o menu de pausa e as opções recebem a mesma moldura e os mesmos botões.
+- O menu principal, o título animado e a abertura das versões 0.1.1 a 0.1.3 fazem parte desta atualização.
+- Ainda falta: abrir o Essential pelo botão azul (depende de instalar o Essential).
+
 ## 0.1.3 — Abertura do jogo
 <!-- tags: menu -->
 

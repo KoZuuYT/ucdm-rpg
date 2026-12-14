@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.1.3** (exportada em 2026-12-14) |
+| Versão atual | **0.2.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 3 passando |
-| Pendências abertas | Telas de opções e Essential |
+| Pendências abertas | Integração com o Essential; conferir menu de pausa dentro de um mundo |
 
 ## Pastas
 
@@ -28,7 +28,23 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 ## Onde paramos
 
 - (2026-12-13) 0.1.0: esqueleto Fabric pronto (sem conteúdo de jogo). Cliente de dev abriu sem crash; 2 gametests passam.
-- Próximo passo: respostas do usuário sobre o UCDM e aprovação das etapas do GDD; depois a Etapa 1 (status, nível, pontos, tela).
+- (2026-12-14) 0.2.0: menus personalizados a partir de `UCDM RPG\menu.kra` + `logo ucedeêmica.png` (arte do usuário).
+  - [x] 0.1.1 menu principal adaptativo · [x] 0.1.2 título animado · [x] 0.1.3 abertura · [x] 0.2.0 telas de opções
+  - [ ] Essential: o botão azul só avisa que não está instalado. Falta o usuário autorizar baixar o Essential (Fabric 26.3)
+    no perfil do CurseForge; depois ler o jar, abrir os menus dele pelo botão e conferir se ele não desenha nada por cima.
+  - Não conferido: menu de pausa dentro de um mundo, sons (ouvidos), Essential.
+- Próximo depois disso: respostas sobre o UCDM e aprovação do GDD; Etapa 1 do GDD (status, nível, pontos, tela).
+
+## Menus (onde fica cada coisa)
+
+- Arte: `python -X utf8 tools/menu/export_art.py` recorta o menu.kra (rodar quando a arte mudar; gera `menu/MenuArt.java`
+  com as posições). `tools/menu/make_widgets.py` gera botões/barras/campos (placeholder) em `assets/minecraft/textures/gui`.
+- `menu/MenuLayout.java` (comum, testado em várias resoluções): desenho 3840x2160 em pixels reais, sem esticar.
+- `client/menu/`: `UcdmTitleScreen`, `TitleLogo` (outline/brilho/raios/runas), `MenuIntro` (abertura), `MenuTheme`
+  (xadrez e moldura), `MenuScreens` (outras telas), `ChangelogScreen` (lê o CHANGELOG.md), `MenuCapture` (prints).
+- Prints automáticos: `$env:WW_MENU_CAPTURE='1'` e `client-check.ps1 -Seconds 45 -Window 1600x900`
+  -> `run/screenshots/menu_*.png`; o jogo fecha sozinho.
+
 
 ## Código
 
@@ -42,6 +58,10 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   `mod-workflow`; os outros mods ainda têm o painel antigo.
 
 ## Armadilhas técnicas deste projeto
+
+- 26.3 desenha a interface por `GuiGraphicsExtractor` (`extractRenderState`, `extractBackground`); telas abrem por
+  `minecraft.gui.setScreen`. O menu vanilla é trocado no `GuiMixin`; a tela nova não herda de `TitleScreen`.
+- Nas texturas de botão o contorno tem 2 px: a borda do recorte em 9 partes (.mcmeta) precisa ser pelo menos 2.
 
 - O fluxo da skill é de NeoForge 1.21.1; aqui é Fabric: gametest é `runGameTest` (o `build` já roda), logs dos testes em `build/run/gameTest/logs`.
 - Gradle/Loom precisa rodar no JDK 25 (`Use-Jdk21` em `project.ps1` já aponta para ele, apesar do nome) e com `GRADLE_USER_HOME=D:\gradle-home` (acento no usuário).

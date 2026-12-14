@@ -4,7 +4,10 @@ import kmod.com.ucdmrpg.UcdmRpg;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
@@ -40,21 +43,15 @@ public final class MenuCapture {
         at(5.35f, "0c_chegando");
         force(7.2f, null);
         at(8.0f, "1_menu");
-        force(8.2f, UcdmTitleScreen.Item.SINGLE);
-        at(9.0f, "2_singleplayer");
-        force(9.2f, UcdmTitleScreen.Item.TITLE);
-        at(10.3f, "3_titulo");
-        force(10.5f, UcdmTitleScreen.Item.GEAR);
-        at(11.2f, "4_opcoes_icone");
-        force(11.4f, null);
-        step(11.6f, mc -> mc.getWindow().setWindowed(1024, 768));
-        at(13.0f, "5_quadrado");
-        step(13.2f, mc -> mc.getWindow().setWindowed(1600, 900));
-        step(14.0f, mc -> mc.gui.setScreen(new ChangelogScreen(mc.gui.screen())));
-        at(15.0f, "7_novidades");
-        step(15.5f, mc -> mc.gui.setScreen(new OptionsScreen(mc.gui.screen(), mc.options)));
-        at(16.7f, "8_opcoes");
-        step(17.5f, Minecraft::stop);
+        step(8.5f, mc -> mc.gui.setScreen(new OptionsScreen(mc.gui.screen(), mc.options)));
+        at(9.8f, "8_opcoes");
+        step(10.3f, mc -> mc.gui.setScreen(new SelectWorldScreen(mc.gui.screen())));
+        at(12.0f, "9_mundos");
+        step(12.5f, mc -> mc.gui.setScreen(new JoinMultiplayerScreen(mc.gui.screen())));
+        at(14.0f, "10_multiplayer");
+        step(14.5f, mc -> CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(null)));
+        at(17.5f, "11_criar_mundo");
+        step(18.5f, Minecraft::stop);
     }
 
     private static void step(float at, Consumer<Minecraft> action) {
