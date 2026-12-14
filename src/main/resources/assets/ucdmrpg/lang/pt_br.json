@@ -1,2 +1,15 @@
 {
+  "menu.ucdmrpg.options": "Opções",
+  "menu.ucdmrpg.essential": "Essential",
+  "menu.ucdmrpg.quit": "Sair do jogo",
+  "menu.ucdmrpg.news": "Novidades",
+  "menu.ucdmrpg.news_error": "Não foi possível ler as novidades.",
+  "menu.ucdmrpg.back": "Voltar",
+  "menu.ucdmrpg.no_multiplayer": "O multiplayer está desativado nesta conta",
+  "menu.ucdmrpg.no_essential": "O Essential não está instalado",
+  "menu.ucdmrpg.essential_failed": "O Essential não deixou abrir esta tela",
+  "menu.ucdmrpg.essential.friends": "Amigos e mensagens",
+  "menu.ucdmrpg.essential.wardrobe": "Guarda-roupa",
+  "menu.ucdmrpg.essential.pictures": "Fotos",
+  "menu.ucdmrpg.essential.settings": "Configurações"
 }

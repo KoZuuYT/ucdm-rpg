@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.menu;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.menu.MenuArt;
 import kmod.com.ucdmrpg.menu.MenuLayout;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -39,7 +40,8 @@ public class EssentialMenuScreen extends Screen {
     }
 
     private static String label(int index) {
-        return index == BACK ? "Voltar" : EssentialBridge.Page.values()[index].label;
+        return Component.translatable(index == BACK ? "menu.ucdmrpg.back" : EssentialBridge.Page.values()[index].label)
+                .getString();
     }
 
     private static float rowY(int index) {
@@ -135,9 +137,9 @@ public class EssentialMenuScreen extends Screen {
         if (row == BACK) {
             onClose();
         } else if (!EssentialBridge.isInstalled()) {
-            warn("O Essential não está instalado");
+            warn(Component.translatable("menu.ucdmrpg.no_essential").getString());
         } else if (!EssentialBridge.open(EssentialBridge.Page.values()[row])) {
-            warn("O Essential não deixou abrir esta tela");
+            warn(Component.translatable("menu.ucdmrpg.essential_failed").getString());
         }
     }
 
@@ -149,7 +151,7 @@ public class EssentialMenuScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int scale = this.minecraft.getWindow().getGuiScale();
-        int row = event.button() == 0 ? rowAt(layout(), event.x() * scale, event.y() * scale) : -1;
+        int row = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? rowAt(layout(), event.x() * scale, event.y() * scale) : -1;
         if (row < 0) {
             return false;
         }

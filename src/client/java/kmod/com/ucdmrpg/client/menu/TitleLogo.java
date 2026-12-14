@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * O título vivo: outline que troca de desenho a cada 3 s, balanço leve, brilho que passa de vez em quando,
+ * O título vivo: outline que troca de desenho a cada segundo, balanço leve, brilho que passa de vez em quando,
  * raios de luz ao passar o mouse e runas que se mexem soltando letras de encantamento.
  * Tudo é desenhado nas medidas do desenho original (3840x2160), dentro de uma transformação única.
  */
@@ -64,9 +64,7 @@ final class TitleLogo {
 
         float sway = Mth.sin(t * 1.05f) * 0.011f;
         float bob = Mth.sin(t * 1.7f) * 9;
-        float inStep = t % 3f;
-        float pop = 0.012f * (float) Math.exp(-inStep * 9);
-        float grow = 1 + 0.06f * hover + pop;
+        float grow = 1 + 0.06f * hover;
 
         g.pose().pushMatrix();
         g.pose().translate(l.x(PIVOT_X), l.y(PIVOT_Y + bob));
@@ -79,7 +77,7 @@ final class TitleLogo {
             float pulse = 0.75f + 0.25f * Mth.sin(t * 6);
             place(g, MenuArt.TITLE_HALO, MenuDraw.argb(alpha * hover * pulse, 0xB46CFF), 0, 0, 0);
         }
-        place(g, OUTLINES[(int) (t / 3f) % OUTLINES.length], MenuDraw.argb(alpha, 0xFFFFFF), 0, 0, 0);
+        place(g, OUTLINES[(int) t % OUTLINES.length], MenuDraw.argb(alpha, 0xFFFFFF), 0, 0, 0);
         place(g, MenuArt.TITLE, MenuDraw.argb(alpha, 0xFFFFFF), 0, 0, 0);
         for (int i = 0; i < MenuArt.RUNES.length; i++) {
             float amp = 1 + hover;

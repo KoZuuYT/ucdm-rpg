@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.2.2 — Clique, rolagem e idioma
+<!-- tags: menu -->
+
+- Corrigido: os botões do menu principal, do Essential e das novidades agora funcionam com o clique do mouse.
+- Corrigida a barra de rolagem (aparecia quebrada no menu de idiomas).
+- Os textos do menu agora acompanham o idioma do jogo (português ou inglês).
+- A borda do título troca a cada segundo, sem o pulinho.
+
 ## 0.2.1 — Essential no menu
 <!-- tags: menu -->
 

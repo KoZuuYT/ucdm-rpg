@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.menu;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.menu.MenuArt;
 import kmod.com.ucdmrpg.menu.MenuLayout;
@@ -137,11 +138,11 @@ public class UcdmTitleScreen extends Screen {
                 () -> drawButton(g, l, Item.MULTI, MenuArt.MULTI, MenuArt.MULTI_WHITE, t));
         piece(g, l, 5, MenuArt.ARROW.cx(), MenuArt.ARROW.cy(), -500, 700, () -> drawArrow(g, l, t, delta));
         piece(g, l, 6, MenuArt.GEAR.cx(), MenuArt.GEAR.cy(), 300, 2500,
-                () -> drawIcon(g, l, Item.GEAR, MenuArt.GEAR, MenuArt.GEAR_WHITE, "Opções", t, delta));
+                () -> drawIcon(g, l, Item.GEAR, MenuArt.GEAR, MenuArt.GEAR_WHITE, text("menu.ucdmrpg.options"), t, delta));
         piece(g, l, 7, MenuArt.ESSENTIAL.cx(), MenuArt.ESSENTIAL.cy(), 2900, 2600,
-                () -> drawIcon(g, l, Item.ESSENTIAL, MenuArt.ESSENTIAL, MenuArt.ESSENTIAL_WHITE, "Essential", t, delta));
+                () -> drawIcon(g, l, Item.ESSENTIAL, MenuArt.ESSENTIAL, MenuArt.ESSENTIAL_WHITE, text("menu.ucdmrpg.essential"), t, delta));
         piece(g, l, 8, MenuArt.EXIT.cx(), MenuArt.EXIT.cy(), 3600, 2500,
-                () -> drawIcon(g, l, Item.EXIT, MenuArt.EXIT, MenuArt.EXIT_WHITE, "Sair do jogo", t, delta));
+                () -> drawIcon(g, l, Item.EXIT, MenuArt.EXIT, MenuArt.EXIT_WHITE, text("menu.ucdmrpg.quit"), t, delta));
         drawNotice(g, l, delta);
         if (rise > 0) {
             g.pose().popMatrix();
@@ -240,7 +241,7 @@ public class UcdmTitleScreen extends Screen {
             this.intro.skip();
             return true;
         }
-        if (event.button() != 0) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return false;
         }
         int scale = this.minecraft.getWindow().getGuiScale();
@@ -298,9 +299,13 @@ public class UcdmTitleScreen extends Screen {
         }
     }
 
+    private static String text(String key) {
+        return Component.translatable(key).getString();
+    }
+
     private void openMultiplayer() {
         if (!this.minecraft.allowsMultiplayer()) {
-            notice("O multiplayer está desativado nesta conta");
+            notice(text("menu.ucdmrpg.no_multiplayer"));
             return;
         }
         this.minecraft.gui.setScreen(this.minecraft.options.skipMultiplayerWarning
@@ -311,7 +316,7 @@ public class UcdmTitleScreen extends Screen {
         if (EssentialBridge.isInstalled()) {
             this.minecraft.gui.setScreen(new EssentialMenuScreen(this));
         } else {
-            notice("O Essential não está instalado");
+            notice(text("menu.ucdmrpg.no_essential"));
         }
     }
 
@@ -412,7 +417,7 @@ public class UcdmTitleScreen extends Screen {
                 l.size(s.h()) * size, wiggle, 0xFFFFFFFF);
         if (h > 0.05f) {
             float small = l.size(8);
-            String label = "Novidades";
+            String label = text("menu.ucdmrpg.news");
             MenuText.draw(g, label, l.x(1920) - MenuText.width(label, small) / 2, l.size(215), small, h, 0xFFFFFF);
         }
     }

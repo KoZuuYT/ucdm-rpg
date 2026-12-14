@@ -1,5 +1,6 @@
 package kmod.com.ucdmrpg.client.menu;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.menu.MenuLayout;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,7 +28,7 @@ public class ChangelogScreen extends Screen {
     private boolean overBack;
 
     public ChangelogScreen(Screen parent) {
-        super(Component.literal("Novidades do UCDM"));
+        super(Component.translatable("menu.ucdmrpg.news"));
         this.parent = parent;
     }
 
@@ -39,7 +40,7 @@ public class ChangelogScreen extends Screen {
             try (BufferedReader reader = resource.get().openAsReader()) {
                 reader.lines().forEach(this.source::add);
             } catch (IOException e) {
-                this.source.add("Não foi possível ler as novidades.");
+                this.source.add(Component.translatable("menu.ucdmrpg.news_error").getString());
             }
         }
     }
@@ -107,7 +108,7 @@ public class ChangelogScreen extends Screen {
 
         MenuDraw.begin(g);
         float tp = l.size(22);
-        String title = "Novidades";
+        String title = this.title.getString();
         MenuText.draw(g, title, (l.width() - MenuText.width(title, tp)) / 2, l.size(205), tp, 1f, 0xFFE08A);
         g.fill(x0 - 3, y0 - 3, x0 + panelW + 3, y1 + 3, 0xFFFFFFFF);
         g.fill(x0, y0, x0 + panelW, y1, 0xF0141018);
@@ -127,7 +128,7 @@ public class ChangelogScreen extends Screen {
         g.pose().popMatrix();
         g.disableScissor();
 
-        String back = "Voltar";
+        String back = Component.translatable("menu.ucdmrpg.back").getString();
         float bp = l.size(13);
         float bx = (l.width() - MenuText.width(back, bp)) / 2;
         float by = l.height() - l.size(320);
@@ -152,7 +153,7 @@ public class ChangelogScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && this.overBack) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.overBack) {
             MenuDraw.sound(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
             onClose();
             return true;

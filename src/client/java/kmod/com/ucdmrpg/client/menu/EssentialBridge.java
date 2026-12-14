@@ -9,11 +9,12 @@ import net.minecraft.client.gui.screens.Screen;
  */
 final class EssentialBridge {
     enum Page {
-        FRIENDS("Amigos e mensagens"),
-        WARDROBE("Guarda-roupa"),
-        PICTURES("Fotos"),
-        SETTINGS("Configurações");
+        FRIENDS("menu.ucdmrpg.essential.friends"),
+        WARDROBE("menu.ucdmrpg.essential.wardrobe"),
+        PICTURES("menu.ucdmrpg.essential.pictures"),
+        SETTINGS("menu.ucdmrpg.essential.settings");
 
+        /** chave de tradução. */
         final String label;
 
         Page(String label) {

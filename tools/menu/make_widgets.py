@@ -67,7 +67,9 @@ def wide_border(meta):
     scaling = (meta or {}).get('gui', {}).get('scaling', {})
     border = scaling.get('border')
     if isinstance(border, int):
-        scaling['border'] = max(3, border)
+        # peças estreitas (barra de rolagem) não podem ter borda maior que a metade: o miolo sumiria e bugaria
+        limit = (min(scaling.get('width', 99), scaling.get('height', 99)) - 1) // 2
+        scaling['border'] = min(limit, max(3, border))
     elif isinstance(border, dict):
         for side in border:
             border[side] = max(2, border[side])

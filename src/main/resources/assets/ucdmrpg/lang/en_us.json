@@ -1,2 +1,15 @@
 {
+  "menu.ucdmrpg.options": "Options",
+  "menu.ucdmrpg.essential": "Essential",
+  "menu.ucdmrpg.quit": "Quit game",
+  "menu.ucdmrpg.news": "What's new",
+  "menu.ucdmrpg.news_error": "Could not read the changelog.",
+  "menu.ucdmrpg.back": "Back",
+  "menu.ucdmrpg.no_multiplayer": "Multiplayer is disabled for this account",
+  "menu.ucdmrpg.no_essential": "Essential is not installed",
+  "menu.ucdmrpg.essential_failed": "Essential could not open this screen",
+  "menu.ucdmrpg.essential.friends": "Friends and messages",
+  "menu.ucdmrpg.essential.wardrobe": "Wardrobe",
+  "menu.ucdmrpg.essential.pictures": "Pictures",
+  "menu.ucdmrpg.essential.settings": "Settings"
 }
