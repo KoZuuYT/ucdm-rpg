@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.8.0 — HUD de MMORPG
+<!-- tags: hud -->
+
+- HUD de MMORPG no estilo do mod: retrato com os traços da raça, nível, nome, classe, raça e arquétipo.
+- Vida, energia e estamina em barras com números (1.2k, 3.4M...), defesa e fome, porcentagem do poder e poder de luta.
+- Hotbar nova, três espaços de habilidade (Z, X, C) com recarga, avisos de pontos de treino e de novo nível.
+- Vale quando você já tem personagem; no criativo mostra só o que faz sentido.
+
 ## 0.7.0 — Treino, atributos e nível
 <!-- tags: treino -->
 

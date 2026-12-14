@@ -182,5 +182,10 @@
   "training.ucdmrpg.effect.vitality": "+%s de vida máxima",
   "training.ucdmrpg.effect.agility": "+%s velocidade, +%s de ataque",
   "training.ucdmrpg.effect.energy": "%s de energia, +%s nas habilidades",
-  "training.ucdmrpg.effect.control": "%s de crítico, -%s de recarga"
+  "training.ucdmrpg.effect.control": "%s de crítico, -%s de recarga",
+  "hud.ucdmrpg.power": "Poder %s",
+  "hud.ucdmrpg.tp": "+%s PT",
+  "key.ucdmrpg.skill_race": "Habilidade de raça",
+  "key.ucdmrpg.skill_class": "Habilidade de classe",
+  "key.ucdmrpg.skill_blast": "Disparo de energia"
 }

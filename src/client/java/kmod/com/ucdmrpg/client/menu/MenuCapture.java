@@ -18,6 +18,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.ArrayList;
@@ -137,6 +139,20 @@ public final class MenuCapture {
         step(mc -> true, 0.3f, mc -> clickDesign(mc, 3380, 565));
         shot(0.9f, "t1_treino");
         step(mc -> true, 0.3f, mc -> mc.gui.setScreen(null));
+        step(mc -> true, 0.3f, mc -> {
+            var server = mc.getSingleplayerServer();
+            var player = mc.getUser().getProfileId();
+            server.execute(() -> {
+                var online = server.getPlayerList().getPlayer(player);
+                online.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+                online.getInventory().setItem(1, new ItemStack(Items.BOW));
+                online.getInventory().setItem(2, new ItemStack(Items.BREAD, 12));
+                online.hurtServer(online.level(), online.damageSources().magic(), 5);
+                Progression.gain(online, 25);
+            });
+        });
+        shot(0.5f, "h1_hud");
+        shot(4f, "h2_hud");
         step(mc -> true, 1, mc -> {
             mc.disconnectWithSavingScreen();
             mc.gui.setScreen(new UcdmTitleScreen());

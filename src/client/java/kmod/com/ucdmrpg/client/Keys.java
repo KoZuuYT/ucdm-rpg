@@ -18,6 +18,10 @@ public final class Keys {
     public static final KeyMapping TRAINING = key("training", InputConstants.KEY_V);
     public static final KeyMapping POWER = key("power", InputConstants.KEY_G);
 
+    /** raça, classe e disparo. */
+    public static final KeyMapping[] SKILLS = {key("skill_race", InputConstants.KEY_Z),
+            key("skill_class", InputConstants.KEY_X), key("skill_blast", InputConstants.KEY_C)};
+
     private static int sentCharge;
 
     private Keys() {

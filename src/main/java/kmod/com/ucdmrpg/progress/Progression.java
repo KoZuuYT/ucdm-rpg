@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.skill.Cooldowns;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -38,6 +39,14 @@ public final class Progression {
                     .syncWith(Progress.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
     public static final AttachmentType<Vitals> VITALS = AttachmentRegistry.create(UcdmRpg.id("vitals"),
             builder -> builder.syncWith(Vitals.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
+    public static final AttachmentType<Cooldowns> COOLDOWNS = AttachmentRegistry.create(UcdmRpg.id("cooldowns"),
+            builder -> builder.syncWith(Cooldowns.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+
+    public static Cooldowns cooldowns(LivingEntity player) {
+        Cooldowns cooldowns = player.getAttached(COOLDOWNS);
+        return cooldowns == null ? Cooldowns.NONE : cooldowns;
+    }
 
     /** estado que só o servidor usa e que não precisa ser salvo. */
     private static final class Runtime {

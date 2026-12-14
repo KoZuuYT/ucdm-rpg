@@ -182,5 +182,10 @@
   "training.ucdmrpg.effect.vitality": "+%s max health",
   "training.ucdmrpg.effect.agility": "+%s speed, +%s attack speed",
   "training.ucdmrpg.effect.energy": "%s energy, +%s skill damage",
-  "training.ucdmrpg.effect.control": "%s crit, -%s cooldown"
+  "training.ucdmrpg.effect.control": "%s crit, -%s cooldown",
+  "hud.ucdmrpg.power": "Power %s",
+  "hud.ucdmrpg.tp": "+%s TP",
+  "key.ucdmrpg.skill_race": "Race skill",
+  "key.ucdmrpg.skill_class": "Class skill",
+  "key.ucdmrpg.skill_blast": "Energy blast"
 }
