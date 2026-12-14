@@ -37,6 +37,10 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - Modelagem e textura: `tools/model/GUIA.md` (skill `modelo-por-referencia`); pixel art 16x16: skill `minecraft-16x-pixel-art`.
 - Sem perfil no CurseForge ainda; quando existir, preencher `curseforgeInstance` em `tools/dev-scripts/project.json`.
 
+- (2026-12-13) Painel de progresso e aviso de fim com tema de Minecraft (ferramenta, não muda o jar): `tools/dev-scripts/hud/`
+  (`hud.cs` lógica, `scene.cs` cenário/animações, `art/` texturas vanilla + 3 personagens do usuário). Mesma cópia na skill
+  `mod-workflow`; os outros mods ainda têm o painel antigo.
+
 ## Armadilhas técnicas deste projeto
 
 - O fluxo da skill é de NeoForge 1.21.1; aqui é Fabric: gametest é `runGameTest` (o `build` já roda), logs dos testes em `build/run/gameTest/logs`.

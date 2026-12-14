@@ -22,16 +22,13 @@ namespace WWHud
 {
     static class Theme
     {
-        public static readonly Color Bg1 = Color.FromArgb(27, 37, 30);
-        public static readonly Color Bg2 = Color.FromArgb(15, 21, 17);
-        public static readonly Color Leaf = Color.FromArgb(124, 212, 92);
+        public static readonly Color Bg2 = Color.FromArgb(58, 40, 27);
+        public static readonly Color Leaf = Color.FromArgb(128, 255, 32);
         public static readonly Color LeafDark = Color.FromArgb(62, 140, 58);
-        public static readonly Color LeafDim = Color.FromArgb(52, 84, 48);
-        public static readonly Color Gold = Color.FromArgb(242, 182, 64);
-        public static readonly Color GoldDark = Color.FromArgb(196, 128, 36);
-        public static readonly Color Text = Color.FromArgb(238, 243, 236);
-        public static readonly Color Sub = Color.FromArgb(150, 170, 154);
-        public static readonly Color Track = Color.FromArgb(38, 52, 42);
+        public static readonly Color Gold = Color.FromArgb(255, 255, 85);
+        public static readonly Color Text = Color.White;
+        public static readonly Color Sub = Color.FromArgb(226, 216, 204);
+        public static readonly Color Track = Color.FromArgb(30, 20, 12);
 
         static string family;
 
@@ -76,23 +73,20 @@ namespace WWHud
 
     static class Native
     {
-        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 
-        /** Cantos arredondados e borda fina do próprio Windows 11 (no 10 só é ignorado). */
-        public static void Round(IntPtr h, Color border)
-        {
-            try
-            {
-                int pref = 2;
-                DwmSetWindowAttribute(h, 33, ref pref, 4);
-                int col = border.R | (border.G << 8) | (border.B << 16);
-                DwmSetWindowAttribute(h, 34, ref col, 4);
-            }
-            catch { }
-        }
+        [StructLayout(LayoutKind.Sequential)] public struct XY { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct Blend { public byte Op, Flags, Alpha, Format; }
+        [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+        [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
+        [DllImport("user32.dll")] public static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, IntPtr pos, ref XY size,
+                                                                              IntPtr src, ref XY srcPos, int key, ref Blend blend, int flags);
     }
 
     /** Estado compartilhado entre os scripts e o painel: arquivos chave=valor em %LOCALAPPDATA%\WildWonderHud. */
@@ -342,144 +336,6 @@ namespace WWHud
         }
     }
 
-    static class Draw
-    {
-        /** Selo de "pronto": círculo verde-dourado que pula, anel que se abre, faíscas e o visto desenhado. t em segundos. */
-        public static void DoneBadge(Graphics g, RectangleF r, float t, float stroke, bool burst)
-        {
-            float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2, R = r.Width / 2;
-            float ring = Theme.Clamp01((t - 0.12f) / 0.7f);
-            if (ring > 0 && ring < 1)
-            {
-                float rr = R * (1 + 0.75f * Theme.OutCubic(ring));
-                using (var p = new Pen(Theme.A((int)((1 - ring) * 170), Theme.Leaf), stroke * 0.8f))
-                    g.DrawEllipse(p, cx - rr, cy - rr, rr * 2, rr * 2);
-            }
-            if (burst)
-            {
-                float e = Theme.Clamp01((t - 0.2f) / 0.75f);
-                if (e > 0 && e < 1)
-                {
-                    for (int i = 0; i < 10; i++)
-                    {
-                        double a = (i * 36 + 18) * Math.PI / 180;
-                        float dist = R + R * 1.25f * Theme.OutCubic(e);
-                        float sz = 1.2f + 3.2f * (1 - e);
-                        using (var b = new SolidBrush(Theme.A((int)((1 - e) * 230), i % 2 == 0 ? Theme.Leaf : Theme.Gold)))
-                            g.FillEllipse(b, cx + (float)Math.Cos(a) * dist - sz / 2, cy + (float)Math.Sin(a) * dist - sz / 2, sz, sz);
-                    }
-                }
-            }
-            float sc = Theme.OutBack((t - 0.0f) / 0.38f);
-            if (sc > 0.01f)
-            {
-                float rad = R * sc;
-                var cr = new RectangleF(cx - rad, cy - rad, rad * 2, rad * 2);
-                using (var b = new LinearGradientBrush(new RectangleF(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2), Theme.Leaf, Theme.Gold, 45f))
-                    g.FillEllipse(b, cr);
-                if (rad > 4)
-                    using (var p = new Pen(Theme.A(70, Color.White), 1f))
-                        g.DrawArc(p, cx - rad + 2, cy - rad + 2, rad * 2 - 4, rad * 2 - 4, 200, 100);
-            }
-            float c = Theme.OutCubic((t - 0.22f) / 0.4f);
-            if (c > 0)
-            {
-                var pts = new[] {
-                    new PointF(r.X + r.Width * 0.29f, r.Y + r.Height * 0.53f),
-                    new PointF(r.X + r.Width * 0.44f, r.Y + r.Height * 0.68f),
-                    new PointF(r.X + r.Width * 0.72f, r.Y + r.Height * 0.36f) };
-                using (var p = new Pen(Color.FromArgb(22, 34, 24), stroke * 1.05f))
-                {
-                    p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; p.LineJoin = LineJoin.Round;
-                    Partial(g, p, pts, c);
-                }
-            }
-        }
-
-        static void Partial(Graphics g, Pen p, PointF[] pts, float frac)
-        {
-            float total = 0;
-            for (int i = 1; i < pts.Length; i++) total += Dist(pts[i - 1], pts[i]);
-            float left = total * frac;
-            var list = new List<PointF> { pts[0] };
-            for (int i = 1; i < pts.Length && left > 0; i++)
-            {
-                float seg = Dist(pts[i - 1], pts[i]);
-                float k = Math.Min(1, left / seg);
-                list.Add(new PointF(pts[i - 1].X + (pts[i].X - pts[i - 1].X) * k, pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * k));
-                left -= seg;
-            }
-            if (list.Count >= 2) g.DrawLines(p, list.ToArray());
-        }
-
-        static float Dist(PointF a, PointF b) { return (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)); }
-
-        /** Anel girando de "trabalhando": arco que estica e encolhe, rastro e um ponto que respira no meio. */
-        public static void Spinner(Graphics g, RectangleF r, float phase, float stroke)
-        {
-            using (var p = new Pen(Theme.Track, stroke)) g.DrawEllipse(p, r);
-            float a = phase * 290f;
-            float sweep = 75 + 55 * (float)Math.Sin(phase * 2.3);
-            using (var p = new Pen(Theme.A(80, Theme.Leaf), stroke))
-            {
-                p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
-                g.DrawArc(p, r, a - 45, 45);
-            }
-            using (var p = new Pen(Theme.Leaf, stroke))
-            {
-                p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
-                g.DrawArc(p, r, a, sweep);
-            }
-            float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
-            float pr = r.Width * 0.13f * (1 + 0.28f * (float)Math.Sin(phase * 3.4));
-            using (var b = new SolidBrush(Theme.A(70, Theme.Leaf))) g.FillEllipse(b, cx - pr * 1.9f, cy - pr * 1.9f, pr * 3.8f, pr * 3.8f);
-            using (var b = new SolidBrush(Theme.Leaf)) g.FillEllipse(b, cx - pr, cy - pr, pr * 2, pr * 2);
-        }
-
-        /** Barra de progresso arredondada com brilho correndo; -1 = indeterminada (um trecho indo e voltando). */
-        public static void Bar(Graphics g, RectangleF r, float pct, bool done, float phase)
-        {
-            using (var path = Theme.Round(r, r.Height / 2))
-            using (var b = new SolidBrush(Theme.Track))
-                g.FillPath(b, path);
-            RectangleF fr;
-            if (pct < 0 && !done)
-            {
-                float seg = r.Width * 0.28f;
-                float x = r.X + (float)((Math.Sin(phase * 2.1) + 1) / 2) * (r.Width - seg);
-                fr = new RectangleF(x, r.Y, seg, r.Height);
-            }
-            else
-            {
-                float fw = r.Width * Theme.Clamp01(pct / 100f);
-                if (fw < 0.5f) return;
-                fr = new RectangleF(r.X, r.Y, Math.Max(fw, r.Height), r.Height);
-            }
-            using (var path = Theme.Round(fr, r.Height / 2))
-            {
-                Color c1 = done ? Theme.GoldDark : Theme.LeafDark, c2 = done ? Theme.Gold : Theme.Leaf;
-                using (var b = new LinearGradientBrush(new RectangleF(fr.X - 1, fr.Y, fr.Width + 2, fr.Height), c1, c2, 0f))
-                    g.FillPath(b, path);
-                if (!done && fr.Width > 6)
-                {
-                    float span = fr.Width + 60;
-                    float sx = fr.X - 30 + (phase * 85f) % span;
-                    var clip = g.Clip;
-                    g.SetClip(path, CombineMode.Intersect);
-                    using (var sb = new LinearGradientBrush(new RectangleF(sx - 22, r.Y, 44, r.Height), Color.Transparent, Color.Transparent, 0f))
-                    {
-                        var blend = new ColorBlend(3);
-                        blend.Colors = new[] { Color.FromArgb(0, 255, 255, 255), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) };
-                        blend.Positions = new[] { 0f, 0.5f, 1f };
-                        sb.InterpolationColors = blend;
-                        g.FillRectangle(sb, sx - 22, r.Y, 44, r.Height);
-                    }
-                    g.Clip = clip;
-                }
-            }
-        }
-    }
-
     class BaseForm : Form
     {
         protected float S = 1f;
@@ -490,8 +346,6 @@ namespace WWHud
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
             TopMost = true;
-            BackColor = Theme.Bg2;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) S = g.DpiX / 96f;
         }
 
@@ -502,51 +356,62 @@ namespace WWHud
             get
             {
                 var cp = base.CreateParams;
-                cp.ExStyle |= 0x80 | 0x08000000 | 0x8; // TOOLWINDOW (fora do Alt+Tab), NOACTIVATE (não rouba o foco), TOPMOST
-                cp.ClassStyle |= 0x20000;              // sombra
+                // TOOLWINDOW (fora do Alt+Tab), NOACTIVATE (não rouba o foco), TOPMOST, LAYERED (transparência por pixel)
+                cp.ExStyle |= 0x80 | 0x08000000 | 0x8 | 0x80000;
                 return cp;
             }
         }
 
-        protected override void OnHandleCreated(EventArgs e)
+        /** Opacidade da janela inteira (o Opacity do WinForms não funciona junto com UpdateLayeredWindow). */
+        public float Fade = 0;
+
+        public virtual void Compose(Graphics g) { }
+
+        /** Desenha um quadro num bitmap; um erro vai para o log e o próximo quadro tenta de novo. */
+        public Bitmap Frame()
         {
-            base.OnHandleCreated(e);
-            Native.Round(Handle, Theme.LeafDim);
+            var bmp = new Bitmap(Math.Max(1, Width), Math.Max(1, Height), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            try
+            {
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                    Compose(g);
+                }
+            }
+            catch (Exception ex) { App.Log(GetType().Name, ex); }
+            return bmp;
         }
 
-        protected virtual void PaintFrame(PaintEventArgs e) { }
-
-        /** Um quadro com erro nunca vira o "X vermelho" do WinForms: o erro vai para o log e o próximo quadro tenta de novo. */
-        protected override void OnPaint(PaintEventArgs e)
+        public void Render()
         {
-            try { PaintFrame(e); }
-            catch (Exception ex)
+            if (!IsHandleCreated || !Visible) return;
+            using (var bmp = Frame())
             {
-                App.Log(GetType().Name, ex);
+                IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen);
+                IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = Native.SelectObject(mem, hbmp);
+                var size = new Native.XY { X = bmp.Width, Y = bmp.Height };
+                var src = new Native.XY();
+                var blend = new Native.Blend { Alpha = (byte)(255 * Theme.Clamp01(Fade)), Format = 1 };
+                Native.UpdateLayeredWindow(Handle, screen, IntPtr.Zero, ref size, mem, ref src, 0, ref blend, 2);
+                Native.SelectObject(mem, old);
+                Native.DeleteObject(hbmp);
+                Native.DeleteDC(mem);
+                Native.ReleaseDC(IntPtr.Zero, screen);
             }
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            Render();
         }
 
         protected void BeginDrag()
         {
             Native.ReleaseCapture();
             Native.SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); // arrasta como se fosse a barra de título
-        }
-
-        protected void PaintBackground(Graphics g, float w, float h, int glow)
-        {
-            using (var br = new LinearGradientBrush(new RectangleF(0, -1, w, h + 2), Theme.Bg1, Theme.Bg2, 90f))
-                g.FillRectangle(br, -1, -1, w + 2, h + 2);
-            using (var path = new GraphicsPath())
-            {
-                path.AddEllipse(-50, -40, 160, h + 80);
-                using (var pg = new PathGradientBrush(path))
-                {
-                    pg.CenterColor = Theme.A(glow, Theme.Leaf);
-                    pg.SurroundColors = new[] { Theme.A(0, Theme.Leaf) };
-                    g.FillPath(pg, path);
-                }
-            }
-            using (var p = new Pen(Theme.A(20, Color.White))) g.DrawLine(p, 10, 0.5f, w - 10, 0.5f);
         }
 
         protected static string Clock(TimeSpan t)
@@ -583,7 +448,6 @@ namespace WWHud
             fPct = Theme.F(12.5f, FontStyle.Bold);
             fSmall = Theme.F(11.5f, FontStyle.Regular);
             collapsed = Store.Pref("collapsed", "0") == "1";
-            Opacity = 0;
             timer.Interval = 33;
             timer.Tick += OnTick;
             timer.Start();
@@ -652,14 +516,12 @@ namespace WWHud
                 muted = Store.Get(prefs, "muted", "0") == "1";
             }
             bool want = Wanted();
-            if (want && !Visible) { alpha = 0; Opacity = 0; ApplyBounds(); Show(); }
-            bool animating = false;
+            if (want && !Visible) { alpha = 0; Fade = 0; ApplyBounds(); Show(); }
             float alphaTarget = want ? 1f : 0f;
             if (Math.Abs(alpha - alphaTarget) > 0.001f)
             {
                 alpha = Theme.Clamp01(alpha + Math.Sign(alphaTarget - alpha) * dt / 0.25f);
-                Opacity = 0.97 * Theme.OutCubic(alpha);
-                animating = true;
+                Fade = Theme.OutCubic(alpha);
             }
             if (Visible && !want && alpha <= 0) Hide();
             if (!want && !Visible && (state == "off" || (Done && (now - doneAt).TotalSeconds > 26) || (now - lastUpdate).TotalHours > 3))
@@ -671,15 +533,11 @@ namespace WWHud
             if (!Visible) { timer.Interval = 250; return; }
             phase += dt;
             float tgt = Done ? 100 : target;
-            if (tgt >= 0 && Math.Abs(shown - tgt) > 0.05f)
-            {
-                shown += (tgt - shown) * Math.Min(1, dt * 5);
-                animating = true;
-            }
-            if (Done) { if (doneAnim < 1.3f) { doneAnim += dt; animating = true; } }
-            else animating = true;
-            timer.Interval = animating ? 33 : 250;
-            if (animating || layerKey != Key()) Invalidate();
+            if (tgt >= 0 && Math.Abs(shown - tgt) > 0.05f) shown += (tgt - shown) * Math.Min(1, dt * 5);
+            if (Done) doneAnim += dt;
+            // o cenário se mexe o tempo todo enquanto o painel está na tela
+            timer.Interval = 33;
+            Render();
         }
 
         string Elapsed()
@@ -712,7 +570,7 @@ namespace WWHud
 
         string Key()
         {
-            return (collapsed ? "c" : "e") + "|" + task + "|" + detail + "|" + state + "|" + hover + "|" + Elapsed() + "|" + Remaining() + "|" + muted + "|" + Width;
+            return (collapsed ? "c" : "e") + "|" + Store.Brand() + "|" + task + "|" + detail + "|" + state + "|" + hover + "|" + Elapsed() + "|" + Remaining() + "|" + muted + "|" + Width;
         }
 
         Rectangle WorkArea(Point p) { return Screen.FromPoint(p).WorkingArea; }
@@ -726,27 +584,32 @@ namespace WWHud
             Place(ax, ay);
         }
 
-        /** Posiciona pelo canto superior direito (assim recolher/expandir não pula de lugar). */
+        /** Posiciona pelo canto superior direito do painel (a janela tem a folga dos personagens em volta). */
         void Place(int right, int top)
         {
-            int w = (int)((collapsed ? CW : EW) * S), h = (int)((collapsed ? CH : EH) * S);
+            int w = (int)Math.Round((Scene.ML + (collapsed ? CW : EW) + Scene.MR) * S);
+            int h = (int)Math.Round((Top0 + (collapsed ? CH : EH) + Scene.MB) * S);
             var area = WorkArea(new Point(right - 1, top));
-            int x = Math.Max(area.Left, Math.Min(area.Right - w, right - w));
-            int y = Math.Max(area.Top, Math.Min(area.Bottom - h, top));
+            int x = Math.Max(area.Left, Math.Min(area.Right - w, right + (int)(Scene.MR * S) - w));
+            int y = Math.Max(area.Top, Math.Min(area.Bottom - h, top - (int)(Top0 * S)));
             Bounds = new Rectangle(x, y, w, h);
             layerKey = null;
         }
 
+        int Top0 { get { return collapsed ? Scene.MTSmall : Scene.MT; } }
+        int PanelRight { get { return Right - (int)(Scene.MR * S); } }
+        int PanelTop { get { return Top + (int)(Top0 * S); } }
+
         void SetCollapsed(bool c)
         {
-            int right = Right, top = Top;
+            int right = PanelRight, top = PanelTop;
             collapsed = c;
             hover = -1;
             Cursor = Cursors.Default;
             Store.SetPref("collapsed", c ? "1" : "0");
             Sfx.Play(c ? "close" : "open");
             Place(right, top);
-            Invalidate();
+            Render();
         }
 
         RectangleF Btn(int i) { return new RectangleF(EW - 78 + i * 24, 7, 22, 22); }
@@ -754,7 +617,7 @@ namespace WWHud
         int HitButton(Point pt)
         {
             if (collapsed) return -1;
-            var p = new PointF(pt.X / S, pt.Y / S);
+            var p = new PointF(pt.X / S - Scene.ML, pt.Y / S - Top0);
             for (int i = 0; i < 3; i++) if (Btn(i).Contains(p)) return i;
             return -1;
         }
@@ -767,14 +630,14 @@ namespace WWHud
             {
                 hover = h;
                 Cursor = h >= 0 ? Cursors.Hand : Cursors.Default;
-                Invalidate();
+                Render();
             }
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (hover != -1) { hover = -1; Cursor = Cursors.Default; Invalidate(); }
+            if (hover != -1) { hover = -1; Cursor = Cursors.Default; Render(); }
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -787,7 +650,7 @@ namespace WWHud
                 muted = !muted;
                 Store.Muted = muted;
                 if (!muted) Sfx.Play("open");
-                Invalidate();
+                Render();
                 return;
             }
             if (h == 1) { SetCollapsed(true); return; }
@@ -800,47 +663,43 @@ namespace WWHud
             }
             else
             {
-                Store.SetPref("ax", Right.ToString(CultureInfo.InvariantCulture));
-                Store.SetPref("ay", Top.ToString(CultureInfo.InvariantCulture));
+                Store.SetPref("ax", PanelRight.ToString(CultureInfo.InvariantCulture));
+                Store.SetPref("ay", PanelTop.ToString(CultureInfo.InvariantCulture));
             }
         }
 
         void BuildLayer(string key)
         {
             if (layer != null) layer.Dispose();
-            layer = new Bitmap(Math.Max(1, Width), Math.Max(1, Height));
+            float w = collapsed ? CW : EW, h = collapsed ? CH : EH;
+            layer = new Bitmap((int)Math.Round(w * S), (int)Math.Round(h * S), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
             using (var g = Graphics.FromImage(layer))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.AntiAlias;
                 g.ScaleTransform(S, S);
-                float w = collapsed ? CW : EW, h = collapsed ? CH : EH;
-                PaintBackground(g, w, h, collapsed ? 22 : 34);
+                Scene.Ground(g, w, h, S);
                 var right = new StringFormat { Alignment = StringAlignment.Far, Trimming = StringTrimming.None, FormatFlags = StringFormatFlags.NoWrap };
                 var ell = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-                using (var sub = new SolidBrush(Theme.Sub))
-                using (var txt = new SolidBrush(Theme.Text))
-                using (var leaf = new SolidBrush(Done ? Theme.Gold : Theme.Leaf))
+                Color accent = Done ? Theme.Gold : Theme.Leaf;
+                if (collapsed)
                 {
-                    if (collapsed)
-                    {
-                        g.DrawString(Elapsed(), fSmall, sub, new RectangleF(40, 7, w - 50, 16), right);
-                    }
-                    else
-                    {
-                        string brand = Store.Brand();
-                        g.DrawString(brand, fHead, leaf, 70, 11);
-                        float bw = g.MeasureString(brand, fHead).Width;
-                        g.DrawString("·  " + (Done ? "CONCLUÍDO" : "TRABALHANDO") + "  ·  " + Elapsed(), fSmall, sub,
-                                     new RectangleF(70 + bw, 10, w - 70 - bw - 84, 16), ell);
-                        g.DrawString(task, fTask, txt, new RectangleF(70, 28, w - 70 - 14, 22), ell);
-                        // quanto falta, no fim da linha do detalhe (em verde); o detalhe encolhe para caber
-                        string rem = Remaining();
-                        float rw = rem.Length > 0 ? g.MeasureString(rem, fSmall).Width + 8 : 0;
-                        if (rem.Length > 0) g.DrawString(rem, fSmall, leaf, new RectangleF(70, 51, w - 70 - 14, 18), right);
-                        g.DrawString(detail, fDetail, sub, new RectangleF(70, 50, w - 70 - 14 - rw, 18), ell);
-                        for (int i = 0; i < 3; i++) DrawButton(g, i);
-                    }
+                    Scene.Text(g, Elapsed(), fSmall, Theme.Sub, new RectangleF(40, 9, w - 48, 16), right);
+                }
+                else
+                {
+                    string brand = Store.Brand();
+                    Scene.Text(g, brand, fHead, accent, new RectangleF(70, 12, w - 70 - 84, 16), ell);
+                    float bw = g.MeasureString(brand, fHead).Width;
+                    Scene.Text(g, "·  " + (Done ? "CONCLUÍDO" : "TRABALHANDO") + "  ·  " + Elapsed(), fSmall, Theme.Sub,
+                               new RectangleF(70 + bw, 11, w - 70 - bw - 84, 16), ell);
+                    Scene.Text(g, task, fTask, Theme.Text, new RectangleF(70, 30, w - 70 - 14, 22), ell);
+                    // quanto falta, no fim da linha do detalhe (em verde); o detalhe encolhe para caber
+                    string rem = Remaining();
+                    float rw = rem.Length > 0 ? g.MeasureString(rem, fSmall).Width + 8 : 0;
+                    if (rem.Length > 0) Scene.Text(g, rem, fSmall, accent, new RectangleF(70, 53, w - 70 - 14, 18), right);
+                    Scene.Text(g, detail, fDetail, Theme.Sub, new RectangleF(70, 52, w - 70 - 14 - rw, 18), ell);
+                    for (int i = 0; i < 3; i++) DrawButton(g, i);
                 }
             }
             layerKey = key;
@@ -850,16 +709,10 @@ namespace WWHud
         {
             var r = Btn(i);
             bool hv = hover == i;
-            if (hv)
-            {
-                using (var path = Theme.Round(r, 6))
-                using (var b = new SolidBrush(Theme.A(i == 2 ? 60 : 26, i == 2 ? Color.FromArgb(220, 80, 70) : Color.White)))
-                    g.FillPath(b, path);
-            }
+            Scene.McButton(g, r, hv);
             float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
-            using (var p = new Pen(hv ? Theme.Text : Theme.Sub, 1.6f))
+            using (var p = new Pen(Theme.Text, 1.6f))
             {
-                p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; p.LineJoin = LineJoin.Round;
                 if (i == 0)
                 {
                     var spk = new[] { new PointF(cx - 6, cy - 2.2f), new PointF(cx - 3.5f, cy - 2.2f), new PointF(cx, cy - 5.5f),
@@ -867,18 +720,18 @@ namespace WWHud
                     g.DrawPolygon(p, spk);
                     if (muted)
                     {
-                        g.DrawLine(p, cx + 3, cy - 3, cx + 7, cy + 3);
-                        g.DrawLine(p, cx + 7, cy - 3, cx + 3, cy + 3);
+                        g.DrawLine(p, cx + 2, cy - 3, cx + 6, cy + 3);
+                        g.DrawLine(p, cx + 6, cy - 3, cx + 2, cy + 3);
                     }
                     else
                     {
                         g.DrawArc(p, cx - 2, cy - 3.5f, 6, 7, -55, 110);
-                        g.DrawArc(p, cx - 2, cy - 6.5f, 10, 13, -55, 110);
+                        g.DrawArc(p, cx - 3, cy - 6.5f, 10, 13, -50, 100);
                     }
                 }
                 else if (i == 1)
                 {
-                    g.DrawLine(p, cx - 5, cy + 1, cx + 5, cy + 1);
+                    g.DrawLine(p, cx - 5, cy + 3, cx + 5, cy + 3);
                 }
                 else
                 {
@@ -888,32 +741,35 @@ namespace WWHud
             }
         }
 
-        protected override void PaintFrame(PaintEventArgs e)
+        public override void Compose(Graphics g)
         {
             string key = Key();
-            if (layer == null || layerKey != key || layer.Width != Width || layer.Height != Height) BuildLayer(key);
-            var g = e.Graphics;
-            g.DrawImageUnscaled(layer, 0, 0);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            if (layer == null || layerKey != key) BuildLayer(key);
+            float ox = (float)Math.Round(Scene.ML * S), oy = (float)Math.Round(Top0 * S);
+            g.DrawImageUnscaled(layer, (int)ox, (int)oy);
+            g.TranslateTransform(ox, oy);
             g.ScaleTransform(S, S);
+            float w = collapsed ? CW : EW;
             string pct = Done ? "100%" : (target < 0 ? "···" : ((int)Math.Round(shown)) + "%");
-            using (var b = new SolidBrush(Done ? Theme.Gold : Theme.Text))
+            Color pc = Done ? Theme.Gold : Theme.Leaf;
+            var far = new StringFormat { Alignment = StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap };
+            if (collapsed)
             {
-                if (collapsed)
-                {
-                    var icon = new RectangleF(10, 9, 22, 22);
-                    if (Done) Draw.DoneBadge(g, icon, doneAnim, 2.4f, false); else Draw.Spinner(g, icon, phase, 2.6f);
-                    g.DrawString(pct, fPct, b, 40, 5);
-                    Draw.Bar(g, new RectangleF(41, 27, CW - 52, 4), target, Done, phase);
-                }
-                else
-                {
-                    var icon = new RectangleF(17, 26, 40, 40);
-                    if (Done) Draw.DoneBadge(g, icon, doneAnim, 3.4f, true); else Draw.Spinner(g, icon, phase, 3.4f);
-                    Draw.Bar(g, new RectangleF(71, 75, EW - 71 - 62, 7), target, Done, phase);
-                    g.DrawString(pct, fPct, b, new RectangleF(EW - 58, 69, 46, 18), new StringFormat { Alignment = StringAlignment.Far });
-                }
+                var icon = new RectangleF(9, 10, 24, 24);
+                if (Done) Scene.DoneBadge(g, icon, doneAnim, false); else Scene.Mining(g, icon, phase);
+                Scene.Text(g, pct, fPct, pc, new RectangleF(40, 9, 60, 18), StringFormat.GenericDefault);
+                Scene.Bar(g, new RectangleF(41, 27, CW - 49, 8), target < 0 ? target : shown, Done, phase);
+                Scene.DecorSmall(g, w, phase, S, Done);
+            }
+            else
+            {
+                var icon = new RectangleF(16, 28, 42, 42);
+                if (Done) Scene.DoneBadge(g, icon, doneAnim, true); else Scene.Mining(g, icon, phase);
+                Scene.Bar(g, new RectangleF(70, 75, EW - 70 - 62, 10), target < 0 ? target : shown, Done, phase);
+                Scene.Text(g, pct, fPct, pc, new RectangleF(EW - 58, 71, 48, 18), far);
+                if (Done) Scene.Party(g, w, phase);
+                Scene.Decor(g, w, phase, S, Done);
+                Scene.Petals(g, w, phase);
             }
         }
     }
@@ -975,16 +831,16 @@ namespace WWHud
             }
             H = Math.Max(108, 54 + textH + 24 + (this.launch != null ? 40 : 0));
             var area = Screen.PrimaryScreen.WorkingArea;
-            final = new Point(area.Right - (int)((W + 16) * S), area.Bottom - (int)((H + 16) * S));
-            Bounds = new Rectangle(final.X + (int)(60 * S), final.Y, (int)(W * S), (int)(H * S));
-            Opacity = 0;
+            final = new Point(area.Right - (int)((W + Scene.MR + 8) * S) - (int)(Scene.ML * S), area.Bottom - (int)((Scene.MT + H + Scene.MB + 8) * S));
+            Bounds = new Rectangle(final.X + (int)(60 * S), final.Y, (int)Math.Round((Scene.ML + W + Scene.MR) * S), (int)Math.Round((Scene.MT + H + Scene.MB) * S));
+            Fade = 0;
             timer.Interval = 15;
             timer.Tick += OnTick;
             Shown += delegate { t0 = lastFrame = DateTime.UtcNow; timer.Start(); Sfx.Play("done"); };
             MouseDown += delegate(object s, MouseEventArgs e)
             {
                 if (closing || pressT >= 0) return;
-                if (this.launch != null && Btn().Contains(new PointF(e.X / S, e.Y / S))) Launch();
+                if (this.launch != null && Btn().Contains(new PointF(e.X / S - Scene.ML, e.Y / S - Scene.MT))) Launch();
                 else closing = true;
             };
         }
@@ -1011,20 +867,21 @@ namespace WWHud
                 timer.Interval = 15;
                 closeT += dt / 0.24f;
                 Left = final.X + (int)(Theme.InCubic(closeT) * 90 * S);
-                Opacity = 0.97 * (1 - Theme.Clamp01(closeT));
+                Fade = 1 - Theme.Clamp01(closeT);
+                Render();
                 if (closeT >= 1) { timer.Stop(); Close(); }
                 return;
             }
             bool hov = Bounds.Contains(Cursor.Position);
             if (hov != hovering) hovering = hov;
             Point cp = PointToClient(Cursor.Position);
-            bool bh = launch != null && hov && pressT < 0 && Btn().Contains(new PointF(cp.X / S, cp.Y / S));
+            bool bh = launch != null && hov && pressT < 0 && Btn().Contains(new PointF(cp.X / S - Scene.ML, cp.Y / S - Scene.MT));
             if (bh != btnHover) { btnHover = bh; Cursor = bh ? Cursors.Hand : Cursors.Default; }
             if (pressT >= 0)
             {
                 pressT += dt / 0.45f;
                 timer.Interval = 15;
-                Invalidate();
+                Render();
                 if (pressT >= 1) closing = true;
                 return;
             }
@@ -1033,47 +890,38 @@ namespace WWHud
             if (el < 0.5f)
             {
                 Left = final.X + (int)((1 - Theme.OutBack(el / 0.5f)) * 60 * S);
-                Opacity = 0.97 * Theme.Clamp01(el / 0.2f);
+                Fade = Theme.Clamp01(el / 0.2f);
             }
-            else if (Left != final.X || Opacity < 0.97)
+            else if (Left != final.X || Fade < 1)
             {
                 Left = final.X;
-                Opacity = 0.97;
+                Fade = 1;
             }
-            timer.Interval = el < 1.4f ? 15 : 100;
-            Invalidate();
+            timer.Interval = el < 1.4f ? 15 : 33;
+            Render();
         }
 
         void BuildLayer()
         {
             if (layer != null) layer.Dispose();
-            layer = new Bitmap(Math.Max(1, Width), Math.Max(1, Height));
+            layer = new Bitmap((int)Math.Round(W * S), (int)Math.Round(H * S), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
             using (var g = Graphics.FromImage(layer))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.AntiAlias;
                 g.ScaleTransform(S, S);
-                PaintBackground(g, W, H, 40);
+                Scene.Ground(g, W, H, S);
                 var ell = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-                using (var leaf = new SolidBrush(Theme.Leaf))
-                using (var txt = new SolidBrush(Theme.Text))
-                using (var sub = new SolidBrush(Theme.Sub))
-                {
-                    g.DrawString("PEDIDO CONCLUÍDO" + took, fHead, leaf, 76, 14);
-                    g.DrawString(title, fTitle, txt, new RectangleF(76, 28, W - 76 - 34, 24), ell);
-                    g.DrawString(text, fText, sub, new RectangleF(76, 54, W - 76 - 20, textH),
-                                 new StringFormat { Trimming = StringTrimming.EllipsisWord });
-                }
+                Scene.Text(g, "PEDIDO CONCLUÍDO" + took, fHead, Theme.Leaf, new RectangleF(76, 14, W - 76 - 34, 16), ell);
+                Scene.Text(g, title, fTitle, Theme.Gold, new RectangleF(76, 29, W - 76 - 34, 24), ell);
+                Scene.Text(g, text, fText, Theme.Text, new RectangleF(76, 55, W - 76 - 20, textH),
+                           new StringFormat { Trimming = StringTrimming.EllipsisWord });
                 if (launch != null) DrawLaunch(g);
                 if (hovering)
                 {
-                    var r = new RectangleF(W - 30, 9, 20, 20);
-                    using (var path = Theme.Round(r, 6))
-                    using (var b = new SolidBrush(Theme.A(26, Color.White)))
-                        g.FillPath(b, path);
+                    Scene.McButton(g, new RectangleF(W - 30, 9, 20, 20), true);
                     using (var p = new Pen(Theme.Text, 1.6f))
                     {
-                        p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
                         g.DrawLine(p, W - 24, 15, W - 16, 23);
                         g.DrawLine(p, W - 16, 15, W - 24, 23);
                     }
@@ -1083,56 +931,40 @@ namespace WWHud
             layerBtn = btnHover;
         }
 
-        /** Botão verde de jogar: triângulo de play, texto e um brilho leve no hover. */
+        /** Botão de jogar no estilo do menu do Minecraft. */
         void DrawLaunch(Graphics g)
         {
             var r = Btn();
-            using (var path = Theme.Round(r, 8))
-            {
-                using (var b = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2),
-                                                       btnHover ? Theme.Leaf : Theme.LeafDark, btnHover ? Theme.LeafDark : Theme.A(255, Color.FromArgb(40, 98, 42)), 90f))
-                    g.FillPath(b, path);
-                using (var p = new Pen(Theme.A(btnHover ? 120 : 60, Color.White), 1f)) g.DrawPath(p, path);
-            }
+            Scene.McButton(g, r, btnHover);
             string label = "Jogar no perfil de testes";
             float tw = g.MeasureString(label, fBtn).Width;
             float x0 = r.X + (r.Width - tw - 16) / 2, cy = r.Y + r.Height / 2;
-            using (var b = new SolidBrush(Theme.Text))
-            {
+            using (var b = new SolidBrush(Theme.Leaf))
                 g.FillPolygon(b, new[] { new PointF(x0, cy - 5.5f), new PointF(x0 + 9, cy), new PointF(x0, cy + 5.5f) });
-                g.DrawString(label, fBtn, b, x0 + 14, cy - fBtn.GetHeight() / 2 - 0.5f);
-            }
+            Scene.Text(g, label, fBtn, Theme.Text, new RectangleF(x0 + 14, cy - fBtn.GetHeight() / 2 - 0.5f, tw + 8, 20), StringFormat.GenericDefault);
         }
 
-        protected override void PaintFrame(PaintEventArgs e)
+        public override void Compose(Graphics g)
         {
-            if (layer == null || layerHover != hovering || layerBtn != btnHover || layer.Width != Width) BuildLayer();
-            var g = e.Graphics;
-            g.DrawImageUnscaled(layer, 0, 0);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (layer == null || layerHover != hovering || layerBtn != btnHover) BuildLayer();
+            float ox = (float)Math.Round(Scene.ML * S), oy = (float)Math.Round(Scene.MT * S);
+            g.DrawImageUnscaled(layer, (int)ox, (int)oy);
+            g.TranslateTransform(ox, oy);
             g.ScaleTransform(S, S);
-            Draw.DoneBadge(g, new RectangleF(18, 22, 42, 42), el - 0.12f, 3.6f, true);
+            Scene.DoneBadge(g, new RectangleF(18, 30, 42, 42), el - 0.12f, true);
             if (pressT >= 0)
             {
                 // clique: anel de luz que se abre a partir do botão
                 var r = Btn();
                 float t = Theme.OutCubic(pressT), grow = t * 10;
-                using (var path = Theme.Round(new RectangleF(r.X - grow, r.Y - grow, r.Width + grow * 2, r.Height + grow * 2), 8 + grow))
                 using (var p = new Pen(Theme.A((int)(200 * (1 - t)), Theme.Leaf), 2f))
-                    g.DrawPath(p, path);
+                    g.DrawRectangle(p, r.X - grow, r.Y - grow, r.Width + grow * 2, r.Height + grow * 2);
             }
             float left = 1 - Theme.Clamp01(lived / Life);
-            if (left > 0)
-            {
-                var track = new RectangleF(76, H - 12, W - 76 - 20, 3);
-                using (var path = Theme.Round(track, 1.5f))
-                using (var b = new SolidBrush(Theme.Track))
-                    g.FillPath(b, path);
-                var r = new RectangleF(track.X, track.Y, Math.Max(3, track.Width * left), 3);
-                using (var path = Theme.Round(r, 1.5f))
-                using (var b = new LinearGradientBrush(new RectangleF(track.X - 1, r.Y, track.Width + 2, 3), Theme.LeafDark, Theme.Gold, 0f))
-                    g.FillPath(b, path);
-            }
+            if (left > 0) Scene.Bar(g, new RectangleF(76, H - 14, W - 76 - 20, 8), left * 100, false, el);
+            Scene.Party(g, W, el);
+            Scene.Decor(g, W, el, S, el < 6 || hovering);
+            Scene.Petals(g, W, el);
         }
     }
 
