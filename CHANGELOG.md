@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.9.0 — Combate e poderes
+<!-- tags: combate -->
+
+- Modo de luta (tecla R): combo de 3 golpes, golpe forte segurando o ataque, estilo diferente para punhos, espada, machado, maça e lança.
+- Defesa no botão direito (no tempo certo vira contra-golpe) e esquiva no Alt esquerdo (esquiva perfeita atordoa o inimigo).
+- Animações próprias em terceira e primeira pessoa.
+- Habilidades: Z (raça), X (classe), C (disparo de energia). Poderes e passivas de todas as raças, classes, arquétipos e origens.
+
 ## 0.8.0 — HUD de MMORPG
 <!-- tags: hud -->
 

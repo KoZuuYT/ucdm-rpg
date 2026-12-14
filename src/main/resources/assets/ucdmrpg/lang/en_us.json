@@ -187,5 +187,10 @@
   "hud.ucdmrpg.tp": "+%s TP",
   "key.ucdmrpg.skill_race": "Race skill",
   "key.ucdmrpg.skill_class": "Class skill",
-  "key.ucdmrpg.skill_blast": "Energy blast"
+  "key.ucdmrpg.skill_blast": "Energy blast",
+  "message.ucdmrpg.no_energy": "Not enough energy",
+  "message.ucdmrpg.revived": "Not yet.",
+  "hud.ucdmrpg.battle": "BATTLE MODE",
+  "key.ucdmrpg.battle": "Battle mode",
+  "key.ucdmrpg.dodge": "Dodge"
 }

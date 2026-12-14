@@ -1,6 +1,7 @@
 package kmod.com.ucdmrpg.client;
 
 import kmod.com.ucdmrpg.client.character.CharacterClient;
+import kmod.com.ucdmrpg.client.combat.CombatClient;
 import kmod.com.ucdmrpg.client.hud.RpgHud;
 import kmod.com.ucdmrpg.client.menu.MenuCapture;
 import kmod.com.ucdmrpg.client.menu.MenuTransition;
@@ -15,6 +16,7 @@ public class UcdmRpgClient implements ClientModInitializer {
         CharacterClient.register();
         Keys.register();
         RpgHud.register();
+        CombatClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(MenuTransition::tick);
     }
 }

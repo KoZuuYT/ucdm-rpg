@@ -3,6 +3,7 @@ package kmod.com.ucdmrpg.client.menu;
 import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.client.character.CharacterCreationScreen;
 import kmod.com.ucdmrpg.client.progress.TrainingScreen;
 import kmod.com.ucdmrpg.progress.Progression;
@@ -82,6 +83,10 @@ public final class MenuCapture {
         click(mc, l.x(x), l.y(y));
     }
 
+    private static void action(int kind, int arg) {
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new CombatPackets.Action(kind, arg));
+    }
+
     private static void script() {
         step(MenuCapture::onTitle, 7.5f, mc -> {
         });
@@ -153,6 +158,50 @@ public final class MenuCapture {
         });
         shot(0.5f, "h1_hud");
         shot(4f, "h2_hud");
+        step(mc -> true, 0.3f, mc -> {
+            var server = mc.getSingleplayerServer();
+            var id = mc.getUser().getProfileId();
+            server.execute(() -> {
+                var online = server.getPlayerList().getPlayer(id);
+                var level = online.level();
+                online.teleportTo(online.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types
+                        .MOTION_BLOCKING, online.getBlockX(), online.getBlockZ()) + 0.1, online.getZ());
+                for (int i = -1; i <= 1; i++) {
+                    var target = net.minecraft.world.entity.EntityTypes.HUSK.create(level,
+                            net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                    var look = online.getLookAngle().multiply(1, 0, 1).normalize();
+                    target.setPos(online.getX() + look.x * 2.5 - look.z * i, online.getY(),
+                            online.getZ() + look.z * 2.5 + look.x * i);
+                    target.setNoAi(true);
+                    level.addFreshEntity(target);
+                }
+            });
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            action(CombatPackets.TOGGLE, 0);
+        });
+        step(mc -> true, 1.2f, mc -> action(CombatPackets.LIGHT, 0));
+        shot(0.2f, "c1_golpe1");
+        step(mc -> true, 0.3f, mc -> action(CombatPackets.LIGHT, 0));
+        step(mc -> true, 0.55f, mc -> action(CombatPackets.LIGHT, 0));
+        shot(0.35f, "c2_golpe3");
+        step(mc -> true, 0.8f, mc -> action(CombatPackets.SKILL, 1));
+        shot(0.45f, "c3_nova");
+        step(mc -> true, 1f, mc -> action(CombatPackets.SKILL, 2));
+        shot(0.15f, "c4_disparo");
+        step(mc -> true, 0.8f, mc -> action(CombatPackets.CHARGE, 0));
+        shot(0.9f, "c5_carregando");
+        step(mc -> true, 0.1f, mc -> action(CombatPackets.HEAVY, 0));
+        shot(0.45f, "c6_forte");
+        step(mc -> true, 1f, mc -> action(CombatPackets.DODGE, 2));
+        shot(0.2f, "c7_esquiva");
+        step(mc -> true, 0.8f, mc -> action(CombatPackets.BLOCK_ON, 0));
+        shot(0.6f, "c8_defesa");
+        step(mc -> true, 0.2f, mc -> {
+            action(CombatPackets.BLOCK_OFF, 0);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        });
+        step(mc -> true, 0.8f, mc -> action(CombatPackets.LIGHT, 0));
+        shot(0.2f, "c9_primeira");
         step(mc -> true, 1, mc -> {
             mc.disconnectWithSavingScreen();
             mc.gui.setScreen(new UcdmTitleScreen());

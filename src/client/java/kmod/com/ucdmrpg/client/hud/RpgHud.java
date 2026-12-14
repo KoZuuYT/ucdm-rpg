@@ -8,6 +8,7 @@ import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.client.Keys;
 import kmod.com.ucdmrpg.client.ui.Portrait;
 import kmod.com.ucdmrpg.client.ui.UiKit;
+import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Stats;
 import kmod.com.ucdmrpg.progress.Vitals;
@@ -108,6 +109,23 @@ public final class RpgHud {
         hotbar(g, mc, player, t);
         skills(g, mc, player, sheet, delta);
         popups(g, mc.font, t);
+        battle(g, mc.font, player, delta, t);
+    }
+
+    private static float battle;
+
+    /** a faixa "modo de luta", que entra deslizando pela direita da hotbar. */
+    private static void battle(GuiGraphicsExtractor g, Font font, LocalPlayer player, float delta, float t) {
+        battle = approach(battle, Combat.inBattle(player) ? 1 : 0, 12, delta);
+        if (battle < 0.02f) {
+            return;
+        }
+        String title = I18n.get("hud.ucdmrpg.battle");
+        int width = font.width(title) + 22;
+        int x = g.guiWidth() / 2 - width / 2;
+        int y = g.guiHeight() - SLOT - 4 - 34 + Math.round((1 - battle) * 60);
+        UiKit.ribbon(g, x, y, width, 13, UNIT);
+        text(g, font, title, x + 11, y + 3, UiKit.mix(UiKit.GOLD, UiKit.PAPER, 0.5f + 0.5f * Mth.sin(t * 3)));
     }
 
     private static void update(LocalPlayer player, Stats stats, float delta) {

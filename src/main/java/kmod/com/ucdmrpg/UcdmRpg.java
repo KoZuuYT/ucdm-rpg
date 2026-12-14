@@ -1,6 +1,9 @@
 package kmod.com.ucdmrpg;
 
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.combat.Combat;
+import kmod.com.ucdmrpg.progress.Perks;
+import kmod.com.ucdmrpg.skill.Skills;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.rank.RankCommand;
 import net.fabricmc.api.ModInitializer;
@@ -18,6 +21,9 @@ public class UcdmRpg implements ModInitializer {
         RankCommand.register();
         Characters.register();
         Progression.register();
+        Combat.register();
+        Skills.register();
+        Perks.register();
         LOGGER.info("UCDM RPG carregado");
     }
 

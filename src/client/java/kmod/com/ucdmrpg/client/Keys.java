@@ -22,6 +22,9 @@ public final class Keys {
     public static final KeyMapping[] SKILLS = {key("skill_race", InputConstants.KEY_Z),
             key("skill_class", InputConstants.KEY_X), key("skill_blast", InputConstants.KEY_C)};
 
+    public static final KeyMapping BATTLE = key("battle", InputConstants.KEY_R);
+    public static final KeyMapping DODGE = key("dodge", InputConstants.KEY_LALT);
+
     private static int sentCharge;
 
     private Keys() {
