@@ -12,6 +12,7 @@
     "client": ["kmod.com.ucdmrpg.client.UcdmRpgClient"]
   },
   "mixins": [
+    "ucdmrpg.mixins.json",
     { "config": "ucdmrpg.client.mixins.json", "environment": "client" }
   ],
   "depends": {

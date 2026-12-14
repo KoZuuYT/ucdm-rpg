@@ -1,6 +1,7 @@
 package kmod.com.ucdmrpg;
 
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.rank.RankCommand;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -16,6 +17,7 @@ public class UcdmRpg implements ModInitializer {
     public void onInitialize() {
         RankCommand.register();
         Characters.register();
+        Progression.register();
         LOGGER.info("UCDM RPG carregado");
     }
 

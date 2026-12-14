@@ -1,0 +1,285 @@
+package kmod.com.ucdmrpg.client.progress;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import kmod.com.ucdmrpg.character.Attribute;
+import kmod.com.ucdmrpg.character.Category;
+import kmod.com.ucdmrpg.character.CharacterSheet;
+import kmod.com.ucdmrpg.client.Keys;
+import kmod.com.ucdmrpg.client.menu.MenuDraw;
+import kmod.com.ucdmrpg.client.menu.MenuText;
+import kmod.com.ucdmrpg.client.menu.MenuTheme;
+import kmod.com.ucdmrpg.client.ui.Portrait;
+import kmod.com.ucdmrpg.client.ui.UiKit;
+import kmod.com.ucdmrpg.menu.MenuLayout;
+import kmod.com.ucdmrpg.progress.ProgressPackets;
+import kmod.com.ucdmrpg.progress.Progression;
+import kmod.com.ucdmrpg.progress.Stats;
+import kmod.com.ucdmrpg.util.Numbers;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
+
+/** O menu de treino (tecla V): a ficha e os seis atributos, comprados com pontos de treino. Medidas em 3840x2160. */
+public class TrainingScreen extends Screen {
+    private static final int[] AMOUNTS = {1, 10, 100};
+    private static final float ROW_Y = 470;
+    private static final float ROW_H = 208;
+
+    private int amount;
+    private int hovered = -1;
+    private final float[] hover = new float[16];
+    private final float[] flash = new float[6];
+    private float openTime;
+    private long lastFrame = Util.getMillis();
+
+    public TrainingScreen() {
+        super(Component.translatable("training.ucdmrpg.title"));
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private MenuLayout layout() {
+        return MenuLayout.of(this.minecraft.getWindow().getWidth(), this.minecraft.getWindow().getHeight());
+    }
+
+    private Stats stats() {
+        return Progression.stats(this.minecraft.player);
+    }
+
+    /** 0..5 = botão + de cada atributo; 6..8 = quantidade; 9 = fechar. */
+    private int zoneAt(double mouseX, double mouseY) {
+        MenuLayout l = layout();
+        int scale = this.minecraft.getWindow().getGuiScale();
+        double x = mouseX * scale;
+        double y = mouseY * scale;
+        for (int i = 0; i < 6; i++) {
+            if (l.over(x, y, 3220, ROW_Y + i * ROW_H + 30, 320, 130)) {
+                return i;
+            }
+        }
+        for (int i = 0; i < AMOUNTS.length; i++) {
+            if (l.over(x, y, 2450 + i * 240, 1740, 220, 130)) {
+                return 6 + i;
+            }
+        }
+        return l.over(x, y, 3200, 1740, 380, 130) ? 9 : -1;
+    }
+
+    private void buy(int index) {
+        Stats stats = stats();
+        Attribute attribute = Attribute.values()[index];
+        if (Stats.affordable(stats.progress().spentTotal(), stats.progress().tp(), AMOUNTS[this.amount]) == 0) {
+            MenuDraw.sound(SoundEvents.VILLAGER_NO, 1.2f, 0.5f);
+            return;
+        }
+        ClientPlayNetworking.send(new ProgressPackets.Buy(attribute.ordinal(), AMOUNTS[this.amount]));
+        this.flash[index] = 1;
+        MenuDraw.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f + index * 0.14f, 0.9f);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+            return false;
+        }
+        int zone = zoneAt(event.x(), event.y());
+        if (zone < 0) {
+            return false;
+        }
+        MenuDraw.sound(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 0.7f);
+        if (zone < 6) {
+            buy(zone);
+        } else if (zone < 9) {
+            this.amount = zone - 6;
+        } else {
+            onClose();
+        }
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (Keys.TRAINING.matches(event)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        // desenhado junto
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        if (this.minecraft.player == null) {
+            return;
+        }
+        long now = Util.getMillis();
+        float delta = Math.min(0.1f, (now - this.lastFrame) / 1000f);
+        this.lastFrame = now;
+        this.openTime += delta;
+        int zone = zoneAt(mouseX, mouseY);
+        if (zone != this.hovered && zone >= 0) {
+            MenuDraw.sound(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.45f, 0.3f);
+        }
+        this.hovered = zone;
+        for (int i = 0; i < this.hover.length; i++) {
+            this.hover[i] = MenuDraw.approach(this.hover[i], i == zone ? 1 : 0, 15, delta);
+        }
+        for (int i = 0; i < this.flash.length; i++) {
+            this.flash[i] = MenuDraw.approach(this.flash[i], 0, 4, delta);
+        }
+
+        float t = MenuTheme.seconds();
+        MenuLayout l = layout();
+        float u = l.scale();
+        Stats stats = stats();
+        CharacterSheet sheet = stats.sheet();
+        if (sheet == null) {
+            return;
+        }
+        MenuDraw.begin(g);
+        g.fill(0, 0, l.width(), l.height(), MenuDraw.argb(0.55f * Math.min(1, this.openTime * 5), 0x0B070E));
+
+        UiKit.ribbon(g, l.x(260), l.y(180), l.size(1200), l.size(130), u);
+        UiKit.title(g, I18n.get("training.ucdmrpg.title"), l.x(880), l.y(245), l.size(11), 1, UiKit.PAPER);
+
+        card(g, l, u, t, stats, sheet);
+        rows(g, l, u, t, stats);
+        footer(g, l, u, t, stats);
+        MenuDraw.end(g);
+    }
+
+    private void card(GuiGraphicsExtractor g, MenuLayout l, float u, float t, Stats stats, CharacterSheet sheet) {
+        float slide = (1 - UiKit.easeOut(this.openTime / 0.3f)) * -1600;
+        float x = 260 + slide;
+        UiKit.panel(g, l.x(x), l.y(440), l.size(1200), l.size(1430), u, 7, t);
+        Portrait.head(g, Portrait.look(sheet), l.x(x + 300), l.y(690 + Mth.sin(t * 2) * 8), l.size(430), 0xFFFFFFFF);
+        String name = this.minecraft.getUser().getName();
+        MenuText.draw(g, name, l.x(x + 540), l.y(530), Math.min(l.size(10), l.size(620) / MenuText.width(name, 1)), 1,
+                UiKit.PAPER);
+        MenuText.draw(g, I18n.get("training.ucdmrpg.level", stats.level()), l.x(x + 540), l.y(660), l.size(8), 1,
+                UiKit.GOLD);
+        MenuText.draw(g, I18n.get("training.ucdmrpg.power") + "  " + Numbers.format(stats.power()), l.x(x + 540),
+                l.y(780), l.size(6.5f), 1, UiKit.RUNE);
+
+        String race = I18n.get(Category.RACE.nameKey(Category.RACE.byId(sheet.race())));
+        Category.Option sub = sheet.subspecies();
+        if (sub != null) {
+            race += " · " + I18n.get(Category.RACE.nameKey(Category.RACE.byId(sheet.race())) + "." + sub.id());
+        }
+        String[] values = {race, name(sheet, Category.CLASS), name(sheet, Category.ARCHETYPE),
+                name(sheet, Category.ORIGIN)};
+        for (int i = 0; i < values.length; i++) {
+            float y = 960 + i * 150;
+            Category category = Category.values()[i];
+            int color = category.byId(sheet.id(category)).color();
+            UiKit.strip(g, l.x(x + 80), l.y(y), l.size(1020), l.size(118), u, color, 0, 0);
+            MenuText.draw(g, I18n.get(category.translationKey()).toUpperCase(), l.x(x + 160), l.y(y + 40), l.size(4.6f),
+                    1, UiKit.MUTED);
+            MenuText.draw(g, values[i], l.x(x + 500), l.y(y + 30),
+                    Math.min(l.size(6.5f), l.size(570) / MenuText.width(values[i], 1)), 1, UiKit.PAPER);
+        }
+        // poder liberado
+        int release = stats.progress().release();
+        MenuText.draw(g, I18n.get("training.ucdmrpg.release", release), l.x(x + 100), l.y(1600), l.size(6), 1,
+                UiKit.PAPER);
+        bar(g, l, x + 90, 1690, 1010, 60, release / 100f, release > 50 ? UiKit.GOLD : UiKit.RUNE);
+        MenuText.draw(g, I18n.get("training.ucdmrpg.release_hint", Keys.POWER.getTranslatedKeyMessage().getString()), l.x(x + 100),
+                l.y(1780), Math.min(l.size(4.4f), l.size(1000) / MenuText.width(
+                        I18n.get("training.ucdmrpg.release_hint", Keys.POWER.getTranslatedKeyMessage().getString()), 1)), 1,
+                UiKit.MUTED);
+    }
+
+    private static String name(CharacterSheet sheet, Category category) {
+        return I18n.get(category.nameKey(category.byId(sheet.id(category))));
+    }
+
+    private static void bar(GuiGraphicsExtractor g, MenuLayout l, float x, float y, float w, float h, float fill,
+                            int color) {
+        UiKit.polygon(g, UiKit.slanted(l.x(x), l.y(y), l.size(w), l.size(h), l.size(h * 0.32f)), UiKit.solid(UiKit.INK));
+        if (fill > 0) {
+            UiKit.polygon(g, UiKit.slanted(l.x(x + 8), l.y(y + 8), l.size((w - 16) * Math.min(1, fill)),
+                    l.size(h - 16), l.size((h - 16) * 0.32f)), UiKit.solid(color));
+        }
+    }
+
+    private void rows(GuiGraphicsExtractor g, MenuLayout l, float u, float t, Stats stats) {
+        int spent = stats.progress().spentTotal();
+        for (int i = 0; i < 6; i++) {
+            Attribute attribute = Attribute.values()[i];
+            float in = UiKit.easeOutBack((this.openTime - 0.05f - i * 0.05f) / 0.32f);
+            float x = 1560 + (1 - in) * 2400;
+            float y = ROW_Y + i * ROW_H;
+            float pop = this.flash[i];
+            UiKit.strip(g, l.x(x - pop * 24), l.y(y), l.size(1630 + pop * 48), l.size(180), u, attribute.color(), pop,
+                    0);
+            MenuDraw.image(g, attribute.icon(), 11, 11, l.x(x + 170), l.y(y + 90), l.size(120 + 40 * pop),
+                    l.size(120 + 40 * pop), 0, 0xFFFFFFFF);
+            MenuText.draw(g, I18n.get(attribute.translationKey()).toUpperCase(), l.x(x + 270), l.y(y + 30), l.size(7), 1,
+                    attribute.color());
+            String effect = effect(stats, attribute);
+            MenuText.draw(g, effect, l.x(x + 270), l.y(y + 115),
+                    Math.min(l.size(4.2f), l.size(900) / MenuText.width(effect, 1)), 1, UiKit.MUTED);
+            UiKit.title(g, Numbers.format(stats.total(attribute)), l.x(x + 1360), l.y(y + 90),
+                    l.size(10 + 3 * pop), 1, pop > 0.3f ? UiKit.GOLD : UiKit.PAPER);
+
+            int can = Stats.affordable(spent, stats.progress().tp(), AMOUNTS[this.amount]);
+            boolean ok = can > 0;
+            UiKit.strip(g, l.x(3220), l.y(y + 30), l.size(260), l.size(120), u, ok ? UiKit.RED : 0x555060,
+                    this.hover[i], ok ? 0.3f : 0);
+            UiKit.title(g, "+" + (ok ? can : AMOUNTS[this.amount]), l.x(3360 + 40 * this.hover[i]), l.y(y + 90),
+                    l.size(7), 1, ok ? UiKit.GOLD : UiKit.MUTED);
+        }
+    }
+
+    private static String effect(Stats stats, Attribute attribute) {
+        return switch (attribute) {
+            case STRENGTH -> I18n.get("training.ucdmrpg.effect.strength", percent(stats.meleeMultiplier()));
+            case RESISTANCE -> I18n.get("training.ucdmrpg.effect.resistance", percent(1 - stats.damageTaken()));
+            case VITALITY -> I18n.get("training.ucdmrpg.effect.vitality", Math.round(stats.healthBonus()));
+            case AGILITY -> I18n.get("training.ucdmrpg.effect.agility", percent(stats.speedMultiplier()),
+                    percent(stats.attackSpeedMultiplier()));
+            case ENERGY -> I18n.get("training.ucdmrpg.effect.energy", Numbers.format(stats.maxEnergy()),
+                    percent(stats.skillPower() - 1));
+            case CONTROL -> I18n.get("training.ucdmrpg.effect.control", percent(stats.critChance()),
+                    percent(1 - stats.cooldownFactor()));
+        };
+    }
+
+    private static String percent(float value) {
+        return Math.round(value * 100) + "%";
+    }
+
+    private void footer(GuiGraphicsExtractor g, MenuLayout l, float u, float t, Stats stats) {
+        String tp = I18n.get("training.ucdmrpg.points", Numbers.format(stats.progress().tp()));
+        MenuDraw.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/icon/power.png"), 11, 11, l.x(1650), l.y(1800),
+                l.size(120), l.size(120), Mth.sin(t * 2) * 0.15f, 0xFFFFFFFF);
+        MenuText.draw(g, tp, l.x(1740), l.y(1735), Math.min(l.size(7), l.size(670) / MenuText.width(tp, 1)), 1, UiKit.GOLD);
+        MenuText.draw(g, I18n.get("training.ucdmrpg.next_cost",
+                        Numbers.format(Stats.cost(stats.progress().spentTotal()))), l.x(1740), l.y(1830), l.size(4.2f), 1,
+                UiKit.MUTED);
+        for (int i = 0; i < AMOUNTS.length; i++) {
+            boolean selected = i == this.amount;
+            UiKit.strip(g, l.x(2450 + i * 240), l.y(1740), l.size(180), l.size(110), u, UiKit.RUNE, this.hover[6 + i],
+                    selected ? 1 : 0);
+            UiKit.title(g, "x" + AMOUNTS[i], l.x(2560 + i * 240), l.y(1795), l.size(6.5f), 1,
+                    selected ? UiKit.GOLD : UiKit.PAPER);
+        }
+        UiKit.strip(g, l.x(3200), l.y(1740), l.size(320), l.size(110), u, UiKit.RED, this.hover[9], 0);
+        UiKit.title(g, I18n.get("training.ucdmrpg.close").toUpperCase(), l.x(3390), l.y(1795), l.size(6.5f), 1,
+                UiKit.PAPER);
+    }
+}

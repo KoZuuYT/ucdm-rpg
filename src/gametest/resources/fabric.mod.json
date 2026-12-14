@@ -8,6 +8,7 @@
     "fabric-gametest": ["kmod.com.ucdmrpg.test.SetupGameTests",
       "kmod.com.ucdmrpg.test.MenuLayoutGameTests",
       "kmod.com.ucdmrpg.test.RankGameTests",
-      "kmod.com.ucdmrpg.test.CharacterGameTests"]
+      "kmod.com.ucdmrpg.test.CharacterGameTests",
+      "kmod.com.ucdmrpg.test.ProgressGameTests"]
   }
 }

@@ -20,7 +20,9 @@ public final class Characters {
     private static final int PROTECTION_TICKS = 20 * 60 * 5;
 
     public static final AttachmentType<CharacterSheet> SHEET = AttachmentRegistry.create(UcdmRpg.id("character"),
-            builder -> builder.persistent(CharacterSheet.CODEC).copyOnDeath());
+            builder -> builder.persistent(CharacterSheet.CODEC).copyOnDeath()
+                    .syncWith(CharacterSheet.STREAM_CODEC,
+                            net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
 
     private Characters() {
     }

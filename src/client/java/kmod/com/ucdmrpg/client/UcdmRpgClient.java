@@ -12,6 +12,7 @@ public class UcdmRpgClient implements ClientModInitializer {
     public void onInitializeClient() {
         MenuCapture.initIfRequested();
         CharacterClient.register();
+        Keys.register();
         ClientTickEvents.END_CLIENT_TICK.register(MenuTransition::tick);
     }
 }

@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.7.0 — Treino, atributos e nível
+<!-- tags: treino -->
+
+- Treino no estilo Dragon Mine Z: bater e derrotar criaturas rende pontos de treino; tecla V abre o menu para gastá-los nos seis atributos (x1, x10, x100).
+- Os atributos agora valem no jogo: dano, defesa, vida máxima, velocidade, energia, crítico e recarga. Há nível e poder de luta.
+- Porcentagem do poder: segure G para liberar até 100% (agachado, G segura o poder). Acima de 50% gasta energia.
+- Teste: /ucdm tp 5000 dá pontos de treino.
+
 ## 0.6.0 — Descrições e status decorados
 <!-- tags: personagem -->
 

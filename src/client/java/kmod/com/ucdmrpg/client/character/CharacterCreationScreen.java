@@ -10,12 +10,12 @@ import kmod.com.ucdmrpg.client.menu.MenuDraw;
 import kmod.com.ucdmrpg.client.menu.MenuTheme;
 import kmod.com.ucdmrpg.client.menu.MenuText;
 import kmod.com.ucdmrpg.client.menu.UcdmTitleScreen;
+import kmod.com.ucdmrpg.client.ui.Portrait;
 import kmod.com.ucdmrpg.client.ui.UiKit;
 import kmod.com.ucdmrpg.menu.MenuArt;
 import kmod.com.ucdmrpg.menu.MenuLayout;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -668,36 +668,11 @@ public class CharacterCreationScreen extends Screen {
         }
         String icon = option.icon();
         if (icon.startsWith("head:")) {
-            head(g, icon.substring(5), cx, cy, size, tint);
+            Portrait.head(g, icon.substring(5), cx, cy, size * 1.4f, tint);
             return;
         }
         int pixels = Math.max(16, Math.round(size / 16) * 16);
         g.blit(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/item/" + icon + ".png"),
                 Math.round(cx) - pixels / 2, Math.round(cy) - pixels / 2, 0f, 0f, pixels, pixels, 16, 16, 16, 16, tint);
-    }
-
-    /**
-     * O rosto da skin do jogador com os traços da raça: uma camada atrás (asas, pontas) e uma na frente (orelhas,
-     * chifres, implantes). As camadas têm 32x32 e o rosto ocupa o quadrado de 16x16 que começa em (8, 11).
-     */
-    private void head(GuiGraphicsExtractor g, String look, float cx, float cy, float size, int tint) {
-        int canvas = Math.max(32, Math.round(size * 1.4f / 32) * 32);
-        int face = canvas / 2;
-        int left = Math.round(cx) - canvas / 2;
-        int top = Math.round(cy) - canvas / 2;
-        int faceX = left + canvas / 4;
-        int faceY = top + canvas * 11 / 32;
-        layer(g, look + "_back", left, top, canvas, tint);
-        if (tint != 0xFFFFFFFF) {
-            g.fill(faceX, faceY, faceX + face, faceY + face, tint);
-        } else if (this.minecraft.player != null) {
-            PlayerFaceExtractor.extractRenderState(g, this.minecraft.player.getSkin(), faceX, faceY, face);
-        }
-        layer(g, look + "_front", left, top, canvas, tint);
-    }
-
-    private static void layer(GuiGraphicsExtractor g, String name, int left, int top, int size, int tint) {
-        g.blit(RenderPipelines.GUI_TEXTURED, UcdmRpg.id("textures/gui/character/" + name + ".png"), left, top, 0f, 0f,
-                size, size, 32, 32, 32, 32, tint);
     }
 }

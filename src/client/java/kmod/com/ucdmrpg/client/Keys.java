@@ -1,0 +1,53 @@
+package kmod.com.ucdmrpg.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import kmod.com.ucdmrpg.UcdmRpg;
+import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.client.progress.TrainingScreen;
+import kmod.com.ucdmrpg.progress.ProgressPackets;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+
+/** As teclas do mod (todas podem ser trocadas em Opções > Controles). */
+public final class Keys {
+    public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(UcdmRpg.id("main"));
+
+    public static final KeyMapping TRAINING = key("training", InputConstants.KEY_V);
+    public static final KeyMapping POWER = key("power", InputConstants.KEY_G);
+
+    private static int sentCharge;
+
+    private Keys() {
+    }
+
+    public static KeyMapping key(String name, int code) {
+        return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.ucdmrpg." + name, code, CATEGORY));
+    }
+
+    public static void register() {
+        ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
+    }
+
+    private static void tick(Minecraft mc) {
+        if (mc.player == null || !Characters.has(mc.player)) {
+            sentCharge = 0;
+            while (TRAINING.consumeClick()) {
+                // sem personagem não há o que treinar
+            }
+            return;
+        }
+        while (TRAINING.consumeClick()) {
+            if (mc.gui.screen() == null) {
+                mc.gui.setScreen(new TrainingScreen());
+            }
+        }
+        int charge = mc.gui.screen() == null && POWER.isDown() ? mc.player.isShiftKeyDown() ? -1 : 1 : 0;
+        if (charge != sentCharge) {
+            sentCharge = charge;
+            ClientPlayNetworking.send(new ProgressPackets.Charge(charge));
+        }
+    }
+}

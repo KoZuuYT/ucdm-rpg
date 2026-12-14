@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.client.character.CharacterCreationScreen;
+import kmod.com.ucdmrpg.client.progress.TrainingScreen;
+import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.menu.MenuArt;
 import kmod.com.ucdmrpg.menu.MenuLayout;
 import kmod.com.ucdmrpg.rank.Rank;
@@ -121,6 +123,20 @@ public final class MenuCapture {
                 RankStore.write(server.getWorldPath(LevelResource.ROOT), player, Rank.DIAMOND);
             });
         });
+        step(mc -> true, 0.5f, mc -> {
+            var server = mc.getSingleplayerServer();
+            var player = mc.getUser().getProfileId();
+            server.execute(() -> {
+                var online = server.getPlayerList().getPlayer(player);
+                Progression.gain(online, 400);
+            });
+        });
+        step(mc -> true, 0.8f, mc -> mc.gui.setScreen(new TrainingScreen()));
+        step(mc -> true, 0.8f, mc -> clickDesign(mc, 2800, 1795));
+        step(mc -> true, 0.3f, mc -> clickDesign(mc, 3380, 565));
+        step(mc -> true, 0.3f, mc -> clickDesign(mc, 3380, 565));
+        shot(0.9f, "t1_treino");
+        step(mc -> true, 0.3f, mc -> mc.gui.setScreen(null));
         step(mc -> true, 1, mc -> {
             mc.disconnectWithSavingScreen();
             mc.gui.setScreen(new UcdmTitleScreen());
