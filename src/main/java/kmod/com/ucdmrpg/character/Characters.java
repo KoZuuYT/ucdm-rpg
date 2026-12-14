@@ -1,0 +1,70 @@
+package kmod.com.ucdmrpg.character;
+
+import kmod.com.ucdmrpg.UcdmRpg;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+
+/** Lado do servidor: guarda o personagem, pede a criação a quem não tem e confere o que o cliente mandou. */
+public final class Characters {
+    /** quanto tempo o jogador fica protegido enquanto cria o personagem. */
+    private static final int PROTECTION_TICKS = 20 * 60 * 5;
+
+    public static final AttachmentType<CharacterSheet> SHEET = AttachmentRegistry.create(UcdmRpg.id("character"),
+            builder -> builder.persistent(CharacterSheet.CODEC).copyOnDeath());
+
+    private Characters() {
+    }
+
+    /** Aceita a escolha só se ela for válida e o jogador ainda não tiver personagem. */
+    public static boolean choose(AttachmentTarget player, CharacterSheet sheet) {
+        if (player.hasAttached(SHEET) || !sheet.isValid()) {
+            return false;
+        }
+        player.setAttached(SHEET, sheet);
+        return true;
+    }
+
+    private static void askIfNeeded(ServerPlayer player) {
+        if (!player.hasAttached(SHEET) && ServerPlayNetworking.canSend(player, CharacterPackets.Open.TYPE)) {
+            ServerPlayNetworking.send(player, new CharacterPackets.Open());
+        }
+    }
+
+    public static void register() {
+        PayloadTypeRegistry.clientboundPlay().register(CharacterPackets.Open.TYPE, CharacterPackets.Open.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(CharacterPackets.Choose.TYPE, CharacterPackets.Choose.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(CharacterPackets.Choose.TYPE,
+                (payload, context) -> choose(context.player(), payload.sheet()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> askIfNeeded(handler.getPlayer()));
+
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+                !(entity instanceof ServerPlayer player)
+                        || player.hasAttached(SHEET)
+                        || player.tickCount > PROTECTION_TICKS
+                        || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                        || !ServerPlayNetworking.canSend(player, CharacterPackets.Open.TYPE));
+
+        // /ucdm personagem refazer: apaga o próprio personagem e abre a criação de novo
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(
+                Commands.literal("ucdm")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(Commands.literal("personagem").then(Commands.literal("refazer").executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            player.removeAttached(SHEET);
+                            askIfNeeded(player);
+                            context.getSource().sendSuccess(
+                                    () -> Component.translatable("command.ucdmrpg.character_reset"), false);
+                            return 1;
+                        })))));
+    }
+}
