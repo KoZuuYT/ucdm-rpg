@@ -5,6 +5,7 @@
   "name": "UCDM RPG - testes",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["kmod.com.ucdmrpg.test.SetupGameTests"]
+    "fabric-gametest": ["kmod.com.ucdmrpg.test.SetupGameTests",
+      "kmod.com.ucdmrpg.test.MenuLayoutGameTests"]
   }
 }

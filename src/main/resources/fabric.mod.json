@@ -11,6 +11,9 @@
     "main": ["kmod.com.ucdmrpg.UcdmRpg"],
     "client": ["kmod.com.ucdmrpg.client.UcdmRpgClient"]
   },
+  "mixins": [
+    { "config": "ucdmrpg.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "~${minecraft_version}",

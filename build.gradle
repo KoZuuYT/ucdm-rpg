@@ -79,6 +79,14 @@ processResources {
     }
 }
 
+// O menu mostra o mesmo CHANGELOG.md do projeto
+tasks.named('processClientResources') {
+    from('CHANGELOG.md') {
+        into 'assets/ucdmrpg'
+        rename { 'changelog.md' }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
