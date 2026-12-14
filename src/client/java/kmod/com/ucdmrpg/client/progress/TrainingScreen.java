@@ -26,6 +26,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** O menu de treino (tecla V): a ficha e os seis atributos, comprados com pontos de treino. Medidas em 3840x2160. */
 public class TrainingScreen extends Screen {
     private static final int[] AMOUNTS = {1, 10, 100};
@@ -37,6 +40,8 @@ public class TrainingScreen extends Screen {
     private final float[] hover = new float[16];
     private final float[] flash = new float[6];
     private float openTime;
+    private float balloonTime;
+    private float lastDelta;
     private long lastFrame = Util.getMillis();
 
     public TrainingScreen() {
@@ -56,7 +61,7 @@ public class TrainingScreen extends Screen {
         return Progression.stats(this.minecraft.player);
     }
 
-    /** 0..5 = botão + de cada atributo; 6..8 = quantidade; 9 = fechar. */
+    /** 0..5 = botão + de cada atributo; 6..8 = quantidade; 9 = fechar; 10..13 = raça, classe, arquétipo e origem. */
     private int zoneAt(double mouseX, double mouseY) {
         MenuLayout l = layout();
         int scale = this.minecraft.getWindow().getGuiScale();
@@ -70,6 +75,11 @@ public class TrainingScreen extends Screen {
         for (int i = 0; i < AMOUNTS.length; i++) {
             if (l.over(x, y, 2450 + i * 240, 1740, 220, 130)) {
                 return 6 + i;
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            if (l.over(x, y, 340, 960 + i * 150, 1020, 118)) {
+                return 10 + i;
             }
         }
         return l.over(x, y, 3200, 1740, 380, 130) ? 9 : -1;
@@ -93,7 +103,7 @@ public class TrainingScreen extends Screen {
             return false;
         }
         int zone = zoneAt(event.x(), event.y());
-        if (zone < 0) {
+        if (zone < 0 || zone > 9) {
             return false;
         }
         MenuDraw.sound(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 0.7f);
@@ -130,6 +140,7 @@ public class TrainingScreen extends Screen {
         float delta = Math.min(0.1f, (now - this.lastFrame) / 1000f);
         this.lastFrame = now;
         this.openTime += delta;
+        this.lastDelta = delta;
         int zone = zoneAt(mouseX, mouseY);
         if (zone != this.hovered && zone >= 0) {
             MenuDraw.sound(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.45f, 0.3f);
@@ -159,6 +170,7 @@ public class TrainingScreen extends Screen {
         card(g, l, u, t, stats, sheet);
         rows(g, l, u, t, stats);
         footer(g, l, u, t, stats);
+        balloon(g, l, u, t, sheet, mouseX, mouseY);
         MenuDraw.end(g);
     }
 
@@ -186,10 +198,12 @@ public class TrainingScreen extends Screen {
             float y = 960 + i * 150;
             Category category = Category.values()[i];
             int color = category.byId(sheet.id(category)).color();
-            UiKit.strip(g, l.x(x + 80), l.y(y), l.size(1020), l.size(118), u, color, 0, 0);
-            MenuText.draw(g, I18n.get(category.translationKey()).toUpperCase(), l.x(x + 160), l.y(y + 40), l.size(4.6f),
-                    1, UiKit.MUTED);
-            MenuText.draw(g, values[i], l.x(x + 500), l.y(y + 30),
+            float on = this.hover[10 + i];
+            float move = UiKit.shift(u, on, 0);
+            UiKit.strip(g, l.x(x + 80), l.y(y), l.size(1020), l.size(118), u, color, on, 0);
+            MenuText.draw(g, I18n.get(category.translationKey()).toUpperCase(), l.x(x + 160) + move, l.y(y + 40),
+                    l.size(4.6f), 1, UiKit.MUTED);
+            MenuText.draw(g, values[i], l.x(x + 500) + move, l.y(y + 30),
                     Math.min(l.size(6.5f), l.size(570) / MenuText.width(values[i], 1)), 1, UiKit.PAPER);
         }
         // poder liberado
@@ -201,6 +215,68 @@ public class TrainingScreen extends Screen {
                 l.y(1780), Math.min(l.size(4.4f), l.size(1000) / MenuText.width(
                         I18n.get("training.ucdmrpg.release_hint", Keys.POWER.getTranslatedKeyMessage().getString()), 1)), 1,
                 UiKit.MUTED);
+    }
+
+    /** o balão com tudo sobre a raça, classe, arquétipo ou origem em que o mouse está. */
+    private void balloon(GuiGraphicsExtractor g, MenuLayout l, float u, float t, CharacterSheet sheet, int mouseX,
+                         int mouseY) {
+        int index = this.hovered - 10;
+        if (index < 0 || index > 3) {
+            this.balloonTime = 0;
+            return;
+        }
+        this.balloonTime += this.lastDelta;
+        Category category = Category.values()[index];
+        Category.Option option = category.byId(sheet.id(category));
+        String base = category.nameKey(option);
+        List<Component> blocks = new ArrayList<>();
+        blocks.add(Component.translatable(category.descriptionKey(option)).withColor(0xEDE6F2));
+        for (int i = 1; !I18n.get(base + ".trait" + i).equals(base + ".trait" + i); i++) {
+            String[] trait = I18n.get(base + ".trait" + i).split(": ", 2);
+            blocks.add(trait.length < 2 ? Component.literal(trait[0])
+                    : Component.literal(trait[0] + "  ").withColor(UiKit.GOLD)
+                    .append(Component.literal(trait[1]).withColor(0xCFC4D8)));
+        }
+        StringBuilder bonus = new StringBuilder();
+        for (Attribute attribute : Attribute.values()) {
+            int value = option.bonus(attribute);
+            if (value != 0) {
+                bonus.append(value > 0 ? "+" : "").append(value).append(' ')
+                        .append(I18n.get(attribute.translationKey())).append("   ");
+            }
+        }
+        if (!bonus.isEmpty()) {
+            blocks.add(Component.literal(bonus.toString().trim()).withColor(option.color()));
+        }
+
+        int px = Math.max(1, Math.round(l.size(5.2f)));
+        float width = l.size(1250);
+        float inner = width - l.size(140);
+        float height = l.size(240);
+        for (Component block : blocks) {
+            height += this.font.split(block, Math.max(40, (int) (inner / px))).size() * px * 11 + l.size(26);
+        }
+        float pop = UiKit.easeOutBack(this.balloonTime / 0.18f);
+        float scale = this.minecraft.getWindow().getGuiScale();
+        float x = Math.min(l.width() - width - l.size(60), mouseX * scale + l.size(90));
+        float y = Mth.clamp(mouseY * scale - height / 2, l.size(60), l.height() - height - l.size(60));
+        g.pose().pushMatrix();
+        g.pose().translate(x, y + height / 2);
+        g.pose().scale(pop, pop);
+        g.pose().translate(-x, -(y + height / 2));
+        UiKit.polygon(g, new float[]{x - l.size(60), y + height / 2, x + l.size(10), y + height / 2 - l.size(45),
+                x + l.size(10), y + height / 2 + l.size(45)}, UiKit.solid(UiKit.PAPER));
+        UiKit.panel(g, x, y, width, height, u, 21 + index, t);
+        UiKit.polygon(g, UiKit.slanted(x + l.size(40), y + l.size(40), width - l.size(110), l.size(130), l.size(36)),
+                UiKit.solid(UiKit.mix(option.color(), UiKit.INK, 0.45f)));
+        String title = I18n.get(base);
+        MenuText.draw(g, title, x + l.size(100), y + l.size(60),
+                Math.min(l.size(8), (inner - l.size(100)) / MenuText.width(title, 1)), 1, UiKit.PAPER);
+        float cursor = y + l.size(215);
+        for (Component block : blocks) {
+            cursor += UiKit.paragraph(g, block, x + l.size(70), cursor, inner, px, 0xFFFFFFFF) + l.size(26);
+        }
+        g.pose().popMatrix();
     }
 
     private static String name(CharacterSheet sheet, Category category) {
@@ -240,7 +316,8 @@ public class TrainingScreen extends Screen {
             boolean ok = can > 0;
             UiKit.strip(g, l.x(3220), l.y(y + 30), l.size(260), l.size(120), u, ok ? UiKit.RED : 0x555060,
                     this.hover[i], ok ? 0.3f : 0);
-            UiKit.title(g, "+" + (ok ? can : AMOUNTS[this.amount]), l.x(3360 + 40 * this.hover[i]), l.y(y + 90),
+            UiKit.title(g, "+" + (ok ? can : AMOUNTS[this.amount]),
+                    l.x(3360) + UiKit.shift(u, this.hover[i], ok ? 0.3f : 0), l.y(y + 90),
                     l.size(7), 1, ok ? UiKit.GOLD : UiKit.MUTED);
         }
     }
@@ -275,11 +352,13 @@ public class TrainingScreen extends Screen {
             boolean selected = i == this.amount;
             UiKit.strip(g, l.x(2450 + i * 240), l.y(1740), l.size(180), l.size(110), u, UiKit.RUNE, this.hover[6 + i],
                     selected ? 1 : 0);
-            UiKit.title(g, "x" + AMOUNTS[i], l.x(2560 + i * 240), l.y(1795), l.size(6.5f), 1,
+            UiKit.title(g, "x" + AMOUNTS[i], l.x(2545 + i * 240) + UiKit.shift(u, this.hover[6 + i], selected ? 1 : 0),
+                    l.y(1795), l.size(6.5f), 1,
                     selected ? UiKit.GOLD : UiKit.PAPER);
         }
         UiKit.strip(g, l.x(3200), l.y(1740), l.size(320), l.size(110), u, UiKit.RED, this.hover[9], 0);
-        UiKit.title(g, I18n.get("training.ucdmrpg.close").toUpperCase(), l.x(3390), l.y(1795), l.size(6.5f), 1,
+        UiKit.title(g, I18n.get("training.ucdmrpg.close").toUpperCase(),
+                l.x(3370) + UiKit.shift(u, this.hover[9], 0), l.y(1795), l.size(6.5f), 1,
                 UiKit.PAPER);
     }
 }

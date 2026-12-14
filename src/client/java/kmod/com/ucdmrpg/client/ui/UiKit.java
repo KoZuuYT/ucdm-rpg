@@ -144,6 +144,11 @@ public final class UiKit {
         polygon(g, slanted(x + slant * 0.9f, y + unit * 8, w - slant * 0.3f, unit * 8, slant * 0.05f), 0x66FFFFFF);
     }
 
+    /** quanto a peça {@link #strip} anda para a direita: o texto de cima dela precisa andar junto. */
+    public static float shift(float unit, float hover, float selected) {
+        return unit * 46 * Math.max(hover, selected);
+    }
+
     /**
      * Botão/opção inclinado. {@code hover} e {@code selected} vão de 0 a 1: a peça desliza para a direita, ganha
      * contorno branco e a cor de destaque.
@@ -152,7 +157,7 @@ public final class UiKit {
                              float hover, float selected) {
         float on = Math.max(hover, selected);
         float slant = h * 0.32f;
-        x += unit * 46 * on;
+        x += shift(unit, hover, selected);
         polygon(g, slanted(x + unit * 14, y + unit * 16, w, h, slant), solid(INK));
         float border = unit * (5 + 7 * on);
         polygon(g, slanted(x - border, y - border, w + border * 2, h + border * 2, slant), solid(mix(0x8C7E98, PAPER, on)));
