@@ -35,7 +35,7 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - `src/main/java/kmod/com/ucdmrpg/` (comum e servidor), `src/client/java/.../client/` (telas, HUD, render), `src/gametest/` (testes).
 - Comandos: `tools/dev-scripts/test.ps1`, `build-and-export.ps1`, `tools/dev-scripts/client-check.ps1`, `tools/dev-scripts/release.ps1`.
 - Modelagem e textura: `tools/model/GUIA.md` (skill `modelo-por-referencia`); pixel art 16x16: skill `minecraft-16x-pixel-art`.
-- Sem perfil no CurseForge ainda; quando existir, preencher `curseforgeInstance` em `tools/dev-scripts/project.json`.
+- Perfil no CurseForge: "UCDM RPG" (26.3, fabric-0.20.1), o CurseForge instala o Fabric API sozinho (não copiar outro); o GeckoLib foi copiado para `mods` à mão; o export troca só o jar do mod. Ao subir versão do Fabric API/GeckoLib, trocar lá também.
 
 - (2026-12-13) Painel de progresso e aviso de fim com tema de Minecraft (ferramenta, não muda o jar): `tools/dev-scripts/hud/`
   (`hud.cs` lógica, `scene.cs` cenário/animações, `art/` texturas vanilla + 3 personagens do usuário). Mesma cópia na skill
