@@ -6,6 +6,7 @@ import kmod.com.ucdmrpg.character.Category;
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.client.Keys;
+import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.client.ui.Portrait;
 import kmod.com.ucdmrpg.client.ui.UiKit;
 import kmod.com.ucdmrpg.combat.Combat;
@@ -74,6 +75,15 @@ public final class RpgHud {
         hide(VanillaHudElements.EXPERIENCE_LEVEL);
         hide(VanillaHudElements.INFO_BAR);
         replace(VanillaHudElements.HOTBAR, RpgHud::draw);
+        for (Identifier element : new Identifier[]{VanillaHudElements.CROSSHAIR, VanillaHudElements.CHAT,
+                VanillaHudElements.BOSS_BAR, VanillaHudElements.OVERLAY_MESSAGE, VanillaHudElements.MOB_EFFECTS,
+                VanillaHudElements.HELD_ITEM_TOOLTIP}) {
+            HudElementRegistry.replaceElement(element, original -> (g, delta) -> {
+                if (!Cutscene.active()) {
+                    original.extractRenderState(g, delta);
+                }
+            });
+        }
     }
 
     private static void hide(Identifier element) {
@@ -83,6 +93,9 @@ public final class RpgHud {
 
     private static void replace(Identifier element, HudElement mine) {
         HudElementRegistry.replaceElement(element, original -> (g, delta) -> {
+            if (Cutscene.active()) {
+                return;
+            }
             if (active()) {
                 mine.extractRenderState(g, delta);
             } else {

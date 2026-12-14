@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.10.0** (exportada em 2026-12-14) |
+| Versão atual | **0.11.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 7 passando |
-| Pendências abertas | cutscenes de chegada |
+| Pendências abertas | conferir jogando: sons, teclas reais, multiplayer |
 
 ## Pastas
 
@@ -58,6 +58,26 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - Prints automáticos: `$env:WW_MENU_CAPTURE='1'` e `client-check.ps1 -Seconds 45 -Window 1600x900`
   -> `run/screenshots/menu_*.png`; o jogo fecha sozinho. O roteiro cria um mundo em `run/saves` a cada execução.
 
+
+## Sistemas da 0.6.0 a 0.11.0 (pedido de 2026-12-14)
+
+- **Padrão do usuário**: tudo novo vem com feedback visual e sonoro no nível atual (partículas do jogo + próprias +
+  VFX com shader, estilo semi-vanilla).
+- Atributos/treino: `progress/` (Progress, Vitals, Stats, Progression, Damage, Perks). TP ao bater/derrotar; V abre
+  `TrainingScreen`; G libera o poder (50% = metade do bônus, 100% = tudo). `/ucdm tp <n>`.
+- HUD: `client/hud/RpgHud` substitui corações, armadura, fome, XP e hotbar quando há personagem.
+- Combate: `combat/` (Move = golpes e tempos, Grip = arma, Combat = servidor, Fx = efeitos pela rede) e
+  `skill/` (Skill, Skills, Cooldowns). Teclas: R luta, Alt esquerdo esquiva, Z/X/C habilidades.
+- Animação: `client/anim/` (Anim = quadros-chave com easing; Anims = golpes; PlayerAnims = aplica no modelo).
+- VFX: `client/vfx/` + `shaders/core/vfx.*` (formas ARC, RING, ORB, BURST, FLAME, SHIELD, BOLT).
+- Cutscene: `client/cutscene/` (Cutscene = câmera Catmull-Rom e efeitos; IntroAnims = animação de cada raça).
+- Prints: `WW_MENU_CAPTURE=1` + `client-check.ps1 -Seconds 115`; com `WW_CUTSCENE=1` passa pelas sete chegadas.
+
+## Armadilhas do 26.3 descobertas neste pedido
+
+- Profundidade invertida: pipeline próprio precisa de `CompareOp.GREATER_THAN_OR_EQUAL`, senão some atrás de tudo.
+- `Util.getMillis()` muda de origem depois de carregar: passo de animação de HUD tem de ser limitado a >= 0.
+- `hurtMarked` virou `syncVelocity`; `invulnerableTime` virou `setInvulnerableTime`; `PoseStack.rotateDegrees`.
 
 ## Raças (0.5.0)
 

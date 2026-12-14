@@ -2,6 +2,7 @@ package kmod.com.ucdmrpg.client.vfx;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.client.vfx.VfxTypes.Shape;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Fx;
@@ -127,7 +128,10 @@ public final class Vfx {
                 }
             }
             case SHOCKWAVE -> {
-                burst(e.pos.add(0, 0.2, 0), ParticleTypes.POOF, 10, 0.18);
+                // na cena a câmera passa rente ao chão: a fumaça taparia a lente
+                if (!Cutscene.active()) {
+                    burst(e.pos.add(0, 0.2, 0), ParticleTypes.POOF, 10, 0.18);
+                }
                 if (near) {
                     shake = Math.max(shake, 0.6f);
                 }
@@ -332,7 +336,7 @@ public final class Vfx {
                     strip(context, pose, Shape.BOLT, start, end, wide, e.color, 0.8f, p);
                 }
                 quad(context, pose, Shape.RING, at.add(0, 0.06, 0), x.scale(1.4 * e.size), z.scale(1.4 * e.size),
-                        e.color, 0.8f, p);
+                        e.color, 0.55f, p);
             }
             case HEAL -> {
                 Vec3 centre = at.add(0, 1.1, 0);

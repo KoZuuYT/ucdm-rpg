@@ -14,6 +14,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 /** Lado do servidor: guarda o personagem, pede a criação a quem não tem e confere o que o cliente mandou. */
 public final class Characters {
     /** quanto tempo o jogador fica protegido enquanto cria o personagem. */
@@ -23,6 +27,9 @@ public final class Characters {
             builder -> builder.persistent(CharacterSheet.CODEC).copyOnDeath()
                     .syncWith(CharacterSheet.STREAM_CODEC,
                             net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
+
+    private static final int ARRIVAL_TICKS = 20 * 10;
+    private static final Map<UUID, Long> ARRIVING = new HashMap<>();
 
     private Characters() {
     }
@@ -39,6 +46,10 @@ public final class Characters {
             return false;
         }
         player.setAttached(SHEET, sheet);
+        if (player instanceof ServerPlayer server) {
+            // protege durante a cena de chegada
+            ARRIVING.put(server.getUUID(), server.level().getGameTime() + ARRIVAL_TICKS);
+        }
         return true;
     }
 
@@ -55,6 +66,11 @@ public final class Characters {
                 (payload, context) -> choose(context.player(), payload.sheet()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> askIfNeeded(handler.getPlayer()));
 
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            Long until = ARRIVING.get(entity.getUUID());
+            return until == null || entity.level().getGameTime() > until
+                    || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
                 !(entity instanceof ServerPlayer player)
                         || has(player)

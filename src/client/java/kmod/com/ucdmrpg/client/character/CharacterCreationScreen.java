@@ -6,6 +6,7 @@ import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Category;
 import kmod.com.ucdmrpg.character.CharacterPackets;
 import kmod.com.ucdmrpg.character.CharacterSheet;
+import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.client.menu.MenuDraw;
 import kmod.com.ucdmrpg.client.menu.MenuTheme;
 import kmod.com.ucdmrpg.client.menu.MenuText;
@@ -315,6 +316,7 @@ public class CharacterCreationScreen extends Screen {
             if (this.leaving > 1.3f) {
                 this.onDone.run();
                 this.minecraft.gui.setScreen(null);
+                Cutscene.start();
                 return;
             }
         }

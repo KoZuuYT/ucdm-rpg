@@ -192,5 +192,6 @@
   "message.ucdmrpg.revived": "Not yet.",
   "hud.ucdmrpg.battle": "BATTLE MODE",
   "key.ucdmrpg.battle": "Battle mode",
-  "key.ucdmrpg.dodge": "Dodge"
+  "key.ucdmrpg.dodge": "Dodge",
+  "cutscene.ucdmrpg.skip": "%s to skip"
 }

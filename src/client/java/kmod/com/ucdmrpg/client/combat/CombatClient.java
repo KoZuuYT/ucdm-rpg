@@ -4,6 +4,7 @@ import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.client.Keys;
 import kmod.com.ucdmrpg.client.anim.PlayerAnims;
+import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Grip;
@@ -129,7 +130,7 @@ public final class CombatClient {
             blocking = false;
             return;
         }
-        boolean free = mc.gui.screen() == null;
+        boolean free = mc.gui.screen() == null && !Cutscene.active();
         while (Keys.BATTLE.consumeClick()) {
             send(CombatPackets.TOGGLE, 0);
         }

@@ -55,3 +55,10 @@ Confirmar algo grande: fanfarra + encantamento. (Provisórios, do próprio Minec
 
 Cantos arredondados, degradê suave como fundo de painel, vidro fosco, brilho neon genérico, emoji, ícones de
 biblioteca, texto pequeno cinza sobre cinza, caixas retas empilhadas com o mesmo espaçamento.
+
+## Feedback de ações (padrão obrigatório)
+
+Toda mecânica nova entrega, junto: som (vanilla em camadas, com tom variado), partículas (do jogo e as próprias
+`spark`, `shard`, `wisp`, `rune`), efeito com shader (`Fx` no servidor, desenho em `client/vfx`, pixelado) e, quando o
+corpo se mexe, animação por quadros-chave com antecipação, impacto, sobra e assentamento. Tremor de câmera só em
+impacto forte e sempre respeitando a opção "Efeitos de tela".

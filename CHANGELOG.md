@@ -2,6 +2,12 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.11.0 — Cutscenes de chegada
+<!-- tags: cutscene -->
+
+- Cutscene de chegada depois da criação do personagem, uma para cada raça: câmera em terceira pessoa, animação própria, efeitos, sons e o nome da raça na faixa; um fade preto devolve a primeira pessoa. Espaço pula.
+- O personagem fica protegido enquanto a cena passa.
+
 ## 0.10.0 — Efeitos com shader
 <!-- tags: efeitos -->
 

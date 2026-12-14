@@ -2,6 +2,7 @@ package kmod.com.ucdmrpg.client;
 
 import kmod.com.ucdmrpg.client.character.CharacterClient;
 import kmod.com.ucdmrpg.client.combat.CombatClient;
+import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.client.hud.RpgHud;
 import kmod.com.ucdmrpg.client.vfx.FxParticle;
 import kmod.com.ucdmrpg.client.vfx.Vfx;
@@ -21,6 +22,7 @@ public class UcdmRpgClient implements ClientModInitializer {
         CombatClient.register();
         Vfx.register();
         FxParticle.register();
+        Cutscene.register();
         ClientTickEvents.END_CLIENT_TICK.register(MenuTransition::tick);
     }
 }

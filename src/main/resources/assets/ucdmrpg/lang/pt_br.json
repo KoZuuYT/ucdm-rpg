@@ -192,5 +192,6 @@
   "message.ucdmrpg.revived": "Ainda não.",
   "hud.ucdmrpg.battle": "MODO DE LUTA",
   "key.ucdmrpg.battle": "Modo de luta",
-  "key.ucdmrpg.dodge": "Esquivar"
+  "key.ucdmrpg.dodge": "Esquivar",
+  "cutscene.ucdmrpg.skip": "%s para pular"
 }

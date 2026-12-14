@@ -49,7 +49,11 @@ public final class MenuCapture {
         if (!"1".equals(System.getenv("WW_MENU_CAPTURE"))) {
             return;
         }
-        script();
+        if ("1".equals(System.getenv("WW_CUTSCENE"))) {
+            cutscenes();
+        } else {
+            script();
+        }
         ClientTickEvents.END_CLIENT_TICK.register(MenuCapture::tick);
     }
 
@@ -86,6 +90,35 @@ public final class MenuCapture {
 
     private static void action(int kind, int arg) {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new CombatPackets.Action(kind, arg));
+    }
+
+    /** WW_CUTSCENE=1: cria um mundo, confirma o personagem e passa pelas sete chegadas. */
+    private static void cutscenes() {
+        step(MenuCapture::onTitle, 7.5f, MenuCapture::single);
+        step(MenuCapture::onWorlds, 1, mc -> key(mc, InputConstants.KEY_RETURN));
+        step(mc -> mc.gui.screen() instanceof CharacterCreationScreen, 1, mc -> {
+            for (int i = 0; i < 4; i++) {
+                key(mc, InputConstants.KEY_RIGHT);
+            }
+            key(mc, InputConstants.KEY_RETURN);
+        });
+        step(mc -> mc.gui.screen() == null && kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 1.2f, mc -> {
+        });
+        String[][] races = {{"human", ""}, {"cyberhuman", ""}, {"demihuman", "fox"}, {"beast", "winged"},
+                {"ondina", ""}, {"revenant", ""}, {"wardenborn", ""}};
+        for (String[] race : races) {
+            step(mc -> !kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 0.6f, mc -> {
+                var server = mc.getSingleplayerServer();
+                var id = mc.getUser().getProfileId();
+                server.execute(() -> server.getPlayerList().getPlayer(id).setAttached(Characters.SHEET,
+                        new kmod.com.ucdmrpg.character.CharacterSheet(race[0], "fighter", "hero", "village", race[1])));
+            });
+            step(mc -> true, 0.4f, mc -> kmod.com.ucdmrpg.client.cutscene.Cutscene.start());
+            shot(1.0f, "k_" + race[0] + "_a");
+            shot(1.7f, "k_" + race[0] + "_b");
+            shot(1.7f, "k_" + race[0] + "_c");
+        }
+        step(mc -> !kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 1.5f, Minecraft::stop);
     }
 
     private static void script() {
