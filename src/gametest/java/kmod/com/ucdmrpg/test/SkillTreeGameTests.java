@@ -5,6 +5,9 @@ import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Category;
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.cyber.Cyber;
+import kmod.com.ucdmrpg.cyber.Cyberware;
+import kmod.com.ucdmrpg.cyber.Implant;
 import kmod.com.ucdmrpg.progress.Progress;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Vitals;
@@ -70,6 +73,16 @@ public class SkillTreeGameTests {
                 husk.setHealth(140);
                 player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getEyePosition());
 
+                if (race.id().equals("cyberhuman")) {
+                    // os três implantes; a tolerância alta evita a psicose no meio do teste
+                    player.setAttached(Cyberware.CYBER, Cyber.EMPTY.with(Implant.OVERLOAD).with(Implant.RAIL_CANNON)
+                            .with(Implant.ORBITAL_UPLINK));
+                    for (int slot = 0; slot < SkillTree.SKILLS; slot++) {
+                        Skills.use(player, slot);
+                        check(context, Progression.cooldowns(player).ready().get(slot) > 0, "implante não usado");
+                    }
+                    return;
+                }
                 Skills.use(player, 0);
                 check(context, Progression.cooldowns(player).ready().get(0) == 0, "usou habilidade bloqueada");
                 player.setAttached(Progression.PROGRESS, new Progress(points, 0, 5, 511));

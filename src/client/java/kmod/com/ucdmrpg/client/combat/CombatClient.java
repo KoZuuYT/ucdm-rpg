@@ -5,6 +5,7 @@ import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.client.Keys;
 import kmod.com.ucdmrpg.client.anim.PlayerAnims;
 import kmod.com.ucdmrpg.client.cutscene.Cutscene;
+import kmod.com.ucdmrpg.cyber.Cyberware;
 import kmod.com.ucdmrpg.client.hud.HudSounds;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.skill.Skill;
@@ -180,9 +181,17 @@ public final class CombatClient {
     /** a habilidade está recarregada e há energia (o servidor confere de novo). */
     private static boolean ready(LocalPlayer player, int slot) {
         CharacterSheet sheet = player.getAttached(Characters.SHEET);
-        Skill skill = sheet == null ? null : Skill.of(sheet, slot);
+        Skill skill = sheet == null ? null : Skill.of(player, sheet, slot);
+        if (skill == null && Cyberware.isCyber(player)) {
+            // o servidor explica que falta o implante
+            return true;
+        }
         if (skill == null || Progression.cooldowns(player).left(slot, player.level().getGameTime()) > 0) {
             return false;
+        }
+        if (Cyberware.isCyber(player)) {
+            // implante não gasta energia
+            return true;
         }
         int tree = Progression.progress(player).tree();
         if (!SkillTree.has(tree, slot, SkillTree.UNLOCK)) {

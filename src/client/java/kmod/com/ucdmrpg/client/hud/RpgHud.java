@@ -11,6 +11,8 @@ import kmod.com.ucdmrpg.client.ui.UiKit;
 import kmod.com.ucdmrpg.client.vfx.ReleaseVfx;
 import kmod.com.ucdmrpg.client.combat.CombatClient;
 import kmod.com.ucdmrpg.client.combat.SkillBar;
+import kmod.com.ucdmrpg.cyber.Cyber;
+import kmod.com.ucdmrpg.cyber.Cyberware;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Stats;
 import kmod.com.ucdmrpg.progress.Vitals;
@@ -65,6 +67,7 @@ public final class RpgHud {
     private static int lastSelected = -1;
     private static float battle;
     private static float barOpen;
+    private static float shownLoad;
     private static final float[] ready = new float[Skill.SLOTS];
     private static final float[] lastLeft = new float[Skill.SLOTS];
     private static long lastFrame = Util.getMillis();
@@ -434,7 +437,31 @@ public final class RpgHud {
         g.pose().popMatrix();
     }
 
+    /** no lugar da energia, o ciber-humano vê a carga neural subindo. */
+    private static void neural(GuiGraphicsExtractor g, float px, LocalPlayer player, float t) {
+        Cyber cyber = Cyberware.of(player);
+        float capacity = Cyberware.capacity(player);
+        float part = Mth.clamp(cyber.load() / capacity, 0, 1.2f);
+        shownLoad += (part - shownLoad) * 0.15f;
+        int stage = cyber.stage(capacity);
+        int color = stage >= 2 ? 0xFF2040 : stage == 1 ? 0xFFB02E : 0x2FE0D0;
+        float jitter = stage >= 2 ? Mth.sin(t * 90) * (stage - 1) * 0.7f : 0;
+        g.pose().pushMatrix();
+        g.pose().translate(jitter, 0);
+        HudStyle.plate(g, 1, 1, 86, 12, 3, stage >= 2 ? UiKit.RED : rim());
+        HudStyle.gauge(g, 3.5f, 3, 81, 8, 2, Math.min(1, shownLoad), 0, color, t, true);
+        String value = stage == 3 ? I18n.get("hud.ucdmrpg.psychosis")
+                : I18n.get("hud.ucdmrpg.neural", Math.round(part * 100));
+        HudStyle.text(g, px, value, 44, 3.5f, stage == 3 && (int) (t * 6) % 2 == 0 ? 0xFF8090 : UiKit.PAPER, 1, 0.5f);
+        emblem(g, 88, 7, color, "energy", 0);
+        g.pose().popMatrix();
+    }
+
     private static void energy(GuiGraphicsExtractor g, float px, LocalPlayer player, Stats stats, float t) {
+        if (Cyberware.isCyber(player)) {
+            neural(g, px, player, t);
+            return;
+        }
         Vitals vitals = Progression.vitals(player);
         HudStyle.plate(g, 1, 1, 86, 12, 3, rim());
         HudStyle.gauge(g, 3.5f, 3, 81, 8, 2, shownEnergy, 0, 0x8E4FE8, t, true);
@@ -560,6 +587,7 @@ public final class RpgHud {
         Vitals vitals = Progression.vitals(player);
         long time = player.level().getGameTime();
         int tree = Progression.progress(player).tree();
+        boolean cyber = Cyberware.isCyber(player);
         barOpen = approach(barOpen, preview || SkillBar.open() ? 1 : 0, 16, delta);
         // aberta, a barra inteira cresce a partir da base para chamar os olhos
         float zoom = 1 + 0.24f * (preview ? 0 : barOpen);
@@ -567,7 +595,7 @@ public final class RpgHud {
         g.pose().scale(zoom, zoom);
         g.pose().translate(0, -70);
         for (int i = 0; i < Skill.SLOTS; i++) {
-            Skill skill = Skill.of(sheet, i);
+            Skill skill = Skill.of(player, sheet, i);
             float left = skill == null ? 0 : cooldowns.left(i, time);
             if (left <= 0 && lastLeft[i] > 0) {
                 ready[i] = 1;
@@ -582,8 +610,8 @@ public final class RpgHud {
             // com a barra aberta, cada peça salta em sequência
             float hop = barOpen * (2.5f + Mth.sin(t * 6 - i * 0.7f) * 0.8f);
             y -= hop;
-            boolean locked = skill != null && !SkillTree.has(tree, i, SkillTree.UNLOCK);
-            float cost = skill == null ? 0 : skill.energy
+            boolean locked = !cyber && skill != null && !SkillTree.has(tree, i, SkillTree.UNLOCK);
+            float cost = skill == null || cyber ? 0 : skill.energy
                     * (SkillTree.has(tree, i, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
             boolean can = skill != null && !locked && left <= 0 && vitals.energy() >= cost;
             float grow = ready[i] * 3 + barOpen * (can ? 1 : 0);

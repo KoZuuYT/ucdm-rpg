@@ -1,6 +1,7 @@
 package kmod.com.ucdmrpg.character;
 
 import kmod.com.ucdmrpg.UcdmRpg;
+import kmod.com.ucdmrpg.cyber.Cyberware;
 import kmod.com.ucdmrpg.progress.Progress;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.skill.SkillTree;
@@ -88,6 +89,7 @@ public final class Characters {
                         .then(Commands.literal("personagem").then(Commands.literal("refazer").executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             player.removeAttached(SHEET);
+                            player.removeAttached(Cyberware.CYBER);
                             // a árvore é da raça: os pontos gastos nela voltam
                             Progress progress = Progression.progress(player);
                             player.setAttached(Progression.PROGRESS,

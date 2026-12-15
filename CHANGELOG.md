@@ -2,6 +2,24 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.14.0 — Ciber-humano: implantes, ripperdoc e ciberpsicose
+
+### Ciber-humano
+- Começa **sem habilidade nenhuma** e não libera nada por nível. Os poderes vêm de **implantes**.
+- **Doc, o ripperdoc**: aparece em vilas (o jogo avisa quando há um perto). Clique com o botão direito nele para comprar implantes com esmeraldas, fazer a cirurgia e se tratar.
+- Três implantes: Núcleo de Sobrecarga (12), Braço-Canhão (28) e Elo Orbital (48). Cada um ocupa uma tecla de 1 a 6, na ordem da cirurgia.
+- A tecla **K** mostra os implantes instalados.
+
+### Carga neural e ciberpsicose
+- Ciber-humano não gasta energia: cada uso de implante (e liberar poder acima de 50%) soma **carga neural**, que baixa devagar quando você para.
+- Metade do limite: a visão começa a falhar. Três quartos: falhas fortes, alucinações e sons que não existem.
+- No limite: **ciberpsicose**. O corpo se mexe sozinho, implantes podem falhar e dar choque, e só passa quando a carga cai bem (ou com o tratamento do Doc).
+- O atributo Energia aumenta o limite; Controle faz a carga baixar mais rápido.
+- A opção do jogo "Efeitos de distorção" em 0 desliga as falhas na tela.
+
+### Para testar
+- `/ucdm ripperdoc` chama o Doc na sua frente; `/ucdm implante overload` dá uma peça.
+
 ## 0.13.1 — Teclas novas, combate sem modo de batalha, esquiva e HUD
 
 ### Teclas e combate

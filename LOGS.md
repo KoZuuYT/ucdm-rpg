@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.13.1** (exportada em 2026-12-14) |
+| Versão atual | **0.14.0** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 9 passando |
-| Pendências abertas | conferir jogando: cliques de luta x mineração/pesca, sons |
+| Gametests | 11 passando |
+| Pendências abertas | conferir jogando: Doc em vila, cliques de luta x mineração/pesca, equilíbrio, sons, multiplayer |
 
 ## Pastas
 
@@ -75,7 +75,11 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - [x] 0.13.1: menu no M, habilidades em ' + 1-6 (`client/combat/SkillBar`), classe/disparo removidos, modo de
     batalha removido (regras de clique em `CombatClient.combatClick/canBlockWith`; arco só pega monstros, jogadores
     e quem está na mira), HUD de baixo a 80% (`Piece.base`), esquiva lateral nova (`Anims.sidestep`), sem vultos.
-  - [ ] 0.14.0: ciber-humano sem habilidades de nível; implantes no ripperdoc; carga neural e ciberpsicose.
+  - [x] 0.14.0: pacote `cyber/` (`Implant`, `Cyber` = implantes + carga, `Cyberware` = clínica, carga, psicose,
+    Doc nas vilas, `/ucdm ripperdoc|implante`), `client/cyber/` (`CyberClient` = falhas/alucinações, `ClinicScreen`),
+    efeito de tela `post_effect/glitch1-3` pedido via `GameRendererMixin`. Teclas 1-6: `Skill.of(player, ...)`.
+    Pele do Doc e ícones das peças são provisórios (desenhados em código). Preços/cargas PROVISÓRIOS.
+    Não conferido: o Doc nascendo numa vila de verdade, sons, multiplayer. Prints: `WW_CYBER=1`.
   - Prints curtos: `WW_MENU_CAPTURE=1` + `WW_HUD=1`.
 
 ## Menus (onde fica cada coisa)

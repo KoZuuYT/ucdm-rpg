@@ -2,6 +2,8 @@ package kmod.com.ucdmrpg;
 
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.combat.Combat;
+import kmod.com.ucdmrpg.cyber.Cyberware;
+import kmod.com.ucdmrpg.cyber.ModCyber;
 import kmod.com.ucdmrpg.particle.ModParticles;
 import kmod.com.ucdmrpg.progress.Perks;
 import kmod.com.ucdmrpg.skill.Skills;
@@ -26,6 +28,8 @@ public class UcdmRpg implements ModInitializer {
         Combat.register();
         Skills.register();
         Perks.register();
+        ModCyber.register();
+        Cyberware.register();
         LOGGER.info("UCDM RPG carregado");
     }
 

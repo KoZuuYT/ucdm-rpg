@@ -19,7 +19,8 @@
     "AvatarRendererMixin",
     "PlayerModelMixin",
     "FirstPersonAnimMixin",
-    "CameraMixin"
+    "CameraMixin",
+    "GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

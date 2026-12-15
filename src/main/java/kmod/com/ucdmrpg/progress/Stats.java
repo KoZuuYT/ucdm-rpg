@@ -57,6 +57,16 @@ public record Stats(CharacterSheet sheet, Progress progress) {
         return maxEnergy() * 0.025f * Math.max(0.5f, 1 + 0.03f * bonus(Attribute.CONTROL));
     }
 
+    /** quanta carga neural um ciber-humano aguenta antes de surtar. */
+    public float neuralCapacity() {
+        return Math.max(60, 100 + 3 * bonus(Attribute.ENERGY));
+    }
+
+    /** carga neural que se dissipa por segundo. */
+    public float neuralRecovery() {
+        return neuralCapacity() * 0.015f * Math.max(0.5f, 1 + 0.03f * bonus(Attribute.CONTROL));
+    }
+
     public float maxStamina() {
         return Math.max(60, 100 + 4 * (bonus(Attribute.RESISTANCE) + bonus(Attribute.AGILITY)));
     }

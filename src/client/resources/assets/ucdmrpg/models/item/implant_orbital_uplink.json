@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ucdmrpg:item/implant_orbital_uplink"
+  }
+}

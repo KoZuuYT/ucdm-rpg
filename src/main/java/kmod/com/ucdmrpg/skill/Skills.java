@@ -6,6 +6,8 @@ import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Fx;
 import kmod.com.ucdmrpg.combat.Move;
+import kmod.com.ucdmrpg.cyber.Cyberware;
+import kmod.com.ucdmrpg.cyber.Implant;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Stats;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -78,8 +80,12 @@ public final class Skills {
             return;
         }
         CharacterSheet sheet = player.getAttached(Characters.SHEET);
-        Skill skill = Skill.of(sheet, slot);
+        boolean cyber = Cyberware.isCyber(player);
+        Skill skill = Skill.of(player, sheet, slot);
         if (skill == null) {
+            if (cyber) {
+                player.sendOverlayMessage(Component.translatable("message.ucdmrpg.no_implant"));
+            }
             return;
         }
         ServerLevel level = player.level();
@@ -89,7 +95,7 @@ public final class Skills {
             return;
         }
         int tree = Progression.progress(player).tree();
-        boolean racial = slot < SkillTree.SKILLS;
+        boolean racial = !cyber && slot < SkillTree.SKILLS;
         if (racial && !SkillTree.has(tree, slot, SkillTree.UNLOCK)) {
             player.sendOverlayMessage(Component.translatable("message.ucdmrpg.skill_locked"));
             Fx.sound(level, player.position(), SoundEvents.CHEST_LOCKED, 0.6f, 1.4f);
@@ -103,7 +109,9 @@ public final class Skills {
         boolean swift = racial && SkillTree.has(tree, slot, SkillTree.SWIFT);
         float cost = skill.energy * (sheet.archetype().equals("sage") ? 0.8f : 1)
                 * (swift ? SkillTree.SWIFT_COST : 1);
-        if (!Progression.spendEnergy(player, cost)) {
+        // o ciber-humano não gasta energia: paga com carga neural
+        Implant implant = cyber ? Cyberware.of(player).at(slot) : null;
+        if (!cyber && !Progression.spendEnergy(player, cost)) {
             player.sendOverlayMessage(Component.translatable("message.ucdmrpg.no_energy"));
             Fx.sound(level, player.position(), SoundEvents.BEACON_DEACTIVATE, 0.5f, 1.8f);
             return;
@@ -111,9 +119,15 @@ public final class Skills {
         int wait = Math.max(6, Math.round(skill.cooldown * Progression.stats(player).cooldownFactor()
                 * (swift ? SkillTree.SWIFT_COOLDOWN : 1)));
         player.setAttached(Progression.COOLDOWNS, cooldowns.with(slot, now + wait, wait));
+        if (implant != null && Cyberware.misfire(player, implant)) {
+            return;
+        }
         boost = racial && SkillTree.has(tree, slot, SkillTree.POWER) ? SkillTree.POWER_BONUS : 1;
         cast(player, skill);
         boost = 1;
+        if (implant != null) {
+            Cyberware.strain(player, implant.load);
+        }
     }
 
     static Vec3 forward(ServerPlayer player) {

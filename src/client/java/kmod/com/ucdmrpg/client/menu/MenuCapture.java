@@ -49,7 +49,9 @@ public final class MenuCapture {
         if (!"1".equals(System.getenv("WW_MENU_CAPTURE"))) {
             return;
         }
-        if ("1".equals(System.getenv("WW_HUD"))) {
+        if ("1".equals(System.getenv("WW_CYBER"))) {
+            cyber();
+        } else if ("1".equals(System.getenv("WW_HUD"))) {
             hudAndDodge();
         } else if ("1".equals(System.getenv("WW_SKILLS"))) {
             skillsOnly();
@@ -195,6 +197,68 @@ public final class MenuCapture {
             });
             step(mc -> true, 0.8f, mc -> action(CombatPackets.DODGE, direction));
             shot(0.2f, way == 2 ? "g3_esquiva_esquerda" : "g4_esquiva_direita");
+        }
+        step(mc -> true, 1, Minecraft::stop);
+    }
+
+    /** WW_CYBER=1: um ciber-humano vai ao Doc, compra, opera, usa o implante e surta. */
+    private static void cyber() {
+        step(MenuCapture::onTitle, 7.5f, MenuCapture::single);
+        step(MenuCapture::onWorlds, 1, mc -> key(mc, InputConstants.KEY_RETURN));
+        step(mc -> mc.gui.screen() instanceof CharacterCreationScreen, 1, mc -> {
+            for (int i = 0; i < 4; i++) {
+                key(mc, InputConstants.KEY_RIGHT);
+            }
+            key(mc, InputConstants.KEY_RETURN);
+        });
+        step(mc -> mc.level != null && mc.gui.screen() == null && mc.getSingleplayerServer() != null
+                && !kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 12, mc -> server(mc, online -> {
+            var level = online.level();
+            for (int dx = -14; dx <= 14; dx++) {
+                for (int dz = -14; dz <= 14; dz++) {
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(dx, 200, dz),
+                            net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
+                }
+            }
+            online.setAttached(Characters.SHEET, new kmod.com.ucdmrpg.character.CharacterSheet("cyberhuman",
+                    "fighter", "hero", "village", ""));
+            online.teleportTo(level, 0.5, 201, 0.5, java.util.Set.of(), 0, 6, true);
+            online.getInventory().setItem(8, new ItemStack(Items.EMERALD, 64));
+            kmod.com.ucdmrpg.cyber.Cyberware.spawnDoc(level, new net.minecraft.core.BlockPos(0, 201, 3));
+        }));
+        shot(2f, "y1_doc");
+        step(mc -> true, 0.3f, mc -> {
+            for (var entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof kmod.com.ucdmrpg.cyber.Ripperdoc) {
+                    mc.gui.setScreen(new kmod.com.ucdmrpg.client.cyber.ClinicScreen(entity.getId(), null));
+                }
+            }
+        });
+        shot(1f, "y2_clinica");
+        // compra e opera o primeiro implante
+        step(mc -> true, 0.2f, mc -> clickDesign(mc, 890, 1440));
+        step(mc -> true, 0.8f, mc -> clickDesign(mc, 890, 1440));
+        shot(1.6f, "y3_cirurgia");
+        shot(3f, "y4_online");
+        step(mc -> true, 2.5f, mc -> mc.gui.setScreen(null));
+        step(mc -> true, 0.3f, mc -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            action(CombatPackets.SKILL, 0);
+        });
+        shot(0.3f, "y5_implante");
+        for (float load : new float[]{60, 85, 130}) {
+            step(mc -> true, 0.5f, mc -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                server(mc, online -> {
+                    var cyber = kmod.com.ucdmrpg.cyber.Cyberware.of(online);
+                    online.setAttached(kmod.com.ucdmrpg.cyber.Cyberware.CYBER,
+                            new kmod.com.ucdmrpg.cyber.Cyber(cyber.implants(), 0, false));
+                    kmod.com.ucdmrpg.cyber.Cyberware.strain(online, load);
+                });
+            });
+            for (int i = 0; i < 4; i++) {
+                shot(load > 100 ? 2.2f : 1.3f, "z" + (int) load + "_" + i);
+            }
         }
         step(mc -> true, 1, Minecraft::stop);
     }

@@ -3,7 +3,9 @@ package kmod.com.ucdmrpg.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.client.cyber.ClinicScreen;
 import kmod.com.ucdmrpg.client.hud.HudEditorScreen;
+import kmod.com.ucdmrpg.cyber.Cyberware;
 import kmod.com.ucdmrpg.client.menu.MenuDraw;
 import kmod.com.ucdmrpg.client.progress.SkillTreeScreen;
 import kmod.com.ucdmrpg.client.progress.TrainingScreen;
@@ -58,7 +60,8 @@ public final class Keys {
         }
         while (TREE.consumeClick()) {
             if (mc.gui.screen() == null) {
-                mc.gui.setScreen(new SkillTreeScreen(null));
+                // ciber-humano não tem árvore: vê os implantes
+                mc.gui.setScreen(Cyberware.isCyber(mc.player) ? new ClinicScreen(-1, null) : new SkillTreeScreen(null));
             }
         }
         while (HUD.consumeClick()) {

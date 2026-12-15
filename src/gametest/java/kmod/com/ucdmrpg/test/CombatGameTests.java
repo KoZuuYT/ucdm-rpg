@@ -31,7 +31,10 @@ public class CombatGameTests {
             for (int slot = 0; slot < 3; slot++) {
                 all.add(Skill.of(sheet, slot));
             }
-            check(context, all.size() == 3 && !all.contains(null), "habilidades da raça: " + race.id());
+            // o ciber-humano não aprende nada por nível
+            boolean cyber = race.id().equals("cyberhuman");
+            check(context, cyber ? all.size() == 1 && all.contains(null) : all.size() == 3 && !all.contains(null),
+                    "habilidades da raça: " + race.id());
             for (int slot = 3; slot < Skill.SLOTS; slot++) {
                 check(context, Skill.of(sheet, slot) == null, "tecla que devia estar vazia: " + slot);
             }

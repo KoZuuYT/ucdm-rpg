@@ -6,6 +6,8 @@ import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Category;
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.client.Keys;
+import kmod.com.ucdmrpg.client.cyber.ClinicScreen;
+import kmod.com.ucdmrpg.cyber.Cyberware;
 import kmod.com.ucdmrpg.client.hud.HudEditorScreen;
 import kmod.com.ucdmrpg.client.hud.HudSounds;
 import kmod.com.ucdmrpg.client.menu.MenuDraw;
@@ -135,7 +137,8 @@ public class TrainingScreen extends Screen {
         }
         if (zone == 15) {
             MenuDraw.sound(SoundEvents.BOOK_PAGE_TURN, 1.2f, 1f);
-            this.minecraft.gui.setScreen(new SkillTreeScreen(this));
+            this.minecraft.gui.setScreen(Cyberware.isCyber(this.minecraft.player) ? new ClinicScreen(-1, this)
+                    : new SkillTreeScreen(this));
             return true;
         }
         if (zone < 0 || zone > 9) {
@@ -208,7 +211,8 @@ public class TrainingScreen extends Screen {
                 Math.min(l.size(6), l.size(440) / MenuText.width(hud, 1)), 1, UiKit.PAPER);
 
         UiKit.strip(g, l.x(2320), l.y(190), l.size(560), l.size(110), u, UiKit.GOLD, this.hover[15], 0);
-        String tree = I18n.get("training.ucdmrpg.tree");
+        String tree = I18n.get(Cyberware.isCyber(this.minecraft.player) ? "clinic.ucdmrpg.body"
+                : "training.ucdmrpg.tree");
         UiKit.title(g, tree, l.x(2620) + UiKit.shift(u, this.hover[15], 0), l.y(245),
                 Math.min(l.size(6), l.size(460) / MenuText.width(tree, 1)), 1, UiKit.GOLD);
 
@@ -374,7 +378,10 @@ public class TrainingScreen extends Screen {
             case VITALITY -> I18n.get("training.ucdmrpg.effect.vitality", Math.round(stats.healthBonus()));
             case AGILITY -> I18n.get("training.ucdmrpg.effect.agility", percent(stats.speedMultiplier()),
                     percent(stats.attackSpeedMultiplier()));
-            case ENERGY -> I18n.get("training.ucdmrpg.effect.energy", Numbers.format(stats.maxEnergy()),
+            case ENERGY -> stats.sheet().race().equals(Cyberware.RACE)
+                    ? I18n.get("training.ucdmrpg.effect.neural", Numbers.format(stats.neuralCapacity()),
+                    percent(stats.skillPower() - 1))
+                    : I18n.get("training.ucdmrpg.effect.energy", Numbers.format(stats.maxEnergy()),
                     percent(stats.skillPower() - 1));
             case CONTROL -> I18n.get("training.ucdmrpg.effect.control", percent(stats.critChance()),
                     percent(1 - stats.cooldownFactor()));

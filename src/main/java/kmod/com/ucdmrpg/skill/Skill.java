@@ -49,7 +49,8 @@ public enum Skill {
     /** as três habilidades da raça, na ordem da árvore (a Beast muda a primeira pela sub-espécie). */
     public static Skill[] race(CharacterSheet sheet) {
         return switch (sheet.race()) {
-            case "cyberhuman" -> new Skill[]{OVERLOAD, RAIL_CANNON, ORBITAL_STRIKE};
+            // ciber-humano não aprende por nível: os poderes vêm dos implantes
+            case "cyberhuman" -> new Skill[]{null, null, null};
             case "demihuman" -> new Skill[]{POUNCE, CROSS_CLAWS, WILD_HUNT};
             case "beast" -> new Skill[]{switch (sheet.variant()) {
                 case "winged" -> WING_LEAP;
@@ -63,7 +64,16 @@ public enum Skill {
         };
     }
 
-    /** a habilidade da tecla, ou null quando não há nada nela. */
+    /** a habilidade da tecla para este jogador: nos ciber-humanos quem manda são os implantes. */
+    public static Skill of(net.minecraft.world.entity.LivingEntity player, CharacterSheet sheet, int slot) {
+        if (sheet.race().equals(kmod.com.ucdmrpg.cyber.Cyberware.RACE)) {
+            var implant = kmod.com.ucdmrpg.cyber.Cyberware.of(player).at(slot);
+            return implant == null ? null : implant.skill;
+        }
+        return of(sheet, slot);
+    }
+
+    /** a habilidade de raça da tecla, ou null quando não há nada nela. */
     public static Skill of(CharacterSheet sheet, int slot) {
         return slot >= 0 && slot < SkillTree.SKILLS ? race(sheet)[slot] : null;
     }

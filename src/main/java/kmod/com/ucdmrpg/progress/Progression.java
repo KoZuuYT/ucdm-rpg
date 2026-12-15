@@ -5,6 +5,7 @@ import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Attribute;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.combat.Combat;
+import kmod.com.ucdmrpg.cyber.Cyberware;
 import kmod.com.ucdmrpg.combat.Fx;
 import kmod.com.ucdmrpg.particle.ModParticles;
 import kmod.com.ucdmrpg.skill.Cooldowns;
@@ -166,7 +167,7 @@ public final class Progression {
 
     /** compra um nó da árvore de habilidades; devolve false se não podia. */
     public static boolean unlock(ServerPlayer player, int node) {
-        if (!Characters.has(player) || node < 0 || node >= SkillTree.NODES) {
+        if (!Characters.has(player) || Cyberware.isCyber(player) || node < 0 || node >= SkillTree.NODES) {
             return false;
         }
         Progress progress = progress(player);
@@ -254,7 +255,8 @@ public final class Progression {
             Combat.stance(player, false);
         }
         // acima de 50% o poder custa energia
-        if (release > Progress.DEFAULT_RELEASE) {
+        // no ciber-humano o poder liberado vira carga neural (ver Cyberware)
+        if (release > Progress.DEFAULT_RELEASE && !Cyberware.isCyber(player)) {
             energy -= (release - Progress.DEFAULT_RELEASE) * 0.12f / 20f;
             if (energy <= 0) {
                 energy = 0;
