@@ -2,6 +2,15 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.23.0 — HUD novo
+<!-- tags: hud,visual -->
+
+- HUD de baixo redesenhado: a vida virou a peça principal (barra larga, número grande) e a estamina é um fio verde colado embaixo dela, em vez de uma segunda barra igual.
+- As habilidades deixaram de ser losangos: agora são cartas inclinadas na cor de cada habilidade, com etiqueta numerada, brilho dourado quando a barra está aberta, sombra de recarga que sobe e pulso branco quando ficam prontas.
+- As etiquetas da vida e da energia também saíram do losango e ganharam a forma inclinada das cartas.
+- A moldura de todas as peças agora puxa a cor da sua raça (ciano para ciber-humano, vermelho para beast...) e vira vermelha em luta.
+- Armadura, comida e fôlego sobem um pouco para não encostar na vida maior. Se você tinha mudado o lugar das peças no editor (tecla H), pode usar "restaurar" para ver o novo arranjo.
+
 ## 0.22.0 — Peso nos golpes
 <!-- tags: combate,visual -->
 

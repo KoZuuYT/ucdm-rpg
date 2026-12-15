@@ -7,7 +7,7 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.22.0** (exportada em 2026-12-15) |
+| Versão atual | **0.23.0** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 22 passando |
@@ -102,6 +102,8 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - (2026-12-15) 0.21.1: limpeza do HUD: ToastManagerMixin bloqueia tutorial/receitas do vanilla, armadura e slots vazios só aparecem quando há o que mostrar, frases de ciberpsicose em lang (cyber.ucdmrpg.glitch.N). Próximo: 0.22.0 impacto (hit-stop, flash, números, partículas por raça); plano geral em PROPOSTA_POLIMENTO.md.
 
 - (2026-12-15) 0.22.0: impacto: Impact (main) manda Fx.NUMBER no AFTER_DAMAGE; client/vfx/Impact faz hit-stop (PlayerAnims.hold), soco de câmera/FOV (CameraMixin), clarão e números projetados em tela. Partículas por raça via Skill.particle()/particleFor(cor). Teste ImpactGameTests. Hit-stop só segura animações do mod (corpo de mobs vanilla não congela).
+
+- (2026-12-15) 0.23.0: HUD: vida grande + estamina em fio (RpgHud.health), emblem() inclinado, habilidades em cartas (card/CARD_W), rim() puxa raceTint, Piece HEALTH 116x21 e armadura/comida/ar mais altos. Próximo: 0.24.0 habilidades de classe e nomes.
 
 ## Menus (onde fica cada coisa)
 

@@ -44,6 +44,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class RpgHud {
     private static final int SLOT = 22;
+    private static final float CARD_W = 27;
+    private static final float CARD_H = 22;
 
     /** onde uma peça está na tela agora: centro, pixels por unidade e giro (graus). */
     public record Spot(float x, float y, float px, float rotation) {
@@ -67,6 +69,7 @@ public final class RpgHud {
     private static float selectTime;
     private static int lastSelected = -1;
     private static float battle;
+    private static int raceTint = 0x8C7E98;
     private static float barOpen;
     private static float shownLoad;
     private static final float[] ready = new float[Skill.SLOTS];
@@ -206,6 +209,7 @@ public final class RpgHud {
         if (sheet == null) {
             return;
         }
+        raceTint = race(sheet).color();
         update(player, stats, delta);
         boolean survival = preview || mc.gameMode != null && mc.gameMode.canHurtPlayer();
         Font font = mc.font;
@@ -338,8 +342,9 @@ public final class RpgHud {
         return value + (target - value) * (1 - (float) Math.exp(-speed * delta));
     }
 
+    /** a moldura de todas as peças puxa a cor da raça; em luta ela vira vermelha. */
     private static int rim() {
-        return UiKit.mix(0x8C7E98, UiKit.RED, battle);
+        return UiKit.mix(UiKit.mix(0x8C7E98, raceTint, 0.55f), UiKit.RED, battle);
     }
 
     // ------------------------------------------------------------------ ficha e poder
@@ -431,13 +436,16 @@ public final class RpgHud {
 
     // ------------------------------------------------------------------ vida, energia, armadura, fome, ar
 
+    /** etiqueta inclinada da barra (ícone sobre a cor da peça): sombra dura, tinta, cor e miolo escuro. */
     private static void emblem(GuiGraphicsExtractor g, float cx, float cy, int color, String icon, float grow) {
-        // losango em recorte: sombra dura, tinta, cor chapada e miolo escuro
-        HudStyle.diamond(g, cx + 1.3f, cy + 1.6f, 10 + grow, UiKit.solid(HudStyle.shade(color, -0.7f)),
-                UiKit.solid(HudStyle.shade(color, -0.7f)));
-        HudStyle.diamond(g, cx, cy, 10 + grow, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
-        HudStyle.diamond(g, cx, cy, 8.6f + grow, UiKit.solid(color), UiKit.solid(color));
-        HudStyle.diamond(g, cx, cy, 7f + grow, UiKit.solid(HudStyle.shade(color, -0.8f)),
+        float w = 12 + grow * 2;
+        float h = 14 + grow * 2;
+        float x = cx - w / 2 - 1.5f;
+        float y = cy - h / 2;
+        UiKit.polygon(g, UiKit.slanted(x + 1.3f, y + 1.6f, w, h, 3), UiKit.solid(HudStyle.shade(color, -0.7f)));
+        UiKit.polygon(g, UiKit.slanted(x - 1, y - 1, w + 2, h + 2, 3), UiKit.solid(UiKit.INK));
+        UiKit.polygon(g, UiKit.slanted(x, y, w, h, 3), UiKit.solid(color));
+        UiKit.polygon(g, UiKit.slanted(x + 1.3f, y + 1.3f, w - 2.6f, h - 2.6f, 2.4f),
                 UiKit.solid(HudStyle.shade(color, -0.8f)));
         HudStyle.image(g, HudStyle.icon(icon), cx, cy, 9, 9, 11, 11);
     }
@@ -451,21 +459,25 @@ public final class RpgHud {
         float shake = hurt > 0.05f ? Mth.sin(t * 80) * hurt * 1.6f : 0;
         g.pose().pushMatrix();
         g.pose().translate(0, shake);
-        HudStyle.plate(g, 8, 1, 86, 12, 3, low ? UiKit.RED : rim());
-        HudStyle.gauge(g, 10.5f, 3, 81, 8, 2, shownHealth, ghostHealth, color, t, false);
+        // a vida é a peça principal: larga e alta; a estamina é um fio colado embaixo dela
+        HudStyle.plate(g, 12, 0, 102, 17, 3, low ? UiKit.RED : rim());
+        HudStyle.gauge(g, 15, 2.2f, 96, 12.6f, 2.5f, shownHealth, ghostHealth, color, t, false);
         if (healed > 0.05f) {
-            UiKit.polygon(g, UiKit.slanted(10.5f, 3, 81 * shownHealth, 8, 2),
+            UiKit.polygon(g, UiKit.slanted(15, 2.2f, 96 * shownHealth, 12.6f, 2.5f),
                     (int) (healed * 110) << 24 | 0x9CFF8A);
         }
         String value = Numbers.format(Math.ceil(player.getHealth())) + " / "
                 + Numbers.format(Math.ceil(player.getMaxHealth()));
         if (player.getAbsorptionAmount() > 0) {
-            UiKit.polygon(g, UiKit.slanted(10.5f, 9, 81 * Math.min(1, player.getAbsorptionAmount()
-                    / player.getMaxHealth()), 2, 0.5f), 0xFFFFD040);
+            UiKit.polygon(g, UiKit.slanted(15, 11.6f, 96 * Math.min(1, player.getAbsorptionAmount()
+                    / player.getMaxHealth()), 3, 0.5f), 0xFFFFD040);
             value += " +" + Numbers.format(Math.ceil(player.getAbsorptionAmount()));
         }
-        HudStyle.text(g, px, value, 53, 3.5f, UiKit.PAPER, 1, 0.5f);
-        emblem(g, 8, 7, 0xEE2D2A, "vitality", hurt * 1.5f);
+        HudStyle.text(g, px, value, 64, 4f, UiKit.PAPER, 1.34f, 0.5f);
+        boolean tired = shownStamina < 0.25f;
+        int tone = tired ? UiKit.mix(0xEE4A3A, 0xFFB090, 0.5f + 0.5f * Mth.sin(t * 10)) : 0x8FE06A;
+        HudStyle.gauge(g, 16.5f, 18.6f, 92, 2.6f, 1f, shownStamina, 0, tone, t, false);
+        emblem(g, 6, 8, 0xEE2D2A, "vitality", hurt * 1.5f);
         g.pose().popMatrix();
     }
 
@@ -627,6 +639,20 @@ public final class RpgHud {
 
     // ------------------------------------------------------------------ habilidades
 
+    /** uma carta de habilidade: sombra dura na cor dela, tinta, moldura (clara quando pode usar) e miolo em dois tons. */
+    private static void card(GuiGraphicsExtractor g, float x, float y, int color, boolean glow, float life) {
+        float slant = 4;
+        UiKit.polygon(g, UiKit.slanted(x + 1.6f, y + 2f, CARD_W, CARD_H, slant),
+                UiKit.solid(HudStyle.shade(color, -0.75f)));
+        UiKit.polygon(g, UiKit.slanted(x - 1.2f, y - 1.2f, CARD_W + 2.4f, CARD_H + 2.4f, slant), UiKit.solid(UiKit.INK));
+        UiKit.polygon(g, UiKit.slanted(x, y, CARD_W, CARD_H, slant),
+                glow ? UiKit.solid(UiKit.GOLD) : life >= 1 ? 0xFFF4EFFA : UiKit.solid(HudStyle.shade(color, -0.5f)));
+        UiKit.polygon(g, UiKit.slanted(x + 1.3f, y + 1.3f, CARD_W - 2.6f, CARD_H - 2.6f, slant * 0.9f),
+                UiKit.solid(HudStyle.shade(color, life >= 1 ? -0.6f : -0.85f)));
+        UiKit.polygon(g, UiKit.slanted(x + 1.3f, y + CARD_H * 0.62f, CARD_W - 2.6f, CARD_H * 0.38f - 1.3f, slant * 0.4f),
+                UiKit.solid(HudStyle.shade(color, life >= 1 ? -0.78f : -0.92f)));
+    }
+
     private static void skills(GuiGraphicsExtractor g, float px, LocalPlayer player, CharacterSheet sheet, float delta,
                                boolean preview, float t) {
         Cooldowns cooldowns = Progression.cooldowns(player);
@@ -649,63 +675,50 @@ public final class RpgHud {
             }
             lastLeft[i] = left;
             ready[i] = Math.max(0, ready[i] - 2 * delta);
-            // em favo: 1 a 3 em cima, 4 a 6 embaixo, encaixadas
+            // duas fileiras de cartas, a de baixo deslocada para o lado (1 a 3 em cima, 4 a 6 embaixo)
             boolean top = i < 3;
-            float cx = top ? 17 + i * 33 : 33.5f + (i - 3) * 33;
-            float y = top ? 24 : 46;
-            // com a barra aberta, cada peça salta em sequência
+            float x = top ? 3 + i * 31 : 18 + (i - 3) * 31;
+            float y = top ? 10 : 36;
+            // com a barra aberta, cada carta salta em sequência
             float hop = barOpen * (2.5f + Mth.sin(t * 6 - i * 0.7f) * 0.8f);
             y -= hop;
             boolean locked = !cyber && skill != null && !SkillTree.has(tree, i, SkillTree.UNLOCK);
             float cost = skill == null || cyber ? 0 : skill.energy
                     * (SkillTree.has(tree, i, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
             boolean can = skill != null && !locked && left <= 0 && vitals.energy() >= cost;
-            float grow = ready[i] * 3 + barOpen * (can ? 1 : 0);
             if (skill == null) {
                 if (!preview && barOpen < 0.05f) {
                     continue;
                 }
-                HudStyle.diamond(g, cx, y, 11, 0x80080410, 0x80080410);
-                HudStyle.diamond(g, cx, y, 9, 0x60453858, 0x60241A30);
+                card(g, x, y, 0x453858, false, 0.4f);
             } else {
                 if (ready[i] > 0) {
-                    float r = 15 + (1 - ready[i]) * 9;
-                    HudStyle.diamond(g, cx, y, r, (int) (ready[i] * 150) << 24 | 0xFFFFFF,
-                            (int) (ready[i] * 150) << 24 | skill.color);
+                    float grow = (1 - ready[i]) * 5;
+                    UiKit.polygon(g, UiKit.slanted(x - grow, y - grow, CARD_W + grow * 2, CARD_H + grow * 2, 4),
+                            (int) (ready[i] * 170) << 24 | 0xFFFFFF);
                 }
-                if (can && barOpen > 0.05f) {
-                    HudStyle.diamond(g, cx, y, 17.5f, (int) (barOpen * 130) << 24 | UiKit.GOLD,
-                            (int) (barOpen * 60) << 24 | UiKit.GOLD);
-                }
-                HudStyle.diamond(g, cx + 1.2f, y + 2, 15.5f + grow, 0x90050208, 0x90050208);
-                HudStyle.diamond(g, cx, y, 15.5f + grow, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
-                HudStyle.diamond(g, cx, y, 14.3f + grow, UiKit.solid(can ? 0xF4EFFA : 0x7A6C8C),
-                        UiKit.solid(can ? 0x8C7E98 : 0x453858));
-                HudStyle.diamond(g, cx, y, 12.6f + grow, UiKit.solid(HudStyle.shade(skill.color, can ? -0.15f : -0.75f)),
-                        UiKit.solid(HudStyle.shade(skill.color, can ? -0.65f : -0.9f)));
+                int base = locked ? 0x4A3E5C : skill.color;
+                card(g, x, y, base, can && barOpen > 0.05f, can ? 1 : 0.55f);
                 String icon = locked ? "locked" : skill.key();
                 float size = locked ? 11 : 15;
-                HudStyle.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/skill/" + icon + ".png"), cx, y, size, size,
-                        16, 16);
+                HudStyle.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/skill/" + icon + ".png"),
+                        x + CARD_W / 2 + 2, y + CARD_H / 2, size, size, 16, 16);
                 if (left > 0) {
-                    // a sombra da recarga encolhe de cima para baixo
-                    float r = 12.6f;
-                    float edge = y - r + 2 * r * (1 - left);
-                    float half = r - Math.abs(edge - y);
-                    float[] shade = edge < y
-                            ? new float[]{cx - half, edge, cx + half, edge, cx + r, y, cx, y + r, cx - r, y}
-                            : new float[]{cx - half, edge, cx + half, edge, cx, y + r};
-                    UiKit.polygon(g, shade, 0xC8000000);
+                    // a sombra da recarga sobe: some de baixo para cima, na inclinação da carta
+                    float f = left;
+                    UiKit.polygon(g, new float[]{x + 4, y, x + CARD_W + 4, y,
+                            x + CARD_W + 4 * (1 - f), y + CARD_H * f, x + 4 * (1 - f), y + CARD_H * f}, 0xC8000000);
                     String seconds = Integer.toString(Mth.ceil((cooldowns.ready().get(i) - time) / 20f));
-                    HudStyle.text(g, px, seconds, cx, y - 5, UiKit.PAPER, 1.34f, 0.5f);
+                    HudStyle.text(g, px, seconds, x + CARD_W / 2 + 2, y + 6, UiKit.PAPER, 1.34f, 0.5f);
                 } else if (!can && !locked) {
-                    HudStyle.text(g, px, Integer.toString(Mth.ceil(cost)), cx, y + 4, 0xFF7A70, 0.84f, 0.5f);
+                    HudStyle.text(g, px, Integer.toString(Mth.ceil(cost)), x + CARD_W / 2 + 2, y + CARD_H - 8,
+                            0xFF7A70, 0.84f, 0.5f);
                 }
             }
-            float plate = top ? -hop : 58 - hop;
-            HudStyle.plate(g, cx - 6, plate, 10, 9.5f, 2, barOpen > 0.5f && skill != null ? UiKit.GOLD : 0x6C6078);
-            HudStyle.text(g, px, Integer.toString(i + 1), cx, plate + 1.2f,
-                    barOpen > 0.5f && skill != null ? UiKit.GOLD : UiKit.MUTED, 1, 0.5f);
+            boolean lit = barOpen > 0.5f && skill != null;
+            HudStyle.plate(g, x - 2.5f, y - 4, 9, 8.5f, 2, lit ? UiKit.GOLD : 0x6C6078);
+            HudStyle.text(g, px, Integer.toString(i + 1), x + 2, y - 3,
+                    lit ? UiKit.GOLD : UiKit.MUTED, 1, 0.5f);
         }
         // a tecla que abre a barra
         String key = Keys.SKILL_BAR.getTranslatedKeyMessage().getString();
