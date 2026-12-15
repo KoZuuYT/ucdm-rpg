@@ -2,6 +2,15 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.21.1 — Limpeza do HUD
+<!-- tags: hud -->
+
+- O tutorial do Minecraft ("Mova-se com W, A, S e D") e os avisos de "receitas novas" não aparecem mais por cima do HUD.
+- A linha de armadura só aparece quando você tem armadura; antes eram 10 silhuetas pretas paradas na tela.
+- Os espaços de habilidade vazios (4 a 6) sumiram do canto da tela; aparecem quando você abre a barra com a tecla de habilidades.
+- "Poder" na tela ficou num roxo mais claro, mais fácil de ler.
+- As frases de falha neural do ciber-humano agora seguem o idioma do jogo.
+
 ## 0.21.0 — Painel do herói, mundo e novidades
 <!-- tags: menu,interface -->
 

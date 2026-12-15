@@ -1,4 +1,11 @@
 {
+  "cyber.ucdmrpg.glitch.0": "ERROR 0x7F",
+  "cyber.ucdmrpg.glitch.1": "SIGNAL LOST",
+  "cyber.ucdmrpg.glitch.2": "WHO'S THERE?",
+  "cyber.ucdmrpg.glitch.3": "IT'S NOT REAL",
+  "cyber.ucdmrpg.glitch.4": "THEY SEE YOU",
+  "cyber.ucdmrpg.glitch.5": "REBOOT",
+  "cyber.ucdmrpg.glitch.6": "NEURAL FAULT",
   "menu.ucdmrpg.options": "Options",
   "menu.ucdmrpg.essential": "Essential",
   "menu.ucdmrpg.quit": "Quit game",

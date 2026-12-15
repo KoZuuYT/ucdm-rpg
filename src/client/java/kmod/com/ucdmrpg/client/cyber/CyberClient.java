@@ -203,8 +203,10 @@ public final class CyberClient {
                         0x90000000 | colors[random.nextInt(colors.length)]);
             }
             if (stage >= 2) {
-                String[] lines = {"ERRO 0x7F", "SINAL PERDIDO", "QUEM ESTÁ AÍ?", "NÃO É REAL", "ELES TE VEEM",
-                        "REINICIE", "FALHA NEURAL"};
+                String[] lines = new String[7];
+                for (int i = 0; i < lines.length; i++) {
+                    lines[i] = net.minecraft.client.resources.language.I18n.get("cyber.ucdmrpg.glitch." + i);
+                }
                 for (int i = 0; i < stage - 1; i++) {
                     g.text(mc.font, Caps.of(lines[random.nextInt(stage == 3 ? lines.length : 2)]),
                             random.nextInt(Math.max(1, w - 80)), random.nextInt(Math.max(1, h - 20)),

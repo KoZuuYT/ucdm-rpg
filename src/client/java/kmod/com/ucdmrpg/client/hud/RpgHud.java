@@ -218,7 +218,9 @@ public final class RpgHud {
         if (survival) {
             piece(g, Piece.HEALTH, preview, px -> health(g, px, player, t));
             piece(g, Piece.ENERGY, preview, px -> energy(g, px, player, stats, t));
-            piece(g, Piece.ARMOR, preview, px -> armor(g, px, player, stats));
+            if (preview || player.getArmorValue() > 0) {
+                piece(g, Piece.ARMOR, preview, px -> armor(g, px, player, stats));
+            }
             piece(g, Piece.FOOD, preview, px -> food(g, px, player, t));
             if (preview || player.getAirSupply() < player.getMaxAirSupply()) {
                 piece(g, Piece.AIR, preview, px -> air(g, px, player, t));
@@ -420,7 +422,7 @@ public final class RpgHud {
         }
         // marca dos 50%: acima disso o poder gasta energia
         UiKit.polygon(g, new float[]{85.5f, 0, 92.5f, 0, 89, 5}, UiKit.solid(UiKit.PAPER));
-        HudStyle.text(g, px, I18n.get("hud.ucdmrpg.power", Numbers.format(stats.power())), 36, 19, UiKit.RUNE, 1, 0);
+        HudStyle.text(g, px, I18n.get("hud.ucdmrpg.power", Numbers.format(stats.power())), 36, 19, 0xE2CBFF, 1, 0);
         if (over) {
             HudStyle.text(g, px, I18n.get("hud.ucdmrpg.overdrive"), 36, 28, UiKit.GOLD, 0.84f, 0);
         }
@@ -659,6 +661,9 @@ public final class RpgHud {
             boolean can = skill != null && !locked && left <= 0 && vitals.energy() >= cost;
             float grow = ready[i] * 3 + barOpen * (can ? 1 : 0);
             if (skill == null) {
+                if (!preview && barOpen < 0.05f) {
+                    continue;
+                }
                 HudStyle.diamond(g, cx, y, 11, 0x80080410, 0x80080410);
                 HudStyle.diamond(g, cx, y, 9, 0x60453858, 0x60241A30);
             } else {

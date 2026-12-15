@@ -20,7 +20,8 @@
     "PlayerModelMixin",
     "FirstPersonAnimMixin",
     "CameraMixin",
-    "GameRendererMixin"
+    "GameRendererMixin",
+    "ToastManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
