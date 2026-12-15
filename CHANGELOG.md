@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.19.0 — Habilidades com preparo
+<!-- tags: habilidades -->
+
+- **Toda habilidade tem um preparo visível**, com barra na tela e aviso na placa do alvo travado. Dá para reagir.
+- **Apanhar no preparo cancela** e devolve metade da recarga; esquivar também desiste. As supremas (3ª) só param com golpe forte.
+- **Emendada num golpe que acertou**, a habilidade sai na metade do tempo.
+- **Ajustes:** Caçada Selvagem perdeu a imunidade; Limite dura menos e não dá resistência; a Prisão de Bolha é curta e sai apertando a esquiva; Dreno e Legião curam menos contra jogadores.
+
 ## 0.18.0 — Luta à distância
 <!-- tags: combate -->
 

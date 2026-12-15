@@ -363,6 +363,8 @@ public final class CombatClient {
                 (payload, context) -> CombatHud.hits(payload));
         ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Callout.TYPE,
                 (payload, context) -> CombatHud.callout(payload.kind()));
+        ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Casting.TYPE,
+                (payload, context) -> CombatHud.casting(payload));
         ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Reveal.TYPE, (payload, context) -> {
             var level = context.client().level;
             if (level != null) {

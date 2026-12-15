@@ -133,11 +133,10 @@ final class RaceSkills {
             }
             case LIMIT_BREAK -> {
                 Combat.animate(player, Move.RAISE);
-                int time = (int) (240 * boost);
+                int time = (int) (160 * boost);
                 effect(player, new MobEffectInstance(MobEffects.SPEED, time, 1));
                 effect(player, new MobEffectInstance(MobEffects.STRENGTH, time, 1));
                 effect(player, new MobEffectInstance(MobEffects.HASTE, time, 1));
-                effect(player, new MobEffectInstance(MobEffects.RESISTANCE, time, 0));
                 Progression.refundStamina(player, 500);
                 Skills.channel(player, skill, time);
                 Fx.PILLAR.send(level, 0, pos, Vec3.ZERO, skill.color, 1.6f, 24);
@@ -149,15 +148,15 @@ final class RaceSkills {
             }
             case RAIL_CANNON -> {
                 Combat.animate(player, Move.AIM);
-                Skills.channel(player, skill, 12);
-                Fx.CHARGE.send(level, id, pos, Vec3.ZERO, skill.color, 1.2f, 10);
+                Skills.channel(player, skill, 3);
+                Fx.CHARGE.send(level, id, pos, Vec3.ZERO, skill.color, 1.2f, 2);
                 Fx.sound(level, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1f, 1.9f);
             }
             case ORBITAL_STRIKE -> {
                 Combat.animate(player, Move.RAISE);
-                Skills.Channel channel = Skills.channel(player, skill, 32);
+                Skills.Channel channel = Skills.channel(player, skill, 20);
                 channel.spot = aimed(player, 32);
-                Fx.SIGIL.send(level, 0, channel.spot, Vec3.ZERO, skill.color, 4.5f, 30);
+                Fx.SIGIL.send(level, 0, channel.spot, Vec3.ZERO, skill.color, 4.5f, 18);
                 Fx.sound(level, pos, SoundEvents.BEACON_ACTIVATE, 0.8f, 2f);
                 Fx.sound(level, channel.spot, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.4f, 0.7f);
             }
@@ -180,7 +179,6 @@ final class RaceSkills {
                 int most = Math.min(targets.size(), boost > 1 ? 7 : 5);
                 Skills.Channel channel = Skills.channel(player, skill, most * 5 + 1);
                 channel.targets.addAll(targets.subList(0, most));
-                effect(player, new MobEffectInstance(MobEffects.RESISTANCE, most * 5 + 10, 4, false, false));
                 effect(player, new MobEffectInstance(MobEffects.SPEED, 80, 1, false, false));
                 Fx.sound(level, pos, SoundEvents.FOX_SCREECH, 0.8f, 1f);
                 Fx.particles(level, ModParticles.PAW, chest, 16, 0.6, 0.1);
@@ -208,7 +206,7 @@ final class RaceSkills {
             case BUBBLE_PRISON -> {
                 Combat.animate(player, Move.CAST);
                 List<LivingEntity> targets = ahead(player, BUBBLE_RANGE, 0.7);
-                Skills.Channel channel = Skills.channel(player, skill, (int) (60 * boost));
+                Skills.Channel channel = Skills.channel(player, skill, (int) (25 * boost));
                 for (LivingEntity target : targets.subList(0, Math.min(3, targets.size()))) {
                     if (target.getMaxHealth() > 150) {
                         continue;
@@ -254,8 +252,8 @@ final class RaceSkills {
             }
             case SONIC_BOOM -> {
                 Combat.animate(player, Move.AIM);
-                Skills.channel(player, skill, 14);
-                Fx.CHARGE.send(level, id, pos, Vec3.ZERO, skill.color, 1.2f, 12);
+                Skills.channel(player, skill, 3);
+                Fx.CHARGE.send(level, id, pos, Vec3.ZERO, skill.color, 1.2f, 2);
                 Fx.sound(level, pos, SoundEvents.WARDEN_SONIC_CHARGE, 1f, 1.4f);
             }
             case SCULK_ERUPTION -> {
@@ -289,23 +287,23 @@ final class RaceSkills {
                 }
             }
             case RAIL_CANNON -> {
-                if (tick == 10) {
+                if (tick == 1) {
                     rail(player, skill);
                     return true;
                 }
             }
             case SONIC_BOOM -> {
-                if (tick == 12) {
+                if (tick == 1) {
                     boom(player, skill);
                     return true;
                 }
             }
             case ORBITAL_STRIKE -> {
-                if (tick == 24) {
+                if (tick == 12) {
                     Fx.PILLAR.send(level, 0, channel.spot, Vec3.ZERO, skill.color, 3.5f, 20);
                     Fx.sound(level, channel.spot, SoundEvents.TRIDENT_THUNDER.value(), 2f, 1.2f);
                 }
-                if (tick == 28) {
+                if (tick == 16) {
                     for (LivingEntity target : foes(player, channel.spot.add(0, 1, 0), 4.5)) {
                         Skills.harm(player, target, Skills.power(player, 20), channel.spot, 1.4);
                         target.igniteForSeconds(3);
@@ -369,11 +367,12 @@ final class RaceSkills {
             }
             case BUBBLE_PRISON -> {
                 boolean pop = tick >= channel.duration - 1;
+                // quem se debateu até soltar já saiu da lista
                 for (LivingEntity target : channel.targets) {
                     if (!target.isAlive()) {
                         continue;
                     }
-                    double rise = tick < 14 ? 0.11 : Math.sin(tick * 0.3) * 0.02;
+                    double rise = tick < 10 ? 0.14 : Math.sin(tick * 0.3) * 0.02;
                     Combat.push(target, new Vec3(0, rise, 0));
                     target.resetFallDistance();
                     if (tick % 8 == 0) {
@@ -444,7 +443,7 @@ final class RaceSkills {
                         Vec3 from = chest.add(Math.cos(angle) * 1.1, 0.5, Math.sin(angle) * 1.1);
                         Fx.SOUL.send(level, 0, from, chest(target).subtract(from), skill.color, 1, 7);
                         Skills.harm(player, target, Skills.power(player, 5), pos, 0.2);
-                        player.heal(1);
+                        player.heal(target instanceof Player ? 0.5f : 1);
                         Fx.particles(level, ParticleTypes.SOUL, chest(target), 3, 0.3, 0.03);
                         Fx.sound(level, from, SoundEvents.VEX_CHARGE, 0.5f, 0.7f);
                     });

@@ -134,6 +134,19 @@ public final class CombatPackets {
         }
     }
 
+    /** alguém começou (ou, com ticks 0, parou) de preparar uma habilidade. */
+    public record Casting(int entity, int skill, int ticks) implements CustomPacketPayload {
+        public static final Type<Casting> TYPE = new Type<>(UcdmRpg.id("casting"));
+        public static final StreamCodec<ByteBuf, Casting> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Casting::entity, ByteBufCodecs.VAR_INT, Casting::skill,
+                ByteBufCodecs.VAR_INT, Casting::ticks, Casting::new);
+
+        @Override
+        public Type<Casting> type() {
+            return TYPE;
+        }
+    }
+
     private CombatPackets() {
     }
 }

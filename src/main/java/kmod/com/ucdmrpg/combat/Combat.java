@@ -114,6 +114,9 @@ public final class Combat {
         /** o golpe em andamento acertou: pode ser cortado numa habilidade. */
         boolean confirmed;
         int bufferedSkill = -1;
+        boolean comboCancel;
+        /** recuperação depois de uma habilidade. */
+        long lockUntil;
         /** golpe que está acertando agora (para a defesa do alvo saber o que veio). */
         Move striking;
     }
@@ -232,7 +235,8 @@ public final class Combat {
      */
     public static boolean cancelForSkill(ServerPlayer player, int slot) {
         State state = state(player);
-        if (state.blocking || state.charging) {
+        state.comboCancel = false;
+        if (state.blocking || state.charging || busy(player)) {
             return false;
         }
         if (state.move == null) {
@@ -242,10 +246,29 @@ public final class Combat {
             state.move = null;
             state.queued = false;
             state.comboUntil = player.level().getGameTime() + 30;
+            state.comboCancel = true;
             return true;
         }
         state.bufferedSkill = slot;
         return false;
+    }
+
+    /** preparando uma habilidade ou se recuperando dela. */
+    public static boolean busy(LivingEntity entity) {
+        State state = STATES.get(entity.getUUID());
+        return Skills.casting(entity) || state != null && entity.level().getGameTime() < state.lockUntil;
+    }
+
+    public static void lock(LivingEntity entity, int ticks) {
+        state(entity).lockUntil = entity.level().getGameTime() + ticks;
+    }
+
+    /** a habilidade que vai sair foi emendada num golpe? */
+    public static boolean consumeCancel(LivingEntity entity) {
+        State state = state(entity);
+        boolean cancel = state.comboCancel;
+        state.comboCancel = false;
+        return cancel;
     }
 
     public static boolean stunned(LivingEntity entity) {
@@ -307,11 +330,11 @@ public final class Combat {
             return;
         }
         State state = state(player);
-        if (state.blocking || state.charging) {
+        if (state.blocking || state.charging || Skills.casting(player)) {
             return;
         }
         long now = player.level().getGameTime();
-        if (now < state.stunUntil) {
+        if (now < state.stunUntil || now < state.lockUntil) {
             state.bufferedAt = now;
             return;
         }
@@ -359,7 +382,7 @@ public final class Combat {
 
     public static void charge(ServerPlayer player) {
         State state = state(player);
-        if (!canAct(player) || state.blocking || stunned(player)) {
+        if (!canAct(player) || state.blocking || stunned(player) || busy(player)) {
             return;
         }
         state.charging = true;
@@ -542,7 +565,8 @@ public final class Combat {
                     new CombatPackets.Hits(target.getId(), state.taken, state.takenDamage));
         }
         state.takenUntil = now + 30;
-        if (now < state.guardedUntil) {
+        // preparando uma suprema, golpe leve não interrompe
+        if (now < state.guardedUntil || ticks < HITSTUN_HEAVY && Skills.armored(target)) {
             return;
         }
         stun(target, ticks, Move.FLINCH);
@@ -562,6 +586,9 @@ public final class Combat {
         }
         State state = state(target);
         long now = target.level().getGameTime();
+        if (target instanceof ServerPlayer player) {
+            Skills.interrupt(player, ticks >= HITSTUN_HEAVY);
+        }
         state.stunUntil = Math.max(state.stunUntil, now + ticks);
         state.move = null;
         state.queued = false;
@@ -610,7 +637,7 @@ public final class Combat {
 
     public static void block(ServerPlayer player, boolean wanted) {
         State state = state(player);
-        boolean blocking = wanted && canAct(player) && !stunned(player) && state.posture > 0;
+        boolean blocking = wanted && canAct(player) && !stunned(player) && !busy(player) && state.posture > 0;
         if (blocking == state.blocking) {
             return;
         }
@@ -630,6 +657,10 @@ public final class Combat {
         if (!canAct(player) || player.isPassenger()) {
             return;
         }
+        // preso na bolha, a tecla serve para se debater
+        if (Skills.struggle(player)) {
+            return;
+        }
         if (stunned(player)) {
             burst(player);
             return;
@@ -646,6 +677,8 @@ public final class Combat {
         state.dodgeCooldown = DODGE_WAIT;
         state.perfectUsed = false;
         state.countered = false;
+        // esquivar desiste da habilidade que estava preparando
+        Skills.interrupt(player, true);
         setBlocking(player, false);
         state.charging = false;
         state.move = null;
@@ -846,7 +879,7 @@ public final class Combat {
         }
         if (state.move == null) {
             // comando guardado enquanto estava atordoado
-            if (now >= state.stunUntil && now - state.bufferedAt <= BUFFER) {
+            if (now >= state.stunUntil && now >= state.lockUntil && now - state.bufferedAt <= BUFFER) {
                 light(player);
             }
             return;
@@ -915,6 +948,7 @@ public final class Combat {
         PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Status.TYPE, CombatPackets.Status.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Hits.TYPE, CombatPackets.Hits.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Callout.TYPE, CombatPackets.Callout.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Casting.TYPE, CombatPackets.Casting.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(CombatPackets.Action.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();

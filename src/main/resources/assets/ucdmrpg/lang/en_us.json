@@ -339,5 +339,6 @@
   "hud.ucdmrpg.piece.target": "Locked target",
   "combat.ucdmrpg.broken": "Guard broken",
   "combat.ucdmrpg.call.6": "Perfect shot",
-  "combat.ucdmrpg.call.7": "Headshot!"
+  "combat.ucdmrpg.call.7": "Headshot!",
+  "hud.ucdmrpg.piece.cast": "Skill wind-up"
 }

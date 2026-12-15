@@ -80,6 +80,7 @@ public class SkillTreeGameTests {
                     for (int slot = 0; slot < SkillTree.SKILLS; slot++) {
                         Skills.use(player, slot);
                         check(context, Progression.cooldowns(player).ready().get(slot) > 0, "implante não usado");
+                        Skills.finishCast(player);
                     }
                     return;
                 }
@@ -91,6 +92,7 @@ public class SkillTreeGameTests {
                     check(context, Progression.cooldowns(player).ready().get(slot) > 0,
                             "não usou: " + Skill.of(player.getAttached(Characters.SHEET), slot));
                     player.setAttached(Progression.VITALS, new Vitals(3000, 500));
+                    Skills.finishCast(player);
                 }
             });
             context.runAfterDelay((long) (i + 1) * step - 5, () -> {

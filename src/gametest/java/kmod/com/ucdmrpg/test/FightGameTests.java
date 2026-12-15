@@ -179,6 +179,31 @@ public class FightGameTests {
         });
     }
 
+    @GameTest
+    public void preparo(GameTestHelper context) {
+        ServerPlayer player = fighter(context, "human");
+        player.setAttached(kmod.com.ucdmrpg.progress.Progression.PROGRESS,
+                new kmod.com.ucdmrpg.progress.Progress(java.util.Collections.nCopies(6, 0), 0, 50, 511));
+        kmod.com.ucdmrpg.skill.Skills.use(player, 0);
+        check(context, kmod.com.ucdmrpg.skill.Skills.casting(player), "a habilidade saiu sem preparo");
+        Combat.light(player);
+        check(context, Combat.current(player) == null, "atacou preparando");
+        Combat.hitReaction(player, 6, false);
+        check(context, !kmod.com.ucdmrpg.skill.Skills.casting(player), "o golpe não interrompeu");
+        // a suprema aguenta golpe leve, mas não o forte
+        ServerPlayer other = fighter(context, "human");
+        other.setAttached(kmod.com.ucdmrpg.progress.Progression.PROGRESS,
+                new kmod.com.ucdmrpg.progress.Progress(java.util.Collections.nCopies(6, 0), 0, 50, 511));
+        kmod.com.ucdmrpg.skill.Skills.use(other, 2);
+        Combat.hitReaction(other, 6, false);
+        check(context, kmod.com.ucdmrpg.skill.Skills.casting(other), "golpe leve cancelou a suprema");
+        Combat.hitReaction(other, 12, true);
+        check(context, !kmod.com.ucdmrpg.skill.Skills.casting(other), "golpe forte não cancelou a suprema");
+        player.discard();
+        other.discard();
+        context.succeed();
+    }
+
     private static void check(GameTestHelper context, boolean ok, String message) {
         context.assertTrue(ok, Component.literal(message));
     }

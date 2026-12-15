@@ -339,5 +339,6 @@
   "hud.ucdmrpg.piece.target": "Alvo travado",
   "combat.ucdmrpg.broken": "Guarda quebrada",
   "combat.ucdmrpg.call.6": "Tiro perfeito",
-  "combat.ucdmrpg.call.7": "Na cabeça!"
+  "combat.ucdmrpg.call.7": "Na cabeça!",
+  "hud.ucdmrpg.piece.cast": "Preparo de habilidade"
 }

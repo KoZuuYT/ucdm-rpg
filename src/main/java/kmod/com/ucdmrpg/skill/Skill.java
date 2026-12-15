@@ -4,30 +4,30 @@ import kmod.com.ucdmrpg.character.CharacterSheet;
 
 /** As técnicas de raça (liberadas na árvore). Usadas com a tecla de habilidades e um número de 1 a 6. */
 public enum Skill {
-    SECOND_WIND(25, 600, 0x7FE08A),
-    OVERLOAD(35, 360, 0x35D0C0),
-    POUNCE(15, 100, 0xFF9F6E),
-    HORN_CHARGE(25, 160, 0xE8D8B8),
-    WING_LEAP(20, 120, 0xC9577A),
-    DRAGON_BREATH(40, 240, 0xB05CFF),
-    TIDE_JET(30, 160, 0x3F8CFF),
-    DRAIN(35, 300, 0x9CD070),
-    ECHOLOCATION(20, 240, 0x2FE0D0),
+    SECOND_WIND(25, 600, 0x7FE08A, 8),
+    OVERLOAD(35, 360, 0x35D0C0, 4),
+    POUNCE(15, 100, 0xFF9F6E, 6),
+    HORN_CHARGE(25, 160, 0xE8D8B8, 6),
+    WING_LEAP(20, 120, 0xC9577A, 8),
+    DRAGON_BREATH(40, 240, 0xB05CFF, 10),
+    TIDE_JET(30, 160, 0x3F8CFF, 6),
+    DRAIN(35, 300, 0x9CD070, 8),
+    ECHOLOCATION(20, 240, 0x2FE0D0, 8),
     // segunda e terceira habilidade de cada raça
-    WAR_CRY(30, 440, 0xFFC24A),
-    LIMIT_BREAK(60, 1200, 0xFFE27A),
-    RAIL_CANNON(45, 260, 0x54F0E0),
-    ORBITAL_STRIKE(65, 800, 0x8FF8FF),
-    CROSS_CLAWS(25, 180, 0xFF7A5C),
-    WILD_HUNT(55, 700, 0xFFB454),
-    BEAST_ROAR(30, 320, 0xFF6A4A),
-    EARTH_SPLITTER(55, 640, 0xC8884E),
-    BUBBLE_PRISON(35, 360, 0x7FD0FF),
-    TSUNAMI(65, 800, 0x2F6CFF),
-    GRAVE_GRASP(35, 360, 0x86B06A),
-    SOUL_LEGION(60, 900, 0xB4F0A0),
-    SONIC_BOOM(40, 280, 0x2FE0D0),
-    SCULK_ERUPTION(65, 800, 0x14B8B0);
+    WAR_CRY(30, 440, 0xFFC24A, 8),
+    LIMIT_BREAK(60, 1200, 0xFFE27A, 20),
+    RAIL_CANNON(45, 260, 0x54F0E0, 10),
+    ORBITAL_STRIKE(65, 800, 0x8FF8FF, 20),
+    CROSS_CLAWS(25, 180, 0xFF7A5C, 4),
+    WILD_HUNT(55, 700, 0xFFB454, 20),
+    BEAST_ROAR(30, 320, 0xFF6A4A, 4),
+    EARTH_SPLITTER(55, 640, 0xC8884E, 20),
+    BUBBLE_PRISON(35, 360, 0x7FD0FF, 8),
+    TSUNAMI(65, 800, 0x2F6CFF, 20),
+    GRAVE_GRASP(35, 360, 0x86B06A, 8),
+    SOUL_LEGION(60, 900, 0xB4F0A0, 20),
+    SONIC_BOOM(40, 280, 0x2FE0D0, 10),
+    SCULK_ERUPTION(65, 800, 0x14B8B0, 20);
 
     /** quantas teclas de habilidade existem (1 a 6); as raças usam as três primeiras. */
     public static final int SLOTS = 6;
@@ -36,10 +36,19 @@ public enum Skill {
     public final int cooldown;
     public final int color;
 
-    Skill(float energy, int cooldown, int color) {
+    /** ticks de preparo, em que dá para reagir. */
+    public final int windup;
+
+    Skill(float energy, int cooldown, int color, int windup) {
         this.energy = energy;
         this.cooldown = cooldown;
         this.color = color;
+        this.windup = windup;
+    }
+
+    /** as supremas: preparo longo, e golpe leve não as cancela. */
+    public boolean ultimate() {
+        return this.windup >= 20;
     }
 
     public String key() {

@@ -8,6 +8,9 @@ import kmod.com.ucdmrpg.combat.Fx;
 import kmod.com.ucdmrpg.combat.Move;
 import kmod.com.ucdmrpg.cyber.Cyberware;
 import kmod.com.ucdmrpg.cyber.Implant;
+import kmod.com.ucdmrpg.particle.ModParticles;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.minecraft.world.entity.player.Player;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Stats;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -29,7 +32,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -59,6 +64,7 @@ public final class Skills {
         int duration;
         /** força comprada na árvore (vale enquanto o efeito durar). */
         float boost;
+        int struggles;
         ServerLevel level;
         /** ponto, direção e alvos usados pelas habilidades de raça. */
         Vec3 spot;
@@ -66,6 +72,17 @@ public final class Skills {
         final List<LivingEntity> targets = new ArrayList<>();
     }
 
+    /** uma habilidade sendo preparada. */
+    private static final class Cast {
+        Skill skill;
+        int slot;
+        long at;
+        int wait;
+        float boost;
+        Implant implant;
+    }
+
+    private static final Map<UUID, Cast> CASTS = new HashMap<>();
     private static final List<Bolt> BOLTS = new ArrayList<>();
     private static final List<Channel> CHANNELS = new ArrayList<>();
     private static int nextBolt = 1;
@@ -122,15 +139,116 @@ public final class Skills {
         int wait = Math.max(6, Math.round(skill.cooldown * Progression.stats(player).cooldownFactor()
                 * (swift ? SkillTree.SWIFT_COOLDOWN : 1)));
         player.setAttached(Progression.COOLDOWNS, cooldowns.with(slot, now + wait, wait));
-        if (implant != null && Cyberware.misfire(player, implant)) {
+        Cast cast = new Cast();
+        cast.skill = skill;
+        cast.slot = slot;
+        cast.wait = wait;
+        cast.implant = implant;
+        cast.boost = racial && SkillTree.has(tree, slot, SkillTree.POWER) ? SkillTree.POWER_BONUS : 1;
+        // emendada num golpe que acertou, sai na metade do tempo
+        int windup = Combat.consumeCancel(player) ? Math.max(1, skill.windup / 2) : skill.windup;
+        cast.at = now + windup;
+        CASTS.put(player.getUUID(), cast);
+        telegraph(player, skill, windup);
+    }
+
+    /** o aviso: pose, anel na cor da habilidade e, nas supremas, um selo no chão. */
+    private static void telegraph(ServerPlayer player, Skill skill, int windup) {
+        ServerLevel level = player.level();
+        Vec3 pos = player.position();
+        Combat.animate(player, Move.CHARGE);
+        sendCasting(player, skill, windup);
+        Fx.CHARGE.send(level, player.getId(), pos, Vec3.ZERO, skill.color, skill.ultimate() ? 1.8f : 1, windup);
+        if (skill.ultimate()) {
+            Fx.SIGIL.send(level, 0, pos, Vec3.ZERO, skill.color, 2.6f, windup + 6);
+            Fx.particles(level, ModParticles.RUNE, pos.add(0, 1, 0), 24, 0.7, 0.1);
+            Fx.sound(level, pos, SoundEvents.BEACON_ACTIVATE, 1f, 1.5f);
+            Fx.sound(level, pos, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.6f, 0.6f);
+        } else {
+            Fx.sound(level, pos, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 0.7f + windup * 0.03f);
+        }
+    }
+
+    private static void sendCasting(ServerPlayer player, Skill skill, int ticks) {
+        var packet = new CombatPackets.Casting(player.getId(), skill.ordinal(), ticks);
+        if (ServerPlayNetworking.canSend(player, CombatPackets.Casting.TYPE)) {
+            ServerPlayNetworking.send(player, packet);
+        }
+        for (ServerPlayer other : PlayerLookup.tracking(player)) {
+            if (other != player && ServerPlayNetworking.canSend(other, CombatPackets.Casting.TYPE)) {
+                ServerPlayNetworking.send(other, packet);
+            }
+        }
+    }
+
+    private static void release(ServerPlayer player, Cast casting) {
+        sendCasting(player, casting.skill, 0);
+        if (casting.implant != null && Cyberware.misfire(player, casting.implant)) {
             return;
         }
-        boost = racial && SkillTree.has(tree, slot, SkillTree.POWER) ? SkillTree.POWER_BONUS : 1;
-        cast(player, skill);
+        boost = casting.boost;
+        cast(player, casting.skill);
         boost = 1;
-        if (implant != null) {
-            Cyberware.strain(player, implant.load);
+        if (casting.implant != null) {
+            Cyberware.strain(player, casting.implant.load);
         }
+        Combat.lock(player, casting.skill.ultimate() ? 10 : 6);
+    }
+
+    public static boolean casting(LivingEntity entity) {
+        return CASTS.containsKey(entity.getUUID());
+    }
+
+    /** preparando uma suprema: golpe leve não interrompe. */
+    public static boolean armored(LivingEntity entity) {
+        Cast cast = CASTS.get(entity.getUUID());
+        return cast != null && cast.skill.ultimate();
+    }
+
+    /** um golpe (ou a própria esquiva) corta o preparo; metade da recarga volta. */
+    public static void interrupt(ServerPlayer player, boolean heavy) {
+        if (heavy) {
+            CHANNELS.removeIf(channel -> channel.skill == Skill.WILD_HUNT && channel.owner.equals(player.getUUID()));
+        }
+        Cast cast = CASTS.get(player.getUUID());
+        if (cast == null || cast.skill.ultimate() && !heavy) {
+            return;
+        }
+        CASTS.remove(player.getUUID());
+        long now = player.level().getGameTime();
+        player.setAttached(Progression.COOLDOWNS,
+                Progression.cooldowns(player).with(cast.slot, now + cast.wait / 2, cast.wait));
+        sendCasting(player, cast.skill, 0);
+        Combat.animate(player, Move.STOP);
+        Vec3 chest = player.position().add(0, 1.1, 0);
+        Fx.particles(player.level(), ParticleTypes.SMOKE, chest, 16, 0.3, 0.05);
+        Fx.sound(player.level(), chest, SoundEvents.FIRE_EXTINGUISH, 0.7f, 1.7f);
+    }
+
+    /** conclui o preparo na hora (usado pelos testes). */
+    public static void finishCast(ServerPlayer player) {
+        Cast cast = CASTS.remove(player.getUUID());
+        if (cast != null) {
+            release(player, cast);
+        }
+        Combat.lock(player, 0);
+    }
+
+    /** preso na bolha: apertar a esquiva várias vezes solta antes. */
+    public static boolean struggle(ServerPlayer player) {
+        for (Channel channel : CHANNELS) {
+            if (channel.skill == Skill.BUBBLE_PRISON && channel.targets.contains(player)) {
+                Vec3 chest = player.position().add(0, 1, 0);
+                Fx.particles(player.level(), ParticleTypes.BUBBLE_POP, chest, 14, 0.5, 0.05);
+                Fx.sound(player.level(), chest, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1f, 1.4f);
+                if (++channel.struggles >= 3) {
+                    channel.targets.remove(player);
+                    Fx.sound(player.level(), chest, SoundEvents.PLAYER_SPLASH, 0.8f, 1.6f);
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     static Vec3 forward(ServerPlayer player) {
@@ -157,10 +275,11 @@ public final class Skills {
     static boolean harm(ServerPlayer player, LivingEntity target, float damage, Vec3 from, double knockback) {
         var source = player.damageSources().playerAttack(player);
         target.setInvulnerableTime(0);
+        float before = target.getHealth();
         if (!target.hurtServer(player.level(), source, damage * Combat.comboScale(target))) {
             return false;
         }
-        Combat.hitReaction(target, 6, false);
+        Combat.hitReaction(target, player, 6, false, Math.max(0, before - target.getHealth()));
         Vec3 push = target.position().subtract(from).multiply(1, 0, 1).normalize();
         if (knockback > 0) {
             target.knockback(knockback, -push.x, -push.z, source, damage);
@@ -283,7 +402,7 @@ public final class Skills {
                 for (LivingEntity target : RaceSkills.foes(player, chest, 6)) {
                     float damage = power(player, 5);
                     if (harm(player, target, damage, pos, 0)) {
-                        healed += damage * 0.5f;
+                        healed += damage * (target instanceof Player ? 0.25f : 0.5f);
                         Fx.DRAIN.send(level, player.getId(), target.position().add(0, target.getBbHeight() / 2, 0),
                                 chest.subtract(target.position().add(0, target.getBbHeight() / 2, 0)), skill.color, 1, 16);
                         Fx.particles(level, ParticleTypes.SOUL, target.position().add(0, 1, 0), 6, 0.3, 0.05);
@@ -420,6 +539,15 @@ public final class Skills {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (var entry : new ArrayList<>(CASTS.entrySet())) {
+                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                if (player == null || !player.isAlive()) {
+                    CASTS.remove(entry.getKey());
+                } else if (player.level().getGameTime() >= entry.getValue().at) {
+                    CASTS.remove(entry.getKey());
+                    release(player, entry.getValue());
+                }
+            }
             // cópia: um projétil pode matar e disparar eventos que mexem nas listas
             for (Bolt bolt : new ArrayList<>(BOLTS)) {
                 if (!bolt.owner.isAlive() || tick(bolt)) {

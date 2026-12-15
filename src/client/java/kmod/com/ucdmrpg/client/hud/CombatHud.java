@@ -3,6 +3,7 @@ package kmod.com.ucdmrpg.client.hud;
 import kmod.com.ucdmrpg.client.ui.UiKit;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Ranged;
+import kmod.com.ucdmrpg.skill.Skill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -37,6 +38,11 @@ public final class CombatHud {
     private static int call = -1;
     private static float callTime;
 
+    /** quem está preparando o quê. */
+    private record Preparing(Skill skill, long from, long until) {
+    }
+
+    private static final Map<Integer, Preparing> CASTS = new HashMap<>();
     private static final float COMBO_LIFE = 1.6f;
     private static final float CALL_LIFE = 1.1f;
 
@@ -89,7 +95,42 @@ public final class CombatHud {
         sound(bad ? SoundEvents.NOTE_BLOCK_BASS.value() : SoundEvents.NOTE_BLOCK_BELL.value(), bad ? 0.6f : 1.4f, 0.5f);
     }
 
+    public static void casting(CombatPackets.Casting cast) {
+        if (cast.ticks() <= 0 || cast.skill() < 0 || cast.skill() >= Skill.values().length) {
+            CASTS.remove(cast.entity());
+        } else {
+            CASTS.put(cast.entity(), new Preparing(Skill.values()[cast.skill()], now(), now() + cast.ticks()));
+        }
+    }
+
+    private static Preparing preparing(int entity) {
+        Preparing cast = CASTS.get(entity);
+        return cast != null && now() <= cast.until() ? cast : null;
+    }
+
+    static boolean castShown() {
+        var player = Minecraft.getInstance().player;
+        return player != null && preparing(player.getId()) != null;
+    }
+
+    /** barra do preparo: a habilidade enchendo na cor dela. */
+    static void cast(GuiGraphicsExtractor g, float px, boolean preview, float t) {
+        var player = Minecraft.getInstance().player;
+        Preparing cast = preview || player == null ? null : preparing(player.getId());
+        Skill skill = cast == null ? Skill.POUNCE : cast.skill();
+        float fill = cast == null ? 0.6f : Mth.clamp((now()
+                + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false) - cast.from())
+                / Math.max(1f, cast.until() - cast.from()), 0, 1);
+        HudStyle.gauge(g, 8, 11, 84, 5, 4, fill, fill, skill.color, t, false);
+        HudStyle.diamond(g, 8, 13.5f, 6, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
+        HudStyle.diamond(g, 8, 13.5f, 4.2f, UiKit.solid(HudStyle.shade(skill.color, 0.5f)),
+                UiKit.solid(HudStyle.shade(skill.color, -0.4f)));
+        HudStyle.text(g, px, I18n.get("skill.ucdmrpg." + skill.key()), 50, 0,
+                skill.ultimate() ? UiKit.GOLD : UiKit.PAPER, 1, 0.5f);
+    }
+
     public static void clear() {
+        CASTS.clear();
         GUARDS.clear();
         comboTime = 0;
         callTime = 0;
@@ -174,7 +215,13 @@ public final class CombatHud {
         }
         HudStyle.diamond(g, 75, 24.5f, 3, UiKit.solid(HudStyle.shade(color, 0.5f)),
                 UiKit.solid(HudStyle.shade(color, -0.4f)));
-        if (broken) {
+        Preparing cast = target == null ? null : preparing(target.getId());
+        if (cast != null) {
+            // o aviso do que vem vindo, piscando
+            boolean blink = (int) (t * 8) % 2 == 0;
+            HudStyle.text(g, px, I18n.get("skill.ucdmrpg." + cast.skill().key()), 75, 28,
+                    blink ? UiKit.PAPER : cast.skill().color, 1, 0.5f);
+        } else if (broken) {
             HudStyle.text(g, px, I18n.get("combat.ucdmrpg.broken"), 75, 28, UiKit.RED, 1, 0.5f);
         }
     }

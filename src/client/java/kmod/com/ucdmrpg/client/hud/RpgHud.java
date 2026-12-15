@@ -246,6 +246,9 @@ public final class RpgHud {
         if (preview || CombatHud.calloutShown()) {
             piece(g, Piece.CALLOUT, preview, px -> CombatHud.stamp(g, px, preview, t));
         }
+        if (preview || CombatHud.castShown()) {
+            piece(g, Piece.CAST, preview, px -> CombatHud.cast(g, px, preview, t));
+        }
         if (preview || LockOn.target() != null) {
             piece(g, Piece.TARGET, preview, px -> CombatHud.target(g, px, preview ? null : LockOn.target(), preview, t));
         }
