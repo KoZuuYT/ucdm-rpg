@@ -3,6 +3,7 @@ package kmod.com.ucdmrpg.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.Characters;
+import kmod.com.ucdmrpg.client.combat.LockOn;
 import kmod.com.ucdmrpg.client.cyber.ClinicScreen;
 import kmod.com.ucdmrpg.client.hud.HudEditorScreen;
 import kmod.com.ucdmrpg.cyber.Cyberware;
@@ -31,6 +32,7 @@ public final class Keys {
     public static final KeyMapping SKILL_BAR = key("skills", InputConstants.KEY_GRAVE);
 
     public static final KeyMapping DODGE = key("dodge", InputConstants.KEY_LALT);
+    public static final KeyMapping LOCK = key("lock", InputConstants.KEY_R);
 
     private static int sentCharge;
 
@@ -62,6 +64,11 @@ public final class Keys {
             if (mc.gui.screen() == null) {
                 // ciber-humano não tem árvore: vê os implantes
                 mc.gui.setScreen(Cyberware.isCyber(mc.player) ? new ClinicScreen(-1, null) : new SkillTreeScreen(null));
+            }
+        }
+        while (LOCK.consumeClick()) {
+            if (mc.gui.screen() == null) {
+                LockOn.toggle(mc);
             }
         }
         while (HUD.consumeClick()) {

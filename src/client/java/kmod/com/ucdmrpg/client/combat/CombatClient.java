@@ -56,6 +56,7 @@ public final class CombatClient {
     private static long comboUntil;
     private static long dodgeReady;
     private static long lastDodge = -1000;
+    private static boolean countered = true;
 
     public static boolean stunned() {
         var level = Minecraft.getInstance().level;
@@ -71,14 +72,20 @@ public final class CombatClient {
         if (now > comboUntil) {
             comboStep = 0;
         }
-        Move move = Grip.of(mc.player.getMainHandItem()).combo(comboStep);
+        Grip grip = Grip.of(mc.player.getMainHandItem());
+        boolean counter = !countered && now - lastDodge <= 18;
+        Move move = counter ? Move.COUNTER : grip.combo(comboStep);
         if (Progression.vitals(mc.player).stamina() < move.stamina) {
             return;
         }
         float speed = kmod.com.ucdmrpg.combat.Combat.speed(Progression.stats(mc.player));
         PlayerAnims.play(mc.player.getId(), move, speed);
         busyUntil = now + Math.round(move.duration / speed);
-        comboStep = (comboStep + 1) % 3;
+        if (counter) {
+            countered = true;
+        } else {
+            comboStep = (comboStep + 1) % grip.length();
+        }
         comboUntil = busyUntil + 12;
     }
 
@@ -96,6 +103,10 @@ public final class CombatClient {
                 // explosão: livre de novo
                 stunUntil = 0;
             } else if (move.hitTick >= 0) {
+                if (move.heavy() || move == Move.LUNGE || move == Move.LAUNCHER || move == Move.PLUNGE
+                        || move == Move.SWEEP) {
+                    comboStep = 0;
+                }
                 busyUntil = now + Math.round(move.duration / payload.speed());
                 if (PlayerAnims.recent(payload.entity(), move)) {
                     return;
@@ -116,6 +127,7 @@ public final class CombatClient {
             return;
         }
         lastDodge = now;
+        countered = false;
         dodgeReady = now + 16;
         Vec3 look = mc.player.getLookAngle().multiply(1, 0, 1).normalize();
         Vec3 side = new Vec3(look.z, 0, -look.x);
@@ -297,6 +309,7 @@ public final class CombatClient {
             fightTicks--;
         }
         SkillBar.tick(mc, free);
+        LockOn.tick(mc);
         while (Keys.DODGE.consumeClick()) {
             if (free) {
                 if (Progression.vitals(mc.player).stamina() < 17) {
@@ -362,6 +375,7 @@ public final class CombatClient {
             dodgeReady = 0;
             lastDodge = -1000;
             CombatHud.clear();
+            LockOn.clear();
         });
     }
 }

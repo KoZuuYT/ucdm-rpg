@@ -20,7 +20,8 @@ public enum Piece {
     LEVEL_UP(190, 26, 0.5f, 0, 0, 44),
     POSTURE(100, 12, 0.5f, 0.5f, 0, 30),
     COMBO(76, 44, 1, 0.5f, -16, -22),
-    CALLOUT(150, 24, 0.5f, 0.5f, 0, -52);
+    CALLOUT(150, 24, 0.5f, 0.5f, 0, -52),
+    TARGET(150, 30, 0.5f, 0, 0, 20);
 
     public final float width;
     public final float height;

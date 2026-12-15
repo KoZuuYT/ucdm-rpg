@@ -106,6 +106,13 @@ public final class Combat {
         long safeUntil;
         float takenDamage;
         boolean unblockable;
+        /** golpes leves seguidos (decide a sequência especial do golpe forte). */
+        int chain;
+        int chargeChain;
+        boolean countered = true;
+        /** o golpe em andamento acertou: pode ser cortado numa habilidade. */
+        boolean confirmed;
+        int bufferedSkill = -1;
         /** golpe que está acertando agora (para a defesa do alvo saber o que veio). */
         Move striking;
     }
@@ -204,10 +211,40 @@ public final class Combat {
         if (move == null) {
             return Math.max(12, Math.min(50, amount * 4));
         }
+        float base;
         if (move.heavy()) {
-            return 55;
+            base = 55;
+        } else if (move == Move.LUNGE) {
+            base = 50;
+        } else if (move == Move.SWEEP) {
+            base = 45;
+        } else {
+            base = move.stamina * 3 * (move.finisher() ? 1.3f : 1);
         }
-        return move.stamina * 3 * (move.finisher() ? 1.3f : 1);
+        // machado é o quebrador de defesa
+        return move.name().startsWith("AXE") ? base * 1.35f : base;
+    }
+
+    /**
+     * A habilidade pode sair agora? Um golpe que acertou pode ser cortado nela; um golpe em andamento ou no vazio
+     * guarda a habilidade para o fim; defendendo, não.
+     */
+    public static boolean cancelForSkill(ServerPlayer player, int slot) {
+        State state = state(player);
+        if (state.blocking || state.charging) {
+            return false;
+        }
+        if (state.move == null) {
+            return true;
+        }
+        if (state.confirmed) {
+            state.move = null;
+            state.queued = false;
+            state.comboUntil = player.level().getGameTime() + 30;
+            return true;
+        }
+        state.bufferedSkill = slot;
+        return false;
     }
 
     public static boolean stunned(LivingEntity entity) {
@@ -284,11 +321,36 @@ public final class Combat {
         state.bufferedAt = -100;
         if (now > state.comboUntil) {
             state.comboStep = 0;
+            state.chain = 0;
         }
-        Move move = Grip.of(player.getMainHandItem()).combo(state.comboStep);
+        // logo depois de uma esquiva o primeiro clique é o contra-ataque
+        if (!state.countered && now - state.dodgeStart <= 18) {
+            state.countered = true;
+            start(player, Move.COUNTER);
+            return;
+        }
+        Grip grip = Grip.of(player.getMainHandItem());
+        Move move = grip.combo(state.comboStep);
         if (start(player, move)) {
-            state.comboStep = (state.comboStep + 1) % 3;
+            state.comboStep = (state.comboStep + 1) % grip.length();
+            state.chain++;
         }
+    }
+
+    /** o golpe forte que sai, conforme a sequência: no ar, agachado, depois de um ou de dois golpes. */
+    public static Move special(Grip grip, int chain, boolean airborne, boolean sneaking) {
+        if (airborne) {
+            return Move.PLUNGE;
+        }
+        if (sneaking) {
+            return Move.SWEEP;
+        }
+        return switch (chain) {
+            // segurar já solta um golpe leve, então "um antes" são dois na conta
+            case 2 -> Move.LUNGE;
+            case 3 -> Move.LAUNCHER;
+            default -> grip.heavy;
+        };
     }
 
     public static void charge(ServerPlayer player) {
@@ -297,6 +359,8 @@ public final class Combat {
             return;
         }
         state.charging = true;
+        state.chargeChain = player.level().getGameTime() > state.comboUntil && state.move == null ? 0
+                : state.chain + (state.queued ? 1 : 0);
         state.queued = false;
         state.chargeStart = player.level().getGameTime();
         state.move = null;
@@ -311,8 +375,20 @@ public final class Combat {
             return;
         }
         state.charging = false;
-        if (!start(player, Grip.of(player.getMainHandItem()).heavy)) {
+        Move move = special(Grip.of(player.getMainHandItem()), state.chargeChain,
+                !player.onGround() && !player.isInWater() && !player.onClimbable(), player.isShiftKeyDown());
+        state.chain = 0;
+        state.comboStep = 0;
+        if (!start(player, move)) {
             animate(player, Move.STOP);
+            return;
+        }
+        Vec3 flat = player.getLookAngle().multiply(1, 0, 1).normalize();
+        if (move == Move.LUNGE) {
+            push(player, new Vec3(flat.x * 0.95, 0.12, flat.z * 0.95));
+        } else if (move == Move.PLUNGE) {
+            push(player, new Vec3(flat.x * 0.35, -1.1, flat.z * 0.35));
+            player.resetFallDistance();
         }
     }
 
@@ -325,9 +401,10 @@ public final class Combat {
         state.move = move;
         state.moveStart = player.level().getGameTime();
         state.queued = false;
+        state.confirmed = false;
         state.speed = speed(Progression.stats(player));
         animate(player, move, state.speed);
-        float pitch = move.heavy() ? 0.7f : 0.95f + state.comboStep * 0.12f;
+        float pitch = move.heavy() ? 0.7f : 0.95f + Math.min(5, state.chain) * 0.12f;
         Fx.sound(player.level(), player.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, pitch);
         return true;
     }
@@ -357,10 +434,12 @@ public final class Combat {
             if (facing < move.arc || !player.hasLineOfSight(target) || !fair(player, target, facing)) {
                 continue;
             }
+            // a lança rende pouco colada no alvo
+            float reach = grip == Grip.POLE && flat < 1.8 ? 0.7f : 1;
             boolean crit = aerial || player.getRandom().nextFloat() < stats.critChance();
             State self = state(player);
             float counter = level.getGameTime() < self.counterUntil ? 1.25f : 1;
-            float damage = (float) (base * move.damage * multiplier * (crit ? 1.5 : 1)) * comboScale(target) * counter;
+            float damage = (float) (base * move.damage * multiplier * (crit ? 1.5 : 1)) * comboScale(target) * counter * reach;
             DamageSource source = player.damageSources().playerAttack(player);
             target.setInvulnerableTime(0);
             float before = target.getHealth();
@@ -380,7 +459,21 @@ public final class Combat {
                 stagger(target, move.stagger);
             }
             float dealt = target instanceof TrainingDummy dummy ? dummy.last() : before - target.getHealth();
-            hitReaction(target, player, move.finisher() ? HITSTUN_HEAVY : HITSTUN_LIGHT, move.finisher(), dealt);
+            int hitstun = (move.finisher() ? HITSTUN_HEAVY : HITSTUN_LIGHT) + (grip == Grip.BLUNT ? 4 : 0);
+            if (move == Move.LAUNCHER || move == Move.SWEEP) {
+                hitstun = 16;
+            }
+            hitReaction(target, player, hitstun, move.finisher(), dealt);
+            self.confirmed = true;
+            if (move == Move.LAUNCHER) {
+                // sobem os dois: o alvo mais, para continuar no ar
+                push(target, new Vec3(target.getDeltaMovement().x * 0.3, 0.68, target.getDeltaMovement().z * 0.3));
+                push(player, new Vec3(0, 0.46, 0));
+                Fx.particles(level, ParticleTypes.GUST, target.position(), 1, 0, 0);
+                Fx.sound(level, target.position(), SoundEvents.GOAT_LONG_JUMP, 0.9f, 1.3f);
+            } else if (move == Move.SWEEP) {
+                push(target, new Vec3(push.x * 0.2, 0.28, push.z * 0.2));
+            }
             Vec3 point = target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(push.scale(0.3));
             boolean big = move.finisher() || crit;
             (big ? Fx.HEAVY_HIT : Fx.HIT).send(level, target.getId(), point, push, crit ? 0xFFD66A : 0xFFFFFF,
@@ -468,6 +561,8 @@ public final class Combat {
         state.stunUntil = Math.max(state.stunUntil, now + ticks);
         state.move = null;
         state.queued = false;
+        state.bufferedSkill = -1;
+        state.chain = 0;
         state.charging = false;
         setBlocking(target, false);
         animate(target, pose, pose.duration / (float) ticks);
@@ -498,7 +593,8 @@ public final class Combat {
         if (move.name().startsWith("SWORD") || move.name().startsWith("AXE")) {
             Fx.particles(level, ParticleTypes.SWEEP_ATTACK, center, 1, 0, 0);
         }
-        if (move == Move.BLUNT_HEAVY || move == Move.AXE_HEAVY || move == Move.FIST_HEAVY) {
+        if (move == Move.BLUNT_HEAVY || move == Move.AXE_HEAVY || move == Move.FIST_HEAVY || move == Move.PLUNGE
+                || move == Move.SWEEP) {
             Vec3 ground = player.position().add(flat.scale(1.6));
             Fx.SHOCKWAVE.send(level, 0, ground, Vec3.ZERO, 0xE8D8B8, move == Move.BLUNT_HEAVY ? 4 : 2.8f, 12);
             Fx.particles(level, ParticleTypes.DUST_PLUME, ground, 16, 0.7, 0.1);
@@ -545,6 +641,7 @@ public final class Combat {
         state.dodgeStart = now;
         state.dodgeCooldown = DODGE_WAIT;
         state.perfectUsed = false;
+        state.countered = false;
         setBlocking(player, false);
         state.charging = false;
         state.move = null;
@@ -762,7 +859,12 @@ public final class Combat {
         if (tick >= scaled(move.duration, state.speed) - 1) {
             state.move = null;
             state.comboUntil = now + COMBO_WINDOW;
-            if (state.queued) {
+            if (state.bufferedSkill >= 0) {
+                int slot = state.bufferedSkill;
+                state.bufferedSkill = -1;
+                state.queued = false;
+                Skills.use(player, slot);
+            } else if (state.queued) {
                 light(player);
             }
         }

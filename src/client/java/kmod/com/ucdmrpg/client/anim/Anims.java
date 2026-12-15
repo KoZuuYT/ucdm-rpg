@@ -248,6 +248,22 @@ public final class Anims {
         a.root(0, LINEAR, 0, 0, 0).root(7, OUT, 8, 0, 0);
     }
 
+    private static void sequences() {
+        // lançador: agacha e sobe o braço de baixo até o céu
+        anim(Move.LAUNCHER).rarm(0, LINEAR, -50, -10, 8).rarm(5, OUT, 34, -8, 22).rarm(7, SNAP, -176, -6, 6)
+                .rarm(11, BACK, -164, -6, 6).rarm(16, SMOOTH, -55, -12, 8)
+                .larm(0, LINEAR, -62, 22, -8).larm(5, OUT, -78, 34, -10).larm(7, SNAP, 24, 0, -30)
+                .larm(16, SMOOTH, -62, 22, -8)
+                .body(0, LINEAR, 0, 8, 0).body(5, OUT, 0, 34, 0).body(7, SNAP, 0, -26, 0).body(16, SMOOTH, 0, 8, 0)
+                .root(0, LINEAR, 0, 0, 0).root(5, OUT, 20, 0, 0).root(7, SNAP, -16, 0, 0).root(16, SMOOTH, 0, 0, 0)
+                .move(0, LINEAR, 0, 0, 0).move(5, OUT, 0, -3.5f, 0).move(8, SNAP, 0, 4, 1).move(16, SMOOTH, 0, 0, 0)
+                .head(0, LINEAR, 0, 0, 0).head(8, SNAP, -26, 0, 0).head(16, SMOOTH, 0, 0, 0);
+        thrust(Move.LUNGE, 7, 0, 1.35f);
+        slash(Move.COUNTER, 4, -1, 14);
+        overhead(Move.PLUNGE, 8, 1.4f);
+        spin(Move.SWEEP, 8);
+    }
+
     private static void reactions() {
         // levou um golpe: tranco para trás e volta
         anim(Move.FLINCH).head(0, LINEAR, 0, 0, 0).head(2, SNAP, -24, 8, 0).head(10, SMOOTH, 0, 0, 0)
@@ -268,6 +284,7 @@ public final class Anims {
 
     static {
         reactions();
+        sequences();
         punch(Move.FIST1, 4, false);
         punch(Move.FIST2, 4, true);
         // gancho de baixo para cima

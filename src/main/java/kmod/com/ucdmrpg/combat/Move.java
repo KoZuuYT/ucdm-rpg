@@ -72,7 +72,14 @@ public enum Move {
 
     // reações de quem apanha (a velocidade da animação diz quanto tempo dura)
     FLINCH(10, -1),
-    STUNNED(30, -1);
+    STUNNED(30, -1),
+
+    // sequências especiais (ver Combat.special)
+    LAUNCHER(16, 7, 1.30f, 3.6, 0.35, 0.10, 16, 10),
+    LUNGE(14, 7, 1.20f, 4.2, 0.40, 0.60, 16, 10),
+    COUNTER(10, 4, 1.50f, 4.0, 0.30, 0.80, 6, 12),
+    PLUNGE(18, 8, 1.80f, 3.6, -1.0, 0.90, 22, 20),
+    SWEEP(18, 8, 1.20f, 4.0, -0.2, 0.40, 20, 16);
 
     public final int duration;
     public final int hitTick;
@@ -106,7 +113,7 @@ public enum Move {
 
     /** último golpe da sequência ou golpe forte: mais impacto. */
     public boolean finisher() {
-        return heavy() || name().endsWith("3");
+        return heavy() || name().endsWith("3") || this == PLUNGE || this == SWEEP;
     }
 
     public static Move byId(int id) {

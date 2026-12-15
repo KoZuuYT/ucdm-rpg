@@ -2,6 +2,15 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.17.0 — Combos, armas e travar mira
+<!-- tags: combate -->
+
+- **Sequências** (E = clique, F = segurar): E F investe e gasta a defesa; E E F joga o alvo para cima; pulando + F golpeia para baixo; agachado + F dá uma rasteira.
+- **Contra-ataque:** o primeiro clique logo depois de uma esquiva é mais forte.
+- **Emendar habilidade:** um golpe que acertou pode ser cortado numa habilidade.
+- **Armas:** punhos têm combo de cinco golpes, machado quebra defesa, maça atordoa mais, lança rende pouco colada no alvo.
+- **Travar a mira:** tecla **R**. Aparece a placa do alvo, com vida e postura.
+
 ## 0.16.0 — Defesa: postura, parry e esquiva
 <!-- tags: combate -->
 

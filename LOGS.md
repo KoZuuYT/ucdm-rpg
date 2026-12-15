@@ -7,10 +7,10 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.16.0** (exportada em 2026-12-15) |
+| Versão atual | **0.17.0** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 16 passando |
+| Gametests | 17 passando |
 | Pendências abertas | rework do combate (PLANO_COMBATE.md) |
 
 ## Pastas
@@ -90,6 +90,7 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
     pele provisória `tools/menu/make_dummy.py`). Teste: `FightGameTests` (o jogo protege o jogador recém-entrado:
     esperar 70 ticks antes de bater nele).
   - [x] 0.16.0: postura/guarda quebrada/parry/esquiva/explosão em `Combat.allowDamage`; HUD em `client/hud/CombatHud` (peças POSTURE, COMBO, CALLOUT), pacotes Status/Hits/Callout.
+  - [x] 0.17.0: `Combat.special` (sequências pela conta `chain`), `Combat.cancelForSkill`, `client/combat/LockOn` (tecla R), peça TARGET.
 
 ## Menus (onde fica cada coisa)
 

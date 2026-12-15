@@ -10,6 +10,7 @@ import kmod.com.ucdmrpg.client.ui.Portrait;
 import kmod.com.ucdmrpg.client.ui.UiKit;
 import kmod.com.ucdmrpg.client.vfx.ReleaseVfx;
 import kmod.com.ucdmrpg.client.combat.CombatClient;
+import kmod.com.ucdmrpg.client.combat.LockOn;
 import kmod.com.ucdmrpg.client.combat.SkillBar;
 import kmod.com.ucdmrpg.cyber.Cyber;
 import kmod.com.ucdmrpg.cyber.Cyberware;
@@ -244,6 +245,12 @@ public final class RpgHud {
         }
         if (preview || CombatHud.calloutShown()) {
             piece(g, Piece.CALLOUT, preview, px -> CombatHud.stamp(g, px, preview, t));
+        }
+        if (preview || LockOn.target() != null) {
+            piece(g, Piece.TARGET, preview, px -> CombatHud.target(g, px, preview ? null : LockOn.target(), preview, t));
+        }
+        if (!preview && LockOn.target() != null) {
+            CombatHud.reticle(g, t);
         }
         battle = approach(battle, CombatClient.fighting() ? 1 : 0, 6, delta);
         if (!preview) {

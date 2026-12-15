@@ -9,6 +9,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -146,6 +147,48 @@ public final class CombatHud {
             // rachaduras no losango
             UiKit.line(g, 47, 2, 51, 6, 0.8f, 0xFFFFFFFF);
             UiKit.line(g, 51, 6, 49, 11, 0.8f, 0xFFFFFFFF);
+        }
+        g.pose().popMatrix();
+    }
+
+    /** a placa do alvo travado: nome, vida e a lâmina de postura dele. */
+    static void target(GuiGraphicsExtractor g, float px, LivingEntity target, boolean preview, float t) {
+        float health = preview || target == null ? 0.7f : Mth.clamp(target.getHealth() / target.getMaxHealth(), 0, 1);
+        float posture = preview || target == null ? 0.5f : postureOf(target.getId());
+        boolean broken = target != null && brokenOf(target.getId());
+        String name = preview || target == null ? I18n.get("entity.ucdmrpg.training_dummy")
+                : target instanceof net.minecraft.world.entity.player.Player player ? player.getGameProfile().name()
+                : target.getType().getDescription().getString();
+        HudStyle.plate(g, 8, 3, 130, 22, 8, broken ? UiKit.RED : 0x8C7E98);
+        HudStyle.text(g, px, name, 75, 4, UiKit.PAPER, 1, 0.5f);
+        HudStyle.gauge(g, 18, 14, 110, 5, 3, health, health, UiKit.RED, t, false);
+        // postura: enche do centro para fora, por baixo da placa
+        float half = 55 * Mth.clamp(posture, 0, 1);
+        int color = broken ? UiKit.RED : UiKit.mix(UiKit.RED, UiKit.GOLD, Mth.clamp((posture - 0.2f) * 1.6f, 0, 1));
+        UiKit.polygon(g, new float[]{16, 24.5f, 75, 22, 134, 24.5f, 75, 27}, UiKit.solid(UiKit.INK));
+        if (half > 0.5f) {
+            UiKit.polygon(g, new float[]{75 - half, 24.5f, 75, 23, 75 + half, 24.5f, 75, 26}, UiKit.solid(color));
+        }
+        HudStyle.diamond(g, 75, 24.5f, 3, UiKit.solid(HudStyle.shade(color, 0.5f)),
+                UiKit.solid(HudStyle.shade(color, -0.4f)));
+        if (broken) {
+            HudStyle.text(g, px, I18n.get("combat.ucdmrpg.broken"), 75, 28, UiKit.RED, 1, 0.5f);
+        }
+    }
+
+    /** quatro cantos de recorte girando em volta da mira travada. */
+    static void reticle(GuiGraphicsExtractor g, float t) {
+        float size = 13 + Mth.sin(t * 4) * 1.5f;
+        g.pose().pushMatrix();
+        g.pose().translate(g.guiWidth() / 2f, g.guiHeight() / 2f);
+        g.pose().rotate(t * 0.9f);
+        for (int i = 0; i < 4; i++) {
+            g.pose().pushMatrix();
+            g.pose().rotate(i * Mth.HALF_PI);
+            UiKit.polygon(g, new float[]{size - 1, -5, size + 4, 0, size - 1, 5, size + 1.5f, 0}, UiKit.solid(UiKit.INK));
+            UiKit.polygon(g, new float[]{size, -3.5f, size + 2.8f, 0, size, 3.5f, size + 1.2f, 0},
+                    UiKit.solid(i % 2 == 0 ? UiKit.RED : UiKit.PAPER));
+            g.pose().popMatrix();
         }
         g.pose().popMatrix();
     }

@@ -334,5 +334,8 @@
   "combat.ucdmrpg.call.2": "Guarda quebrada!",
   "combat.ucdmrpg.call.3": "Sua guarda quebrou",
   "combat.ucdmrpg.call.4": "Esquiva perfeita",
-  "combat.ucdmrpg.call.5": "Explosão!"
+  "combat.ucdmrpg.call.5": "Explosão!",
+  "key.ucdmrpg.lock": "Travar a mira",
+  "hud.ucdmrpg.piece.target": "Alvo travado",
+  "combat.ucdmrpg.broken": "Guarda quebrada"
 }

@@ -135,6 +135,19 @@ public class FightGameTests {
         context.succeed();
     }
 
+    @GameTest
+    public void sequencias(GameTestHelper context) {
+        var sword = kmod.com.ucdmrpg.combat.Grip.SWORD;
+        var move = kmod.com.ucdmrpg.combat.Move.class;
+        check(context, Combat.special(sword, 1, false, false) == sword.heavy, "forte simples");
+        check(context, Combat.special(sword, 2, false, false).name().equals("LUNGE"), "investida");
+        check(context, Combat.special(sword, 3, false, false).name().equals("LAUNCHER"), "lançador");
+        check(context, Combat.special(sword, 3, true, false).name().equals("PLUNGE"), "golpe descendente");
+        check(context, Combat.special(sword, 1, false, true).name().equals("SWEEP"), "rasteira");
+        check(context, kmod.com.ucdmrpg.combat.Grip.FIST.length() == 5 && sword.length() == 3, "tamanho do combo");
+        context.succeed();
+    }
+
     private static void check(GameTestHelper context, boolean ok, String message) {
         context.assertTrue(ok, Component.literal(message));
     }

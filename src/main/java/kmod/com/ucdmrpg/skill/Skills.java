@@ -101,6 +101,9 @@ public final class Skills {
             Fx.sound(level, player.position(), SoundEvents.CHEST_LOCKED, 0.6f, 1.4f);
             return;
         }
+        if (!Combat.cancelForSkill(player, slot)) {
+            return;
+        }
         if (!RaceSkills.hasTarget(player, skill)) {
             player.sendOverlayMessage(Component.translatable("message.ucdmrpg.no_target"));
             Fx.sound(level, player.position(), SoundEvents.DISPENSER_FAIL, 0.7f, 1.2f);
