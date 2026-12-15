@@ -44,7 +44,7 @@ final class RaceSkills {
         return switch (skill) {
             case WILD_HUNT -> !prey(player).isEmpty();
             case BUBBLE_PRISON -> !ahead(player, BUBBLE_RANGE, 0.7).isEmpty();
-            default -> true;
+            default -> !skill.isClassSkill() || ClassSkills.hasTarget(player, skill);
         };
     }
 
@@ -53,7 +53,7 @@ final class RaceSkills {
     }
 
     /** criaturas à frente, da mais perto para a mais longe, sem parede no caminho. */
-    private static List<LivingEntity> ahead(ServerPlayer player, double range, double cone) {
+    static List<LivingEntity> ahead(ServerPlayer player, double range, double cone) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         List<LivingEntity> found = foes(player, eye, range);

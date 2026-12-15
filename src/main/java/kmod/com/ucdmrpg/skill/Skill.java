@@ -27,7 +27,24 @@ public enum Skill {
     GRAVE_GRASP(35, 360, 0x86B06A, 8),
     SOUL_LEGION(60, 900, 0xB4F0A0, 20),
     SONIC_BOOM(40, 280, 0x2FE0D0, 10),
-    SCULK_ERUPTION(65, 800, 0x14B8B0, 20);
+    SCULK_ERUPTION(65, 800, 0x14B8B0, 20),
+    // classes (teclas 4 e 5)
+    BREAKER(30, 260, 0xFF5A3C, 8),
+    FURY(35, 500, 0xE02A3A, 6),
+    VOLLEY(30, 240, 0xFFB03A, 8),
+    SNIPE(40, 420, 0xFFE08A, 14),
+    ARCANE_BURST(35, 320, 0xC184FF, 10),
+    RUNE_WARD(30, 520, 0x9F6BFF, 6),
+    BULWARK(30, 520, 0x7FB2FF, 6),
+    PROVOKE(25, 360, 0xFFD06A, 6),
+    PULSE_MINE(30, 300, 0x35E0A0, 8),
+    OVERCLOCK(40, 900, 0x4FC8F0, 6),
+    // arquétipos (tecla 6)
+    LAST_STAND(30, 1200, 0xFFD66A, 10),
+    CHALLENGE(25, 600, 0xFF7A2E, 8),
+    LONG_STEP(20, 200, 0x8FD46A, 4),
+    MEDITATE(15, 700, 0xA9C7FF, 14),
+    SWAP(30, 480, 0x2FD6A0, 6);
 
     /** quantas teclas de habilidade existem (1 a 6); as raças usam as três primeiras. */
     public static final int SLOTS = 6;
@@ -53,6 +70,8 @@ public enum Skill {
     public float pvp() {
         return switch (this) {
             case SOUL_LEGION -> 0.62f;
+            case SNIPE -> 0.8f;
+            case VOLLEY, ARCANE_BURST, BREAKER -> 0.88f;
             case POUNCE -> 0.7f;
             case CROSS_CLAWS -> 0.78f;
             case WILD_HUNT -> 0.86f;
@@ -76,7 +95,49 @@ public enum Skill {
                     kmod.com.ucdmrpg.particle.ModParticles.PUFF;
             case TIDE_JET, BUBBLE_PRISON, TSUNAMI -> kmod.com.ucdmrpg.particle.ModParticles.DROP;
             case DRAIN, GRAVE_GRASP, SOUL_LEGION -> kmod.com.ucdmrpg.particle.ModParticles.BONE;
+            case ARCANE_BURST, RUNE_WARD -> kmod.com.ucdmrpg.particle.ModParticles.RUNE;
+            case BREAKER, FURY, LAST_STAND, CHALLENGE -> kmod.com.ucdmrpg.particle.ModParticles.SPARK;
+            case PULSE_MINE, OVERCLOCK -> kmod.com.ucdmrpg.particle.ModParticles.BIT;
+            case LONG_STEP, BULWARK, PROVOKE -> kmod.com.ucdmrpg.particle.ModParticles.PUFF;
+            case MEDITATE -> kmod.com.ucdmrpg.particle.ModParticles.WISP;
             default -> kmod.com.ucdmrpg.particle.ModParticles.SHARD;
+        };
+    }
+
+    /** habilidade de classe ou de arquétipo (a raça não importa). */
+    public boolean isClassSkill() {
+        return ordinal() >= BREAKER.ordinal();
+    }
+
+    /** nível em que as teclas 4, 5 e 6 liberam (as de raça liberam pela árvore). */
+    public static int unlockLevel(int slot) {
+        return switch (slot) {
+            case 3 -> 3;
+            case 4 -> 8;
+            case 5 -> 12;
+            default -> 1;
+        };
+    }
+
+    /** as duas habilidades da classe (teclas 4 e 5). */
+    public static Skill[] ofClass(CharacterSheet sheet) {
+        return switch (sheet.clazz()) {
+            case "marksman" -> new Skill[]{VOLLEY, SNIPE};
+            case "mystic" -> new Skill[]{ARCANE_BURST, RUNE_WARD};
+            case "guardian" -> new Skill[]{BULWARK, PROVOKE};
+            case "tinker" -> new Skill[]{PULSE_MINE, OVERCLOCK};
+            default -> new Skill[]{BREAKER, FURY};
+        };
+    }
+
+    /** a habilidade do arquétipo (tecla 6). */
+    public static Skill ofArchetype(CharacterSheet sheet) {
+        return switch (sheet.archetype()) {
+            case "rival" -> CHALLENGE;
+            case "wanderer" -> LONG_STEP;
+            case "sage" -> MEDITATE;
+            case "trickster" -> SWAP;
+            default -> LAST_STAND;
         };
     }
 
@@ -114,7 +175,7 @@ public enum Skill {
 
     /** a habilidade da tecla para este jogador: nos ciber-humanos quem manda são os implantes. */
     public static Skill of(net.minecraft.world.entity.LivingEntity player, CharacterSheet sheet, int slot) {
-        if (sheet.race().equals(kmod.com.ucdmrpg.cyber.Cyberware.RACE)) {
+        if (sheet.race().equals(kmod.com.ucdmrpg.cyber.Cyberware.RACE) && slot < SkillTree.SKILLS) {
             var implant = kmod.com.ucdmrpg.cyber.Cyberware.of(player).at(slot);
             return implant == null ? null : implant.skill;
         }
@@ -123,6 +184,12 @@ public enum Skill {
 
     /** a habilidade de raça da tecla, ou null quando não há nada nela. */
     public static Skill of(CharacterSheet sheet, int slot) {
-        return slot >= 0 && slot < SkillTree.SKILLS ? race(sheet)[slot] : null;
+        if (slot < 0 || slot >= SLOTS) {
+            return null;
+        }
+        if (slot < SkillTree.SKILLS) {
+            return race(sheet)[slot];
+        }
+        return slot == 5 ? ofArchetype(sheet) : ofClass(sheet)[slot - 3];
     }
 }

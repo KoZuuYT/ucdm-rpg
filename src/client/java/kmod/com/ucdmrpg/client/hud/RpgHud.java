@@ -659,6 +659,7 @@ public final class RpgHud {
         Vitals vitals = Progression.vitals(player);
         long time = player.level().getGameTime();
         int tree = Progression.progress(player).tree();
+        int level = Progression.stats(player).level();
         boolean cyber = Cyberware.isCyber(player);
         barOpen = approach(barOpen, preview || SkillBar.open() ? 1 : 0, 16, delta);
         // aberta, a barra inteira cresce a partir da base para chamar os olhos
@@ -682,7 +683,9 @@ public final class RpgHud {
             // com a barra aberta, cada carta salta em sequência
             float hop = barOpen * (2.5f + Mth.sin(t * 6 - i * 0.7f) * 0.8f);
             y -= hop;
-            boolean locked = !cyber && skill != null && !SkillTree.has(tree, i, SkillTree.UNLOCK);
+            boolean byLevel = skill != null && i >= SkillTree.SKILLS && level < Skill.unlockLevel(i);
+            boolean locked = byLevel || !cyber && skill != null && i < SkillTree.SKILLS
+                    && !SkillTree.has(tree, i, SkillTree.UNLOCK);
             float cost = skill == null || cyber ? 0 : skill.energy
                     * (SkillTree.has(tree, i, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
             boolean can = skill != null && !locked && left <= 0 && vitals.energy() >= cost;
@@ -710,6 +713,9 @@ public final class RpgHud {
                             x + CARD_W + 4 * (1 - f), y + CARD_H * f, x + 4 * (1 - f), y + CARD_H * f}, 0xC8000000);
                     String seconds = Integer.toString(Mth.ceil((cooldowns.ready().get(i) - time) / 20f));
                     HudStyle.text(g, px, seconds, x + CARD_W / 2 + 2, y + 6, UiKit.PAPER, 1.34f, 0.5f);
+                } else if (byLevel) {
+                    HudStyle.text(g, px, I18n.get("hud.ucdmrpg.unlock_level", Skill.unlockLevel(i)),
+                            x + CARD_W / 2 + 2, y + CARD_H - 8, UiKit.MUTED, 0.84f, 0.5f);
                 } else if (!can && !locked) {
                     HudStyle.text(g, px, Integer.toString(Mth.ceil(cost)), x + CARD_W / 2 + 2, y + CARD_H - 8,
                             0xFF7A70, 0.84f, 0.5f);

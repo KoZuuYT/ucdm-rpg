@@ -845,6 +845,28 @@ public final class Combat {
         sendStatus(victim, state);
     }
 
+    /** desgasta a postura de alguém (habilidades que "quebram guarda"); zerou, a guarda quebra. */
+    public static void damagePosture(LivingEntity target, float amount, Entity attacker) {
+        State state = state(target);
+        long now = target.level().getGameTime();
+        state.posture -= amount;
+        state.postureHit = now;
+        Vec3 point = target.position().add(0, target.getBbHeight() * 0.6, 0);
+        if (state.posture <= 0 && now >= state.brokenUntil) {
+            guardBreak(target, state, attacker, point);
+        } else {
+            state.posture = Math.max(0, state.posture);
+            sendStatus(target, state);
+        }
+    }
+
+    /** a postura volta ao máximo na hora (a Muralha do Guardião). */
+    public static void refillPosture(LivingEntity entity) {
+        State state = state(entity);
+        state.posture = MAX_POSTURE;
+        sendStatus(entity, state);
+    }
+
     private static void guardBreak(LivingEntity victim, State state, Entity attacker, Vec3 point) {
         ServerLevel level = (ServerLevel) victim.level();
         stun(victim, BREAK_TICKS, Move.STUNNED);

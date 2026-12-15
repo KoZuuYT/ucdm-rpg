@@ -35,8 +35,10 @@ public class CombatGameTests {
             boolean cyber = race.id().equals("cyberhuman");
             check(context, cyber ? all.size() == 1 && all.contains(null) : all.size() == 3 && !all.contains(null),
                     "habilidades da raça: " + race.id());
+            // as teclas 4 a 6 são da classe e do arquétipo, para qualquer raça
             for (int slot = 3; slot < Skill.SLOTS; slot++) {
-                check(context, Skill.of(sheet, slot) == null, "tecla que devia estar vazia: " + slot);
+                check(context, Skill.of(sheet, slot) != null && Skill.of(sheet, slot).isClassSkill(),
+                        "tecla de classe vazia: " + slot);
             }
         }
         check(context, Skill.of(new CharacterSheet("beast", "fighter", "hero", "village", "draconic"), 0)

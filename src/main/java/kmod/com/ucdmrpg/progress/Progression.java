@@ -118,6 +118,11 @@ public final class Progression {
         return true;
     }
 
+    public static void refundEnergy(ServerPlayer player, float amount) {
+        Vitals vitals = vitals(player);
+        send(player, new Vitals(Math.min(stats(player).maxEnergy(), vitals.energy() + amount), vitals.stamina()));
+    }
+
     public static void refundStamina(ServerPlayer player, float amount) {
         Vitals vitals = vitals(player);
         send(player, new Vitals(vitals.energy(),

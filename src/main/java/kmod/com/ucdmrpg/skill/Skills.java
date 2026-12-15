@@ -82,6 +82,7 @@ public final class Skills {
         int wait;
         float boost;
         Implant implant;
+        float load;
     }
 
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
@@ -104,7 +105,7 @@ public final class Skills {
         boolean cyber = Cyberware.isCyber(player);
         Skill skill = Skill.of(player, sheet, slot);
         if (skill == null) {
-            if (cyber) {
+            if (cyber && slot < SkillTree.SKILLS) {
                 player.sendOverlayMessage(Component.translatable("message.ucdmrpg.no_implant"));
             }
             return;
@@ -119,6 +120,12 @@ public final class Skills {
         boolean racial = !cyber && slot < SkillTree.SKILLS;
         if (racial && !SkillTree.has(tree, slot, SkillTree.UNLOCK)) {
             player.sendOverlayMessage(Component.translatable("message.ucdmrpg.skill_locked"));
+            Fx.sound(level, player.position(), SoundEvents.CHEST_LOCKED, 0.6f, 1.4f);
+            return;
+        }
+        if (slot >= SkillTree.SKILLS && Progression.stats(player).level() < Skill.unlockLevel(slot)) {
+            player.sendOverlayMessage(Component.translatable("message.ucdmrpg.skill_locked_level",
+                    Skill.unlockLevel(slot)));
             Fx.sound(level, player.position(), SoundEvents.CHEST_LOCKED, 0.6f, 1.4f);
             return;
         }
@@ -141,6 +148,8 @@ public final class Skills {
                 * (swift ? SkillTree.SWIFT_COST : 1);
         // o ciber-humano não gasta energia: paga com carga neural
         Implant implant = cyber ? Cyberware.of(player).at(slot) : null;
+        // as habilidades de classe do ciber-humano também pesam na cabeça: pagam com carga neural
+        boolean paysLoad = cyber && slot >= SkillTree.SKILLS;
         if (!cyber && !Progression.spendEnergy(player, cost)) {
             player.sendOverlayMessage(Component.translatable("message.ucdmrpg.no_energy"));
             Fx.sound(level, player.position(), SoundEvents.BEACON_DEACTIVATE, 0.5f, 1.8f);
@@ -154,6 +163,7 @@ public final class Skills {
         cast.slot = slot;
         cast.wait = wait;
         cast.implant = implant;
+        cast.load = paysLoad ? skill.energy * 0.7f : 0;
         cast.boost = racial && SkillTree.has(tree, slot, SkillTree.POWER) ? SkillTree.POWER_BONUS : 1;
         // emendada num golpe que acertou, sai na metade do tempo
         int windup = Combat.consumeCancel(player) ? Math.max(1, skill.windup / 2) : skill.windup;
@@ -203,6 +213,8 @@ public final class Skills {
         boost = 1;
         if (casting.implant != null) {
             Cyberware.strain(player, casting.implant.load);
+        } else if (casting.load > 0) {
+            Cyberware.strain(player, casting.load);
         }
         Combat.lock(player, casting.skill.ultimate() ? 10 : 6);
     }
@@ -316,7 +328,7 @@ public final class Skills {
         return channel;
     }
 
-    private static void bolt(ServerPlayer player, Vec3 direction, double speed, float damage, float blast, int color,
+    static void bolt(ServerPlayer player, Vec3 direction, double speed, float damage, float blast, int color,
                              float size, ParticleOptions trail, double gravity, int delay) {
         Bolt bolt = new Bolt();
         bolt.owner = player;
@@ -441,7 +453,13 @@ public final class Skills {
                 Fx.sound(level, pos, SoundEvents.WARDEN_SONIC_CHARGE, 0.6f, 1.6f);
                 Fx.sound(level, pos, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.4f, 1.5f);
             }
-            default -> RaceSkills.cast(player, skill);
+            default -> {
+                if (skill.isClassSkill()) {
+                    ClassSkills.cast(player, skill);
+                } else {
+                    RaceSkills.cast(player, skill);
+                }
+            }
         }
     }
 

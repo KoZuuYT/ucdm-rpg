@@ -2,6 +2,20 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.24.0 — Habilidades de classe
+<!-- tags: habilidades,jogabilidade -->
+
+- A classe agora muda o jogo: cada uma ganha **2 habilidades próprias** nas teclas 4 e 5, e o arquétipo ganha **1** na tecla 6. Valem para qualquer raça, inclusive ciber-humano (que paga com carga neural).
+  - Lutador: **Rompe-Guarda** (racha a postura) e **Fúria**.
+  - Atirador: **Rajada** (cinco disparos em leque) e **Tiro Certeiro**.
+  - Místico: **Explosão Arcana** e **Selo Rúnico** (escudo de absorção).
+  - Guardião: **Muralha** (resistência e postura cheia) e **Provocar** (puxa os monstros e rende escudo).
+  - Engenheiro: **Mina de Pulso** (carga que explode) e **Overclock** (as outras recargas caem 45%).
+  - Herói: **Último Fôlego**. Rival: **Desafio** (marca o alvo). Andarilho: **Passo Longo** (até 9 blocos). Sábio: **Meditação**. Trapaceiro: **Troca** (você e o alvo trocam de lugar).
+- Liberam por nível: tecla 4 no nível 3, tecla 5 no nível 8 e tecla 6 no nível 12. Até lá a carta mostra o nível que falta.
+- 15 ícones novos (provisórios, desenhados por código) e textos nas duas línguas.
+- Nomes em inglês mais próprios: "Second Wind" virou "Deep Breath" e "Limit Break" virou "Beyond Limits".
+
 ## 0.23.0 — HUD novo
 <!-- tags: hud,visual -->
 

@@ -15,6 +15,7 @@
       "kmod.com.ucdmrpg.test.SkillTreeGameTests",
       "kmod.com.ucdmrpg.test.CyberGameTests",
       "kmod.com.ucdmrpg.test.HeroGameTests",
-      "kmod.com.ucdmrpg.test.ImpactGameTests"]
+      "kmod.com.ucdmrpg.test.ImpactGameTests",
+      "kmod.com.ucdmrpg.test.ClassSkillGameTests"]
   }
 }

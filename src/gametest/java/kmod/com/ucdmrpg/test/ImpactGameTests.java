@@ -18,7 +18,8 @@ public class ImpactGameTests {
         check(context, Skill.particleFor(Skill.GRAVE_GRASP.color) == ModParticles.BONE, "revenant = ossos");
         check(context, Skill.particleFor(0x123456) == ModParticles.RUNE, "cor desconhecida usa runas");
         for (Skill skill : Skill.values()) {
-            check(context, skill.particle() != ModParticles.RUNE, skill.key() + " não deveria usar runas");
+            boolean mystic = skill == Skill.ARCANE_BURST || skill == Skill.RUNE_WARD;
+            check(context, mystic || skill.particle() != ModParticles.RUNE, skill.key() + " não deveria usar runas");
         }
         context.succeed();
     }
