@@ -1,4 +1,6 @@
-.claude/
+# Claude Code: só os comandos do projeto vão para o GitHub
+.claude/*
+!.claude/commands/
 run/
 build/
 .gradle/
@@ -8,3 +10,9 @@ tools/dev-scripts/__pycache__/
 .idea/
 .vscode/
 bin/
+
+# só desta máquina
+tools/dev-scripts/project.local.json
+export/
+# texturas do Minecraft usadas pelo painel de progresso (não podem ser publicadas)
+tools/dev-scripts/hud/art/

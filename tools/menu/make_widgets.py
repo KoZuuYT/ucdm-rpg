@@ -13,7 +13,9 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'src', 'client', 'resources', 'assets', 'minecraft', 'textures', 'gui')
-JAR = glob.glob('D:/gradle-home/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly-deobf/26.3/*26.3.jar')[0]
+_HOMES = [os.environ.get('GRADLE_USER_HOME'), os.path.expanduser('~/.gradle'), 'D:/gradle-home', 'C:/gradle-home']
+JAR = next(j for h in _HOMES if h for j in glob.glob(
+    h + '/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly-deobf/26.3/*26.3.jar'))
 BASE = 'assets/minecraft/textures/gui/'
 
 BLACK = (0, 0, 0, 255)

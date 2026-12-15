@@ -15,14 +15,15 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 ## Pastas
 
-- Template (código, onde o Claude trabalha): `D:\usuario alternativo\Documents\Assets Mods Minecraft\ucdmrpg-template-26.3`
-- Pasta do mod (do usuário: libs exportadas, assets, organização própria): `D:\usuario alternativo\Documents\Assets Mods Minecraft\UCDM RPG`
-  - Neste projeto o usuário pediu que planejamento e assets também fiquem lá: `planejamento\GDD.md` (documento de design, seguir) e `assets\`.
-  - O que o usuário puser em `assets\` é só leitura.
+- Projeto (código, este repositório): onde o Claude trabalha.
+- Pasta do mod (só na máquina do dono: libs exportadas, artes originais), ao lado do projeto: `..\UCDM RPG`.
+  Os caminhos de cada máquina ficam em `tools/dev-scripts/project.local.json` (fora do git).
+  O que o dono puser em `assets\` é só leitura.
 
-## Fluxo de trabalho (skill `mod-workflow`)
+## Fluxo de trabalho
 
-Cada mudança: subir `mod_version` → gametests (`tools/dev-scripts/test.ps1`) → `build-and-export.ps1` → CHANGELOG + este LOGS → commit + push.
+Regras em [CLAUDE.md](CLAUDE.md). Dono: versão → testes → export → CHANGELOG + este LOGS → commit + push.
+Colaboradores: branch + PR + nota em `mudancas/` (ver [CONTRIBUTING.md](CONTRIBUTING.md)).
 Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 
 ## Onde paramos
@@ -115,7 +116,7 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 
 ## Raças (0.5.0)
 
-- Lista do usuário (a lore é de um amigo dele): Cyberhuman (humano com implantes cibernéticos), Humano, Demi-Human
+- Lista do usuário (a lore do UCDM é de um amigo do autor): Cyberhuman (humano com implantes cibernéticos), Humano, Demi-Human
   (cachorro, gato, raposa; estilo neko), Beast (chifres/asas etc. por sub-espécie), Ondina (respira na água, nada
   rápido), Revenant (morto-vivo), Wardenborn (sculk: localiza os outros; mais forte e arcano).
 - Só a escolha existe; **os poderes ainda não foram feitos**. Bônus, sub-espécies de Beast, classes, arquétipos e
@@ -153,6 +154,6 @@ profissional, original, dinâmico, "não pode parecer IA").
 - Nas texturas de botão o contorno tem 2 px: a borda do recorte em 9 partes (.mcmeta) precisa ser pelo menos 2.
 
 - O fluxo da skill é de NeoForge 1.21.1; aqui é Fabric: gametest é `runGameTest` (o `build` já roda), logs dos testes em `build/run/gameTest/logs`.
-- Gradle/Loom precisa rodar no JDK 25 (`Use-Jdk21` em `project.ps1` já aponta para ele, apesar do nome) e com `GRADLE_USER_HOME=D:\gradle-home` (acento no usuário).
+- Gradle/Loom precisa rodar no JDK 25 (`Use-Jdk21` em `project.ps1` já aponta para ele, apesar do nome) e, quando o usuário do Windows tem acento, com pastas só ASCII (`project.ps1` cuida disso).
 - Sem mapeamentos: 26.3 usa os nomes oficiais (`Identifier`, não `ResourceLocation`). Yarn não existe para 26.x.
 - `bbmodel_to_java.py`, `bb_to_geo.py` etc. vieram dos mods NeoForge: conferir a saída antes de usar no Fabric.

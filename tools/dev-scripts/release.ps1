@@ -13,7 +13,6 @@ $env:Path = "C:\Program Files\Git\cmd;C:\Program Files\GitHub CLI;$env:Path"
 $msg = Join-Path $env:TEMP 'mod-commit.txt'
 [IO.File]::WriteAllText($msg, "$Title`n`nCo-Authored-By: $CoAuthor`n", (New-Object Text.UTF8Encoding $false))
 git add -A
-git reset -q -- .claude 2>$null
 git commit -q -F $msg
 Remove-Item $msg
 git push -q 2>&1 | Out-String
