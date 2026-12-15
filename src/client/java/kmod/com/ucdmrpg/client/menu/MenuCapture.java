@@ -281,6 +281,9 @@ public final class MenuCapture {
             kmod.com.ucdmrpg.client.hud.CombatHud.callout(CombatPackets.PERFECT_DODGE);
             kmod.com.ucdmrpg.client.hud.CombatHud.casting(new CombatPackets.Casting(id,
                     kmod.com.ucdmrpg.skill.Skill.WAR_CRY.ordinal(), 40));
+            var up = mc.player.position().add(mc.player.getLookAngle().scale(3)).add(0, 1.6, 0);
+            kmod.com.ucdmrpg.client.vfx.Impact.number(up.add(-0.7, 0, 0), 7, 0xFFFFFF);
+            kmod.com.ucdmrpg.client.vfx.Impact.number(up.add(0.5, 0.3, 0), 24, 0xFFD66A);
         });
         shot(0.25f, "f2_hud");
         step(mc -> true, 0.9f, mc -> kmod.com.ucdmrpg.client.hud.CombatHud.callout(CombatPackets.BREAK));

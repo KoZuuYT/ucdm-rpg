@@ -15,7 +15,27 @@ import java.util.Map;
 
 /** Quem está fazendo qual movimento, e como aplicar isso no modelo. */
 public final class PlayerAnims {
-    private record Playing(Move move, double start, float speed) {
+    private static final class Playing {
+        final Move move;
+        double start;
+        final float speed;
+        /** pausa do acerto: entre esses dois instantes a animação fica parada. */
+        double pauseFrom;
+        double pauseTo;
+
+        Playing(Move move, double start, float speed) {
+            this.move = move;
+            this.start = start;
+            this.speed = speed;
+            this.pauseFrom = start;
+            this.pauseTo = start;
+        }
+
+        /** tempo de animação, sem contar o que ficou parado. */
+        double elapsed(double now) {
+            double stopped = Math.max(0, Math.min(now, this.pauseTo) - this.pauseFrom);
+            return now - this.start - stopped;
+        }
     }
 
     /** o movimento e o tempo (em ticks) de um jogador no momento do desenho. */
@@ -47,6 +67,22 @@ public final class PlayerAnims {
         }
     }
 
+    /** o acerto "segura" o corpo por alguns ticks (hit-stop): a animação para e depois continua de onde estava. */
+    public static void hold(int entity, float ticks) {
+        Playing playing = PLAYING.get(entity);
+        if (playing == null) {
+            return;
+        }
+        double now = now(0);
+        if (now >= playing.pauseTo) {
+            playing.start += playing.pauseTo - playing.pauseFrom;
+            playing.pauseFrom = now;
+            playing.pauseTo = now + ticks;
+        } else {
+            playing.pauseTo = Math.max(playing.pauseTo, now + ticks);
+        }
+    }
+
     /** esta animação começou há pouco? (o servidor confirmando o que o cliente já mostrou). */
     public static boolean recent(int entity, Move move) {
         Playing playing = PLAYING.get(entity);
@@ -63,7 +99,7 @@ public final class PlayerAnims {
             return null;
         }
         Anim anim = Anims.of(playing.move);
-        float time = (float) (now(partialTick) - playing.start) * playing.speed;
+        float time = (float) playing.elapsed(now(partialTick)) * playing.speed;
         if (time < 0) {
             time = 0;
         }

@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.22.0 — Peso nos golpes
+<!-- tags: combate,visual -->
+
+- Golpes agora têm peso: no acerto o corpo "segura" por um instante (1 tick no leve, 3 no forte e no parry), a câmera dá um soco, a lente aperta um pouco e, nos acertos fortes, a tela clareia. Se você é o atingido, as bordas ficam vermelhas.
+- Números de dano flutuam sobre quem levou o golpe: brancos nos comuns, dourados nos fortes (a partir de um quarto da vida do alvo) e vermelhos quando é você quem apanha.
+- As habilidades de cada raça deixam de soltar runas e passam a brilhar do jeito da raça: faíscas (humano), pixels (ciber-humano), patas (semi-humano), poeira (beast), gotas (ondina), ossos (revenant) e cacos (wardenborn). As runas ficam para o Místico e para os menus.
+- Tudo isso respeita a opção "Efeitos de tela" do jogo.
+
 ## 0.21.1 — Limpeza do HUD
 <!-- tags: hud -->
 

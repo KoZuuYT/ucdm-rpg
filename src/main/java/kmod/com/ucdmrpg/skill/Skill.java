@@ -66,6 +66,30 @@ public enum Skill {
         return this.windup >= 20;
     }
 
+    /** o jeito de cada raça brilhar: nenhuma usa as runas (que ficam para o Místico e para os menus). */
+    public net.minecraft.core.particles.SimpleParticleType particle() {
+        return switch (this) {
+            case SECOND_WIND, WAR_CRY, LIMIT_BREAK -> kmod.com.ucdmrpg.particle.ModParticles.SPARK;
+            case OVERLOAD, RAIL_CANNON, ORBITAL_STRIKE -> kmod.com.ucdmrpg.particle.ModParticles.BIT;
+            case POUNCE, CROSS_CLAWS, WILD_HUNT -> kmod.com.ucdmrpg.particle.ModParticles.PAW;
+            case HORN_CHARGE, WING_LEAP, DRAGON_BREATH, BEAST_ROAR, EARTH_SPLITTER ->
+                    kmod.com.ucdmrpg.particle.ModParticles.PUFF;
+            case TIDE_JET, BUBBLE_PRISON, TSUNAMI -> kmod.com.ucdmrpg.particle.ModParticles.DROP;
+            case DRAIN, GRAVE_GRASP, SOUL_LEGION -> kmod.com.ucdmrpg.particle.ModParticles.BONE;
+            default -> kmod.com.ucdmrpg.particle.ModParticles.SHARD;
+        };
+    }
+
+    /** a partícula da habilidade que usa esta cor (as runas, quando a cor não é de nenhuma). */
+    public static net.minecraft.core.particles.SimpleParticleType particleFor(int color) {
+        for (Skill skill : values()) {
+            if (skill.color == (color & 0xFFFFFF)) {
+                return skill.particle();
+            }
+        }
+        return kmod.com.ucdmrpg.particle.ModParticles.RUNE;
+    }
+
     public String key() {
         return name().toLowerCase(java.util.Locale.ROOT);
     }

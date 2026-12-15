@@ -171,7 +171,7 @@ public final class Skills {
         Fx.CHARGE.send(level, player.getId(), pos, Vec3.ZERO, skill.color, skill.ultimate() ? 1.8f : 1, windup);
         if (skill.ultimate()) {
             Fx.SIGIL.send(level, 0, pos, Vec3.ZERO, skill.color, 2.6f, windup + 6);
-            Fx.particles(level, ModParticles.RUNE, pos.add(0, 1, 0), 24, 0.7, 0.1);
+            Fx.particles(level, skill.particle(), pos.add(0, 1, 0), 24, 0.7, 0.1);
             Fx.sound(level, pos, SoundEvents.BEACON_ACTIVATE, 1f, 1.5f);
             Fx.sound(level, pos, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.6f, 0.6f);
         } else {

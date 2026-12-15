@@ -266,6 +266,7 @@ public final class RpgHud {
         }
         if (!preview) {
             CombatHud.bowGlint(g, player);
+            kmod.com.ucdmrpg.client.vfx.Impact.draw(g, unit());
         }
         battle = approach(battle, CombatClient.fighting() ? 1 : 0, 6, delta);
         if (!preview) {

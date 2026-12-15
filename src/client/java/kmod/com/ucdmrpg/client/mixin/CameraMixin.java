@@ -1,6 +1,7 @@
 package kmod.com.ucdmrpg.client.mixin;
 
 import kmod.com.ucdmrpg.client.cutscene.Cutscene;
+import kmod.com.ucdmrpg.client.vfx.Impact;
 import kmod.com.ucdmrpg.client.vfx.Vfx;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -30,6 +31,8 @@ public abstract class CameraMixin {
     private void ucdmrpg$fov(float partialTick, CallbackInfoReturnable<Float> cir) {
         if (Cutscene.active()) {
             cir.setReturnValue(cir.getReturnValueF() * Cutscene.fov());
+        } else {
+            cir.setReturnValue(cir.getReturnValueF() * Impact.fov());
         }
     }
 
@@ -40,6 +43,7 @@ public abstract class CameraMixin {
             setPosition(view.position());
             setRotation(view.yaw(), view.pitch());
         }
+        setRotation(this.yRot + Impact.kickYaw(), this.xRot + Impact.kickPitch());
         float shake = Vfx.shake() * Minecraft.getInstance().options.screenEffectScale().get().floatValue();
         if (shake > 0) {
             double t = (System.nanoTime() / 1_000_000L) % 100_000 / 1000.0;

@@ -53,7 +53,9 @@ public enum Fx {
     /** rachaduras no chão, tamanho = raio. */
     FISSURE,
     /** anéis ao longo de um tiro: de pos até pos + motion. */
-    RINGS;
+    RINGS,
+    /** número de dano flutuando sobre alguém: tamanho = dano, cor = tipo, id = quem levou. */
+    NUMBER;
 
     private static final double RANGE = 64;
 

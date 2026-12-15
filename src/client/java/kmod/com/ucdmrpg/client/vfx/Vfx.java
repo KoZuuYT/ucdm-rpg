@@ -8,6 +8,7 @@ import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Fx;
 import kmod.com.ucdmrpg.combat.Move;
 import kmod.com.ucdmrpg.particle.ModParticles;
+import kmod.com.ucdmrpg.skill.Skill;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -53,6 +54,7 @@ public final class Vfx {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             EFFECTS.clear();
             ReleaseVfx.clear();
+            Impact.clear();
         });
     }
 
@@ -75,6 +77,10 @@ public final class Vfx {
         }
         if (kind == Fx.RELEASE) {
             ReleaseVfx.pulse(packet.id(), packet.size());
+            return;
+        }
+        if (kind == Fx.NUMBER) {
+            Impact.number(packet.pos(), packet.size(), packet.color());
             return;
         }
         Effect effect = new Effect();
@@ -116,12 +122,14 @@ public final class Vfx {
         boolean near = mc.player != null && mc.player.position().distanceToSqr(e.pos) < 64;
         switch (e.kind) {
             case HIT -> {
+                Impact.hit(e.id, e.pos, e.motion, false);
                 burst(e.pos, ModParticles.SPARK, 5, 0.22);
                 if (near) {
                     shake = Math.max(shake, 0.12f);
                 }
             }
             case HEAVY_HIT -> {
+                Impact.hit(e.id, e.pos, e.motion, true);
                 burst(e.pos, ModParticles.SPARK, 14, 0.4);
                 burst(e.pos, ModParticles.SHARD, 8, 0.3);
                 if (near) {
@@ -129,6 +137,7 @@ public final class Vfx {
                 }
             }
             case PARRY -> {
+                Impact.parry(e.id, e.pos);
                 burst(e.pos, ModParticles.SHARD, 14, 0.35);
                 if (near) {
                     shake = Math.max(shake, 0.35f);
@@ -144,7 +153,7 @@ public final class Vfx {
                 }
             }
             case NOVA -> {
-                burst(e.pos, ModParticles.RUNE, 40, 0.5);
+                burst(e.pos, Skill.particleFor(e.color), 40, 0.5);
                 if (near) {
                     shake = Math.max(shake, 0.5f);
                 }
@@ -163,7 +172,7 @@ public final class Vfx {
                     ground(e.pos, e.motion.normalize().scale(-0.25), 14);
                 }
             }
-            case CHARGE -> burst(e.pos.add(0, 1, 0), ModParticles.RUNE, 10, 0.12);
+            case CHARGE -> burst(e.pos.add(0, 1, 0), Skill.particleFor(e.color), 10, 0.12);
             case ROAR, BEAM, RINGS -> {
                 if (mc.player != null && mc.player.position().distanceToSqr(e.pos) < 144) {
                     shake = Math.max(shake, 0.4f);
@@ -225,6 +234,7 @@ public final class Vfx {
     }
 
     private static void tick(Minecraft mc) {
+        Impact.tick();
         shake *= 0.75f;
         if (shake < 0.01f) {
             shake = 0;
@@ -247,7 +257,7 @@ public final class Vfx {
             } else if (e.kind == Fx.AURA || e.kind == Fx.CHARGE) {
                 Entity entity = mc.level.getEntity(e.id);
                 if (entity != null) {
-                    mc.level.addParticle(ModParticles.WISP, entity.getRandomX(0.8), entity.getY() + 0.1,
+                    mc.level.addParticle(Skill.particleFor(e.color), entity.getRandomX(0.8), entity.getY() + 0.1,
                             entity.getRandomZ(0.8), 0, 0.12, 0);
                 }
             }

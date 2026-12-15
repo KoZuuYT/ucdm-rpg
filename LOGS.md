@@ -7,10 +7,10 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.21.1** (exportada em 2026-12-15) |
+| Versão atual | **0.22.0** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 21 passando |
+| Gametests | 22 passando |
 | Pendências abertas | números de PvP e arte provisória seguem como antes |
 
 ## Pastas
@@ -100,6 +100,8 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - [x] 0.21.0: herói por mundo (`rank/HeroStore` grava `ucdmrpg/heroes.json` ao sair; `client/menu/HeroCard` + `client/ui/Doll` desenham o boneco 3D só com polígonos texturizados, sem entidade), `WorldDecor`/`WorldPanel` redesenhados, `ChangelogScreen` com busca/assuntos (lê `<!-- tags: -->`), `MenuTransition` é a cortina de faixas. Armadilha: `new ItemStack` falha fora de mundo ("Components not bound yet"): proteger com try/catch em telas de menu. Prints: `WW_MENU_CAPTURE=1 WW_WORLDS=1`.
 
 - (2026-12-15) 0.21.1: limpeza do HUD: ToastManagerMixin bloqueia tutorial/receitas do vanilla, armadura e slots vazios só aparecem quando há o que mostrar, frases de ciberpsicose em lang (cyber.ucdmrpg.glitch.N). Próximo: 0.22.0 impacto (hit-stop, flash, números, partículas por raça); plano geral em PROPOSTA_POLIMENTO.md.
+
+- (2026-12-15) 0.22.0: impacto: Impact (main) manda Fx.NUMBER no AFTER_DAMAGE; client/vfx/Impact faz hit-stop (PlayerAnims.hold), soco de câmera/FOV (CameraMixin), clarão e números projetados em tela. Partículas por raça via Skill.particle()/particleFor(cor). Teste ImpactGameTests. Hit-stop só segura animações do mod (corpo de mobs vanilla não congela).
 
 ## Menus (onde fica cada coisa)
 
