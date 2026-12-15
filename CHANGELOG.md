@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.18.0 — Luta à distância
+<!-- tags: combate -->
+
+- **Tiro perfeito:** solte o arco quando as pontas douradas fecharem na mira (e o sino tocar). Bate mais e gasta muito a defesa.
+- **Acerto na cabeça** com flecha ou tridente dá 25% a mais.
+- **Chute:** clique esquerdo com arco ou besta na mão para afastar quem chegou perto.
+- **Parry devolve flechas** para quem atirou.
+
 ## 0.17.0 — Combos, armas e travar mira
 <!-- tags: combate -->
 

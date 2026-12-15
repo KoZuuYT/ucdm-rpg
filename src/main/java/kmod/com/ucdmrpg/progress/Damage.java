@@ -21,6 +21,9 @@ public final class Damage {
         if (kmod.com.ucdmrpg.combat.Combat.broken(victim)) {
             amount *= kmod.com.ucdmrpg.combat.Combat.BREAK_DAMAGE;
         }
+        if (source.getDirectEntity() != source.getEntity()) {
+            amount *= kmod.com.ucdmrpg.combat.Ranged.modify(victim, source.getDirectEntity(), source.getEntity());
+        }
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim && Characters.has(attacker)) {
             amount *= dealt(attacker.getAttached(Characters.SHEET), attacker, victim, source);
         }

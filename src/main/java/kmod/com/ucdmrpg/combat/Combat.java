@@ -36,6 +36,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
@@ -339,6 +340,9 @@ public final class Combat {
 
     /** o golpe forte que sai, conforme a sequência: no ar, agachado, depois de um ou de dois golpes. */
     public static Move special(Grip grip, int chain, boolean airborne, boolean sneaking) {
+        if (grip == Grip.RANGED) {
+            return grip.heavy;
+        }
         if (airborne) {
             return Move.PLUNGE;
         }
@@ -489,7 +493,7 @@ public final class Combat {
         if (hits > 0) {
             state(player).counterUntil = 0;
         }
-        if (hits > 0 && grip != Grip.FIST) {
+        if (hits > 0 && grip != Grip.FIST && grip != Grip.RANGED) {
             player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
         return hits;
@@ -749,7 +753,9 @@ public final class Combat {
                     return false;
                 }
                 boolean guardian = player != null && player.getAttached(Characters.SHEET).clazz().equals("guardian");
-                state.posture -= postureDamage(striking, amount) * (guardian ? 0.6f : 1);
+                float wear = Ranged.perfect(source.getDirectEntity()) ? Ranged.PERFECT_POSTURE
+                        : postureDamage(striking, amount);
+                state.posture -= wear * (guardian ? 0.6f : 1);
                 state.postureHit = now;
                 push(victim, to.scale(-0.25).add(0, 0.05, 0));
                 if (state.posture > 0) {
@@ -782,6 +788,9 @@ public final class Combat {
             living.knockback(0.5, -to.x, -to.z, source, 1);
             living.syncVelocity = true;
             callout(living, CombatPackets.PARRIED);
+        }
+        if (source.getDirectEntity() instanceof AbstractArrow arrow) {
+            Ranged.reflect(victim, arrow, attacker);
         }
         callout(victim, CombatPackets.PARRY);
         Fx.sound(level, point, SoundEvents.ANVIL_PLACE, 0.6f, 1.9f);
@@ -892,6 +901,7 @@ public final class Combat {
     }
 
     public static void register() {
+        Ranged.register();
         Registry.register(BuiltInRegistries.ENTITY_TYPE, DUMMY_KEY, DUMMY);
         FabricDefaultAttributeRegistry.register(DUMMY, TrainingDummy.attributes());
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(

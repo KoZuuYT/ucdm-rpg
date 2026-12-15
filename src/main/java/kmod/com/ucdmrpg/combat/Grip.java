@@ -1,6 +1,8 @@
 package kmod.com.ucdmrpg.combat;
 
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -10,7 +12,9 @@ public enum Grip {
     SWORD(Move.SWORD_HEAVY, Move.SWORD1, Move.SWORD2, Move.SWORD3),
     AXE(Move.AXE_HEAVY, Move.AXE1, Move.AXE2, Move.AXE3),
     BLUNT(Move.BLUNT_HEAVY, Move.BLUNT1, Move.BLUNT2, Move.BLUNT3),
-    POLE(Move.POLE_HEAVY, Move.POLE1, Move.POLE2, Move.POLE3);
+    POLE(Move.POLE_HEAVY, Move.POLE1, Move.POLE2, Move.POLE3),
+    /** arco e besta: o clique esquerdo chuta. */
+    RANGED(Move.KICK, Move.KICK);
 
     private final Move[] combo;
     public final Move heavy;
@@ -41,6 +45,9 @@ public enum Grip {
         }
         if (stack.is(ItemTags.SPEARS) || stack.is(Items.TRIDENT)) {
             return POLE;
+        }
+        if (stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem) {
+            return RANGED;
         }
         return FIST;
     }

@@ -2,13 +2,16 @@ package kmod.com.ucdmrpg.client.hud;
 
 import kmod.com.ucdmrpg.client.ui.UiKit;
 import kmod.com.ucdmrpg.combat.CombatPackets;
+import kmod.com.ucdmrpg.combat.Ranged;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.HashMap;
@@ -193,6 +196,32 @@ public final class CombatHud {
         g.pose().popMatrix();
     }
 
+    /** enquanto o arco está no ponto, quatro pontas douradas fecham em volta da mira. */
+    static void bowGlint(GuiGraphicsExtractor g, LocalPlayer player) {
+        if (!player.isUsingItem() || !(player.getUseItem().getItem() instanceof BowItem)) {
+            return;
+        }
+        float held = player.getTicksUsingItem()
+                + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (held < Ranged.PERFECT_FROM - 8 || held > Ranged.PERFECT_TO) {
+            return;
+        }
+        boolean ready = held >= Ranged.PERFECT_FROM;
+        float far = ready ? 7 : 7 + (Ranged.PERFECT_FROM - held) * 1.6f;
+        int color = ready ? UiKit.GOLD : UiKit.PAPER;
+        g.pose().pushMatrix();
+        g.pose().translate(g.guiWidth() / 2f, g.guiHeight() / 2f);
+        for (int i = 0; i < 4; i++) {
+            g.pose().pushMatrix();
+            g.pose().rotate(i * Mth.HALF_PI + Mth.HALF_PI / 2);
+            UiKit.polygon(g, new float[]{far - 1.5f, 0, far + 5, -3.5f, far + 3, 0, far + 5, 3.5f},
+                    UiKit.solid(UiKit.INK));
+            UiKit.polygon(g, new float[]{far, 0, far + 4, -2.2f, far + 2.6f, 0, far + 4, 2.2f}, UiKit.solid(color));
+            g.pose().popMatrix();
+        }
+        g.pose().popMatrix();
+    }
+
     static void combo(GuiGraphicsExtractor g, float px, boolean preview, float t) {
         int hits = preview ? 4 : comboHits;
         float in = preview ? 1 : UiKit.easeOutBack(Math.min(1, comboPop / 0.18f));
@@ -232,7 +261,7 @@ public final class CombatHud {
         }
         boolean bad = kind == CombatPackets.BROKEN || kind == CombatPackets.PARRIED;
         int color = bad ? UiKit.RED : switch (kind) {
-            case CombatPackets.PERFECT_DODGE, CombatPackets.BURST -> UiKit.RUNE;
+            case CombatPackets.PERFECT_DODGE, CombatPackets.BURST, CombatPackets.HEADSHOT -> UiKit.RUNE;
             default -> UiKit.GOLD;
         };
         g.pose().pushMatrix();

@@ -337,5 +337,7 @@
   "combat.ucdmrpg.call.5": "Explosão!",
   "key.ucdmrpg.lock": "Travar a mira",
   "hud.ucdmrpg.piece.target": "Alvo travado",
-  "combat.ucdmrpg.broken": "Guarda quebrada"
+  "combat.ucdmrpg.broken": "Guarda quebrada",
+  "combat.ucdmrpg.call.6": "Tiro perfeito",
+  "combat.ucdmrpg.call.7": "Na cabeça!"
 }

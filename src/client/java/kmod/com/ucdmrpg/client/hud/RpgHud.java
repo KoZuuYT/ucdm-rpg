@@ -252,6 +252,9 @@ public final class RpgHud {
         if (!preview && LockOn.target() != null) {
             CombatHud.reticle(g, t);
         }
+        if (!preview) {
+            CombatHud.bowGlint(g, player);
+        }
         battle = approach(battle, CombatClient.fighting() ? 1 : 0, 6, delta);
         if (!preview) {
             attackCharge(g, player);

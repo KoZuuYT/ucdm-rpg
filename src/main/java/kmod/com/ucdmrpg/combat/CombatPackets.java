@@ -119,6 +119,8 @@ public final class CombatPackets {
     public static final int BROKEN = 3;
     public static final int PERFECT_DODGE = 4;
     public static final int BURST = 5;
+    public static final int PERFECT_SHOT = 6;
+    public static final int HEADSHOT = 7;
 
     /** um lance importante, carimbado na tela. */
     public record Callout(int kind) implements CustomPacketPayload {

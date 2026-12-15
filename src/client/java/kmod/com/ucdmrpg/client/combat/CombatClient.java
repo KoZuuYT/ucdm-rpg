@@ -310,6 +310,12 @@ public final class CombatClient {
         }
         SkillBar.tick(mc, free);
         LockOn.tick(mc);
+        // o instante do tiro perfeito também se ouve
+        if (mc.player.isUsingItem() && mc.player.getUseItem().getItem() instanceof net.minecraft.world.item.BowItem
+                && mc.player.getTicksUsingItem() == kmod.com.ucdmrpg.combat.Ranged.PERFECT_FROM) {
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.9f, 0.9f));
+        }
         while (Keys.DODGE.consumeClick()) {
             if (free) {
                 if (Progression.vitals(mc.player).stamina() < 17) {

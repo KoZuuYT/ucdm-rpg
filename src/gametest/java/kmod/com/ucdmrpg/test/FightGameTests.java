@@ -148,6 +148,37 @@ public class FightGameTests {
         context.succeed();
     }
 
+    @GameTest(maxTicks = 200)
+    public void distancia(GameTestHelper context) {
+        check(context, kmod.com.ucdmrpg.combat.Grip.of(new net.minecraft.world.item.ItemStack(
+                net.minecraft.world.item.Items.BOW)) == kmod.com.ucdmrpg.combat.Grip.RANGED, "arco");
+        ServerPlayer player = fighter(context, "human");
+        TrainingDummy dummy = context.spawn(Combat.DUMMY, new BlockPos(1, 2, 1));
+        context.runAfterDelay(70, () -> {
+            player.snapTo(dummy.getX(), dummy.getY(), dummy.getZ() + 3, 180, 0);
+            player.setYHeadRot(180);
+            var level = context.getLevel();
+            var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, dummy,
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            arrow.setPos(player.getX(), player.getY() + 1.7, player.getZ() - 0.5);
+            arrow.setDeltaMovement(0, 0, 1);
+            check(context, kmod.com.ucdmrpg.combat.Ranged.headshot(arrow, player), "cabeça");
+            arrow.setPos(player.getX(), player.getY() + 0.6, player.getZ() - 0.5);
+            check(context, !kmod.com.ucdmrpg.combat.Ranged.headshot(arrow, player), "barriga não é cabeça");
+            float health = player.getHealth();
+            Combat.block(player, true);
+            check(context, !player.hurtServer(level, level.damageSources().arrow(arrow, dummy), 6)
+                    && player.getHealth() == health, "o parry não parou a flecha");
+            // a flecha devolvida voa de volta e acerta quem atirou
+            context.runAfterDelay(8, () -> {
+                check(context, dummy.hits() > 0, "a flecha não voltou");
+                dummy.discard();
+                player.discard();
+                context.succeed();
+            });
+        });
+    }
+
     private static void check(GameTestHelper context, boolean ok, String message) {
         context.assertTrue(ok, Component.literal(message));
     }

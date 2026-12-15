@@ -79,7 +79,9 @@ public enum Move {
     LUNGE(14, 7, 1.20f, 4.2, 0.40, 0.60, 16, 10),
     COUNTER(10, 4, 1.50f, 4.0, 0.30, 0.80, 6, 12),
     PLUNGE(18, 8, 1.80f, 3.6, -1.0, 0.90, 22, 20),
-    SWEEP(18, 8, 1.20f, 4.0, -0.2, 0.40, 20, 16);
+    SWEEP(18, 8, 1.20f, 4.0, -0.2, 0.40, 20, 16),
+    /** com arco ou besta na mão: chute que abre distância. */
+    KICK(11, 4, 0.80f, 3.0, 0.35, 1.70, 8, 10);
 
     public final int duration;
     public final int hitTick;

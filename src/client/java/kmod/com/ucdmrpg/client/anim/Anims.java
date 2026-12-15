@@ -262,6 +262,14 @@ public final class Anims {
         slash(Move.COUNTER, 4, -1, 14);
         overhead(Move.PLUNGE, 8, 1.4f);
         spin(Move.SWEEP, 8);
+        // chute frontal: recolhe o joelho, estica e volta, com o tronco para trás
+        anim(Move.KICK).rleg(0, LINEAR, 0, 0, 0).rleg(2, OUT, 30, 0, 4).rleg(4, SNAP, -92, 0, 2)
+                .rleg(7, BACK, -84, 0, 2).rleg(11, SMOOTH, 0, 0, 0)
+                .lleg(0, LINEAR, 0, 0, 0).lleg(4, SNAP, 8, 0, -4).lleg(11, SMOOTH, 0, 0, 0)
+                .rarm(0, LINEAR, -30, 0, 8).rarm(4, SNAP, 18, 0, 26).rarm(11, SMOOTH, -30, 0, 8)
+                .larm(0, LINEAR, -40, 0, -8).larm(4, SNAP, -60, 20, -24).larm(11, SMOOTH, -40, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(2, OUT, 8, 0, 0).root(4, SNAP, -18, 0, 0).root(11, SMOOTH, 0, 0, 0)
+                .move(0, LINEAR, 0, 0, 0).move(4, SNAP, 0, 0.5f, 2.5f).move(11, SMOOTH, 0, 0, 0);
     }
 
     private static void reactions() {
