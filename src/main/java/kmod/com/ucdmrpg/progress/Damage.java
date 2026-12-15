@@ -2,7 +2,6 @@ package kmod.com.ucdmrpg.progress;
 
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
-import kmod.com.ucdmrpg.skill.Skills;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -30,9 +29,6 @@ public final class Damage {
             }
             if (sheet.archetype().equals("hero") && player.getHealth() < player.getMaxHealth() * 0.35f) {
                 amount *= 0.8f;
-            }
-            if (player instanceof ServerPlayer server) {
-                amount = Skills.absorb(server, amount);
             }
         }
         return amount;

@@ -94,6 +94,11 @@ public class SkillTreeScreen extends Screen {
         };
     }
 
+    /** como se usa a habilidade: a tecla da barra e o número. */
+    private static String keys(int skill) {
+        return Keys.SKILL_BAR.getTranslatedKeyMessage().getString() + " + " + (skill + 1);
+    }
+
     private static float radius(int node) {
         return node % 3 == SkillTree.UNLOCK ? MAIN_R : SMALL_R;
     }
@@ -317,7 +322,7 @@ public class SkillTreeScreen extends Screen {
         UiKit.title(g, state, cx, l.y(below + 130), l.size(5.4f), 1,
                 owned ? color : ready ? UiKit.GOLD : UiKit.MUTED);
         if (owned && main) {
-            String key = Keys.SKILLS[node / 3].getTranslatedKeyMessage().getString();
+            String key = keys(node / 3);
             float width = MenuText.width(key, l.size(5)) + l.size(70);
             float top = cy - r - l.size(70);
             UiKit.polygon(g, UiKit.slanted(cx - width / 2, top, width, l.size(80), l.size(24)),
@@ -369,7 +374,7 @@ public class SkillTreeScreen extends Screen {
                 * (stats.sheet().archetype().equals("sage") ? 0.8f : 1);
         float wait = skill.cooldown * stats.cooldownFactor() * (swift ? SkillTree.SWIFT_COOLDOWN : 1) / 20f;
         Component numbers = Component.translatable("tree.ucdmrpg.stats", Math.round(cost), Math.round(wait),
-                Keys.SKILLS[node / 3].getTranslatedKeyMessage()).withColor(skill.color);
+                keys(node / 3)).withColor(skill.color);
 
         SkillTree.Check check = SkillTree.check(stats.progress(), node);
         Component state = switch (check) {

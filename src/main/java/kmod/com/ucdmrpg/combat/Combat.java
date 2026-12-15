@@ -1,14 +1,10 @@
 package kmod.com.ucdmrpg.combat;
 
-import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Stats;
 import kmod.com.ucdmrpg.skill.Skills;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -16,7 +12,6 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -27,6 +22,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
@@ -37,10 +35,6 @@ import java.util.UUID;
 
 /** O combate no servidor: sequência de golpes, golpe forte, defesa, contra-golpe e esquiva. */
 public final class Combat {
-    /** o jogador está em modo de luta (os cliques viram golpes). */
-    public static final AttachmentType<Boolean> BATTLE = AttachmentRegistry.create(UcdmRpg.id("battle"),
-            builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
-
     /** ticks depois de um golpe em que o próximo ainda continua a sequência. */
     private static final int COMBO_WINDOW = 12;
     private static final int PARRY_WINDOW = 6;
@@ -71,10 +65,6 @@ public final class Combat {
 
     public static State state(ServerPlayer player) {
         return STATES.computeIfAbsent(player.getUUID(), id -> new State());
-    }
-
-    public static boolean inBattle(LivingEntity player) {
-        return Boolean.TRUE.equals(player.getAttached(BATTLE));
     }
 
     private static boolean canAct(ServerPlayer player) {
@@ -108,24 +98,6 @@ public final class Combat {
         } else if (!on && state.stance) {
             state.stance = false;
             animate(player, Move.STOP);
-        }
-    }
-
-    public static void setBattle(ServerPlayer player, boolean battle) {
-        if (inBattle(player) == battle) {
-            return;
-        }
-        player.setAttached(BATTLE, battle);
-        State state = state(player);
-        state.move = null;
-        state.charging = false;
-        state.blocking = false;
-        animate(player, Move.STOP);
-        ServerLevel level = player.level();
-        Fx.sound(level, player.position(), battle ? SoundEvents.ARMOR_EQUIP_NETHERITE.value()
-                : SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.9f, battle ? 1.1f : 0.9f);
-        if (battle) {
-            Fx.AURA.send(level, player.getId(), player.position(), Vec3.ZERO, 0xEE2D2A, 1, 14);
         }
     }
 
@@ -215,7 +187,7 @@ public final class Combat {
                 continue;
             }
             double facing = flat < 0.6 ? 1 : (to.x * look.x + to.z * look.z) / flat;
-            if (facing < move.arc || !player.hasLineOfSight(target)) {
+            if (facing < move.arc || !player.hasLineOfSight(target) || !fair(player, target, facing)) {
                 continue;
             }
             boolean crit = aerial || player.getRandom().nextFloat() < stats.critChance();
@@ -250,6 +222,18 @@ public final class Combat {
             player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
         return hits;
+    }
+
+    /**
+     * Quem o arco de um golpe pode pegar. Como o combate vale o tempo todo, um golpe largo não acerta por acidente
+     * bichos, aldeões e companheiros: fora os monstros, só quem está bem na mira.
+     */
+    private static boolean fair(ServerPlayer player, LivingEntity target, double facing) {
+        if (target instanceof TamableAnimal pet && pet.getOwner() == player
+                || target instanceof Player other && !player.canHarmPlayer(other)) {
+            return false;
+        }
+        return target instanceof Enemy || target instanceof Player || facing > 0.95;
     }
 
     public static void stagger(LivingEntity target, int ticks) {
@@ -465,7 +449,6 @@ public final class Combat {
                 return;
             }
             switch (payload.kind()) {
-                case CombatPackets.TOGGLE -> setBattle(player, !inBattle(player));
                 case CombatPackets.LIGHT -> light(player);
                 case CombatPackets.CHARGE -> charge(player);
                 case CombatPackets.HEAVY -> heavy(player);

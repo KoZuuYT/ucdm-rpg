@@ -9,7 +9,6 @@ import kmod.com.ucdmrpg.client.hud.HudSounds;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.skill.Skill;
 import kmod.com.ucdmrpg.skill.SkillTree;
-import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Grip;
 import kmod.com.ucdmrpg.combat.Move;
@@ -18,13 +17,18 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -43,8 +47,15 @@ public final class CombatClient {
     private CombatClient() {
     }
 
-    private static boolean fighting(Minecraft mc) {
-        return mc.player != null && Characters.has(mc.player) && Combat.inBattle(mc.player) && !mc.player.isSpectator();
+    /** ticks em que o HUD ainda mostra que houve luta. */
+    private static int fightTicks;
+
+    private static boolean canFight(Minecraft mc) {
+        return mc.player != null && Characters.has(mc.player) && !mc.player.isSpectator() && !mc.player.isPassenger();
+    }
+
+    public static boolean fighting() {
+        return fightTicks > 0;
     }
 
     private static void send(int kind, int arg) {
@@ -52,22 +63,46 @@ public final class CombatClient {
     }
 
     /**
-     * Chamado quando o jogo ia atacar. Devolve true quando o combate do mod toma o lugar (para minerar, basta mirar
-     * num bloco sem estar com arma de golpe).
+     * Chamado quando o jogo ia atacar. Devolve true quando o combate do mod toma o lugar. O combate vale o tempo
+     * todo, então só entra onde o clique não serve para outra coisa: num bloco continua minerando e colhendo.
      */
     public static boolean attack() {
         Minecraft mc = Minecraft.getInstance();
-        if (!fighting(mc)) {
-            return false;
-        }
-        Grip grip = Grip.of(mc.player.getMainHandItem());
-        boolean block = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
-        if (block && grip != Grip.SWORD && grip != Grip.BLUNT && grip != Grip.POLE) {
+        if (!canFight(mc) || !combatClick(mc)) {
             return false;
         }
         attackHeld = 0;
+        fightTicks = 80;
         send(CombatPackets.LIGHT, 0);
         return true;
+    }
+
+    private static boolean combatClick(Minecraft mc) {
+        ItemStack main = mc.player.getMainHandItem();
+        Grip grip = Grip.of(main);
+        // arma ou punho; picareta, vara, comida e blocos só lutam quando o alvo é um monstro
+        boolean fighter = grip != Grip.FIST || main.isEmpty();
+        HitResult hit = mc.hitResult;
+        if (hit instanceof EntityHitResult entity) {
+            Entity target = entity.getEntity();
+            if (!(target instanceof LivingEntity) || target instanceof ArmorStand
+                    || target instanceof TamableAnimal pet && pet.getOwner() == mc.player) {
+                return false;
+            }
+            return fighter || target instanceof Enemy;
+        }
+        if (hit instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK) {
+            // capim e flores na frente de um monstro não atrapalham o golpe de quem está armado
+            return grip != Grip.FIST && mc.level.getBlockState(block.getBlockPos())
+                    .getCollisionShape(mc.level, block.getBlockPos()).isEmpty() && enemyAhead(mc);
+        }
+        return fighter;
+    }
+
+    private static boolean enemyAhead(Minecraft mc) {
+        Vec3 look = mc.player.getLookAngle();
+        return !mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(3.5), entity -> entity instanceof Enemy
+                && entity.position().subtract(mc.player.position()).normalize().dot(look) > 0.6).isEmpty();
     }
 
     /** o jogo não deve minerar enquanto o clique foi usado num golpe. */
@@ -75,11 +110,16 @@ public final class CombatClient {
         return attackHeld >= 0;
     }
 
-    /** com o botão de usar, na luta, se não há o que usar o jogador se defende. */
+    /**
+     * O botão de usar só defende quando não há o que usar: mirando no ar (ou num monstro), de mãos vazias ou com uma
+     * arma. Portas, baús, plantação, pesca, aldeões e montarias continuam como no jogo.
+     */
     private static boolean canBlockWith(Minecraft mc) {
         LocalPlayer player = mc.player;
-        if (mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && Grip.of(player.getMainHandItem())
-                != Grip.SWORD) {
+        if (mc.hitResult instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK) {
+            return false;
+        }
+        if (mc.hitResult instanceof EntityHitResult entity && !(entity.getEntity() instanceof Enemy)) {
             return false;
         }
         for (ItemStack stack : new ItemStack[]{player.getMainHandItem(), player.getOffhandItem()}) {
@@ -88,12 +128,12 @@ public final class CombatClient {
             }
         }
         ItemStack main = player.getMainHandItem();
-        return main.isEmpty() || Grip.of(main) != Grip.FIST || main.is(ItemTags.PICKAXES);
+        return main.isEmpty() || Grip.of(main) != Grip.FIST;
     }
 
     public static boolean use() {
         Minecraft mc = Minecraft.getInstance();
-        return fighting(mc) && canBlockWith(mc);
+        return canFight(mc) && canBlockWith(mc);
     }
 
     public static boolean glowing(Entity entity) {
@@ -127,19 +167,30 @@ public final class CombatClient {
         return 0;
     }
 
+    /** usa a habilidade da tecla {@code slot}, ou toca o aviso de que não dá. */
+    static void skill(Minecraft mc, int slot) {
+        if (ready(mc.player, slot)) {
+            fightTicks = 80;
+            send(CombatPackets.SKILL, slot);
+        } else {
+            HudSounds.denied();
+        }
+    }
+
     /** a habilidade está recarregada e há energia (o servidor confere de novo). */
     private static boolean ready(LocalPlayer player, int slot) {
         CharacterSheet sheet = player.getAttached(Characters.SHEET);
-        if (sheet == null || Progression.cooldowns(player).left(slot, player.level().getGameTime()) > 0) {
+        Skill skill = sheet == null ? null : Skill.of(sheet, slot);
+        if (skill == null || Progression.cooldowns(player).left(slot, player.level().getGameTime()) > 0) {
             return false;
         }
         int tree = Progression.progress(player).tree();
-        if (slot < SkillTree.SKILLS && !SkillTree.has(tree, slot, SkillTree.UNLOCK)) {
+        if (!SkillTree.has(tree, slot, SkillTree.UNLOCK)) {
             // o servidor explica que falta liberar na árvore
             return true;
         }
-        float cost = Skill.of(sheet, slot).energy * (sheet.archetype().equals("sage") ? 0.8f : 1)
-                * (slot < SkillTree.SKILLS && SkillTree.has(tree, slot, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
+        float cost = skill.energy * (sheet.archetype().equals("sage") ? 0.8f : 1)
+                * (SkillTree.has(tree, slot, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
         return Progression.vitals(player).energy() >= cost;
     }
 
@@ -151,9 +202,10 @@ public final class CombatClient {
             return;
         }
         boolean free = mc.gui.screen() == null && !Cutscene.active();
-        while (Keys.BATTLE.consumeClick()) {
-            send(CombatPackets.TOGGLE, 0);
+        if (fightTicks > 0) {
+            fightTicks--;
         }
+        SkillBar.tick(mc, free);
         while (Keys.DODGE.consumeClick()) {
             if (free) {
                 if (Progression.vitals(mc.player).stamina() < 13) {
@@ -162,19 +214,11 @@ public final class CombatClient {
                 send(CombatPackets.DODGE, direction(mc));
             }
         }
-        for (int i = 0; i < Keys.SKILLS.length; i++) {
-            while (Keys.SKILLS[i].consumeClick()) {
-                if (free) {
-                    if (ready(mc.player, i)) {
-                        send(CombatPackets.SKILL, i);
-                    } else {
-                        HudSounds.denied();
-                    }
-                }
-            }
-        }
         if (attackHeld >= 0) {
-            if (free && mc.options.keyAttack.isDown()) {
+            // segurou o clique e a mira foi parar num bloco antes de carregar: é para minerar
+            boolean mining = !charging && mc.hitResult instanceof BlockHitResult block
+                    && block.getType() == HitResult.Type.BLOCK;
+            if (free && mc.options.keyAttack.isDown() && !mining) {
                 attackHeld++;
                 if (attackHeld == HOLD_FOR_HEAVY) {
                     charging = true;
@@ -188,7 +232,7 @@ public final class CombatClient {
                 attackHeld = -1;
             }
         }
-        boolean wanted = free && fighting(mc) && mc.options.keyUse.isDown() && canBlockWith(mc);
+        boolean wanted = free && canFight(mc) && mc.options.keyUse.isDown() && canBlockWith(mc);
         if (wanted != blocking) {
             blocking = wanted;
             send(wanted ? CombatPackets.BLOCK_ON : CombatPackets.BLOCK_OFF, 0);
@@ -209,6 +253,8 @@ public final class CombatClient {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             PlayerAnims.clear();
             REVEALED.clear();
+            SkillBar.close();
+            fightTicks = 0;
             attackHeld = -1;
         });
     }

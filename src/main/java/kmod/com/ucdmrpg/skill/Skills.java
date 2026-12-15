@@ -66,8 +66,6 @@ public final class Skills {
 
     private static final List<Bolt> BOLTS = new ArrayList<>();
     private static final List<Channel> CHANNELS = new ArrayList<>();
-    /** quanto a barreira de cada jogador ainda aguenta. */
-    private static final java.util.Map<UUID, Float> BARRIERS = new java.util.HashMap<>();
     private static int nextBolt = 1;
     /** multiplicador de força da habilidade que está agindo agora. */
     static float boost = 1;
@@ -81,6 +79,9 @@ public final class Skills {
         }
         CharacterSheet sheet = player.getAttached(Characters.SHEET);
         Skill skill = Skill.of(sheet, slot);
+        if (skill == null) {
+            return;
+        }
         ServerLevel level = player.level();
         long now = level.getGameTime();
         Cooldowns cooldowns = Progression.cooldowns(player);
@@ -289,74 +290,8 @@ public final class Skills {
                 Fx.sound(level, pos, SoundEvents.WARDEN_SONIC_CHARGE, 0.6f, 1.6f);
                 Fx.sound(level, pos, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.4f, 1.5f);
             }
-            case FLURRY -> {
-                Combat.animate(player, Move.FLURRY);
-                channel(player, skill, 28);
-                Fx.AURA.send(level, player.getId(), pos, Vec3.ZERO, skill.color, 1, 28);
-            }
-            case TRIPLE_SHOT -> {
-                Combat.animate(player, Move.BLAST);
-                for (int i = 0; i < 3; i++) {
-                    bolt(player, look.yRot((i - 1) * 0.09f), 1.8, power(player, 6), 0, skill.color, 0.7f,
-                            ParticleTypes.CRIT, 0, i * 3);
-                }
-            }
-            case ARCANE_NOVA -> {
-                Combat.animate(player, Move.SLAM);
-                for (LivingEntity target : RaceSkills.foes(player, chest, 6)) {
-                    harm(player, target, power(player, 10), pos, 1.3);
-                }
-                Fx.NOVA.send(level, player.getId(), chest, Vec3.ZERO, skill.color, 6.5f, 18);
-                Fx.SHOCKWAVE.send(level, 0, pos, Vec3.ZERO, skill.color, 6.5f, 18);
-                Fx.particles(level, ParticleTypes.WITCH, chest, 80, 2.5, 0.3);
-                Fx.particles(level, ParticleTypes.ENCHANT, chest, 60, 2, 0.8);
-                Fx.sound(level, pos, SoundEvents.ILLUSIONER_CAST_SPELL, 1f, 0.8f);
-                Fx.sound(level, pos, SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.6f);
-            }
-            case BARRIER -> {
-                Combat.animate(player, Move.FOCUS);
-                BARRIERS.put(player.getUUID(), power(player, 12));
-                channel(player, skill, 160);
-                Fx.BARRIER.send(level, player.getId(), pos, Vec3.ZERO, skill.color, 1.2f, 160);
-                Fx.sound(level, pos, SoundEvents.BEACON_ACTIVATE, 0.9f, 1.5f);
-            }
-            case REDSTONE_BOMB -> {
-                Combat.animate(player, Move.BLAST);
-                bolt(player, look.add(0, 0.25, 0).normalize(), 0.85, power(player, 12), 4, skill.color, 1.3f,
-                        ParticleTypes.SMOKE, 0.045, 0);
-                Fx.sound(level, pos, SoundEvents.TNT_PRIMED, 0.8f, 1.5f);
-            }
-            case KI_BLAST -> {
-                Combat.animate(player, Move.BLAST);
-                float damage = power(player, 5);
-                if (player.getAttached(Characters.SHEET).clazz().equals("marksman")) {
-                    damage *= 1.2f;
-                }
-                int color = Progression.stats(player).progress().release() > 50 ? 0xFFD66A : 0x7FD8FF;
-                bolt(player, look, 1.6, damage, 0, color, 1, ParticleTypes.END_ROD, 0, 0);
-            }
             default -> RaceSkills.cast(player, skill);
         }
-    }
-
-    /** a barreira engole o dano; devolve o que passa. */
-    public static float absorb(ServerPlayer player, float amount) {
-        Float left = BARRIERS.get(player.getUUID());
-        if (left == null) {
-            return amount;
-        }
-        ServerLevel level = player.level();
-        float rest = left - amount;
-        Fx.sound(level, player.position(), SoundEvents.AMETHYST_BLOCK_HIT, 1f, 0.8f);
-        if (rest > 0) {
-            BARRIERS.put(player.getUUID(), rest);
-            return 0;
-        }
-        BARRIERS.remove(player.getUUID());
-        Fx.sound(level, player.position(), SoundEvents.GLASS_BREAK, 1f, 0.8f);
-        // o efeito com tamanho 0 apaga a barreira no cliente
-        Fx.BARRIER.send(level, player.getId(), player.position(), Vec3.ZERO, Skill.BARRIER.color, 0, 1);
-        return -rest;
     }
 
     private static boolean tick(Channel channel, ServerPlayer player) {
@@ -402,23 +337,6 @@ public final class Skills {
                     }
                     Fx.sound(level, mouth, SoundEvents.FIRE_AMBIENT, 1.4f, 0.6f);
                 }
-            }
-            case FLURRY -> {
-                if (tick % 4 == 0) {
-                    for (LivingEntity target : RaceSkills.foes(player, chest.add(flat.scale(1.6)), 1.8)) {
-                        harm(player, target, power(player, 3), player.position(), 0.05);
-                        Combat.stagger(target, 8);
-                    }
-                    Vec3 point = chest.add(flat.scale(1.4)).add(random(0.6), random(0.5), random(0.6));
-                    Fx.HIT.send(level, 0, point, flat, 0xEE4A3A, 1.1f, 6);
-                    Fx.sound(level, point, SoundEvents.PLAYER_ATTACK_WEAK, 1f, 0.8f + (float) Math.random() * 0.5f);
-                    if (player.onGround()) {
-                        Combat.push(player, flat.scale(0.22));
-                    }
-                }
-            }
-            case BARRIER -> {
-                return !BARRIERS.containsKey(player.getUUID());
             }
             default -> {
                 return RaceSkills.tick(channel, player, tick);
@@ -498,9 +416,6 @@ public final class Skills {
                 boost = 1;
                 if (done) {
                     CHANNELS.remove(channel);
-                    if (channel.skill == Skill.BARRIER) {
-                        BARRIERS.remove(channel.owner);
-                    }
                 }
             }
         });

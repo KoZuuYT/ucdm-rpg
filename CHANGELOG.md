@@ -2,6 +2,18 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.13.1 — Teclas novas, combate sem modo de batalha, esquiva e HUD
+
+### Teclas e combate
+- O modo de batalha acabou: dá para lutar e defender a qualquer momento. Clicar num bloco continua minerando e colhendo; botão direito em portas, baús, plantações, aldeões, montarias e vara de pesca funciona como no jogo. A tecla **R** ficou livre.
+- Menu do jogador (atributos) agora na tecla **M**.
+- Habilidades: aperte **'** (à esquerda do 1) e depois um número de **1 a 6**. Segurando ' dá para usar várias seguidas.
+- As habilidades de classe e o disparo de energia (antigos B e N) saíram do jogo.
+
+### Visual
+- Hotbar e tudo que fica em cima dela ficaram menores.
+- A esquiva perdeu os vultos e ganhou um passo lateral novo, inclinando para o lado certo.
+
 ## 0.13.0 — 3 habilidades por raça e árvore de habilidades
 
 ### Cada raça com 3 habilidades

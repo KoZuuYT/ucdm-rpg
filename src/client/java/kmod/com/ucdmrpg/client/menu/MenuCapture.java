@@ -49,7 +49,9 @@ public final class MenuCapture {
         if (!"1".equals(System.getenv("WW_MENU_CAPTURE"))) {
             return;
         }
-        if ("1".equals(System.getenv("WW_SKILLS"))) {
+        if ("1".equals(System.getenv("WW_HUD"))) {
+            hudAndDodge();
+        } else if ("1".equals(System.getenv("WW_SKILLS"))) {
             skillsOnly();
         } else if ("1".equals(System.getenv("WW_CUTSCENE"))) {
             cutscenes();
@@ -152,6 +154,49 @@ public final class MenuCapture {
             shot(1.7f, "k_" + race[0] + "_c");
         }
         step(mc -> !kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 1.5f, Minecraft::stop);
+    }
+
+    /** WW_HUD=1: mundo novo numa plataforma; HUD, barra de habilidades aberta e as esquivas de frente. */
+    private static void hudAndDodge() {
+        step(MenuCapture::onTitle, 7.5f, MenuCapture::single);
+        step(MenuCapture::onWorlds, 1, mc -> key(mc, InputConstants.KEY_RETURN));
+        step(mc -> mc.gui.screen() instanceof CharacterCreationScreen, 1, mc -> {
+            for (int i = 0; i < 4; i++) {
+                key(mc, InputConstants.KEY_RIGHT);
+            }
+            key(mc, InputConstants.KEY_RETURN);
+        });
+        step(mc -> mc.level != null && mc.gui.screen() == null && mc.getSingleplayerServer() != null
+                && !kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 12, mc -> server(mc, online -> {
+            var level = online.level();
+            for (int dx = -10; dx <= 10; dx++) {
+                for (int dz = -10; dz <= 10; dz++) {
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(dx, 200, dz),
+                            net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
+                }
+            }
+            online.teleportTo(level, 0.5, 201, 0.5, java.util.Set.of(), 0, 10, true);
+            online.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+            online.getInventory().setItem(1, new ItemStack(Items.BREAD, 12));
+            Progression.gain(online, 3000);
+            Progression.unlock(online, 0);
+        }));
+        shot(3f, "g1_hud");
+        step(mc -> true, 0.3f, mc -> net.minecraft.client.KeyMapping.click(
+                net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+                        .getBoundKeyOf(kmod.com.ucdmrpg.client.Keys.SKILL_BAR)));
+        shot(0.6f, "g2_barra");
+        for (int way = 2; way <= 3; way++) {
+            int direction = way;
+            step(mc -> true, 1.2f, mc -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                mc.player.setXRot(6);
+                server(mc, online -> online.teleportTo(online.level(), 0.5, 201, 0.5, java.util.Set.of(), 0, 6, true));
+            });
+            step(mc -> true, 0.8f, mc -> action(CombatPackets.DODGE, direction));
+            shot(0.2f, way == 2 ? "g3_esquiva_esquerda" : "g4_esquiva_direita");
+        }
+        step(mc -> true, 1, Minecraft::stop);
     }
 
     private static void script() {
@@ -291,17 +336,12 @@ public final class MenuCapture {
                 }
             });
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
-            action(CombatPackets.TOGGLE, 0);
         });
         step(mc -> true, 1.2f, mc -> action(CombatPackets.LIGHT, 0));
         shot(0.2f, "c1_golpe1");
         step(mc -> true, 0.3f, mc -> action(CombatPackets.LIGHT, 0));
         step(mc -> true, 0.55f, mc -> action(CombatPackets.LIGHT, 0));
         shot(0.35f, "c2_golpe3");
-        step(mc -> true, 0.8f, mc -> action(CombatPackets.SKILL, 1));
-        shot(0.45f, "c3_nova");
-        step(mc -> true, 1f, mc -> action(CombatPackets.SKILL, 2));
-        shot(0.15f, "c4_disparo");
         step(mc -> true, 0.8f, mc -> action(CombatPackets.CHARGE, 0));
         shot(0.9f, "c5_carregando");
         step(mc -> true, 0.1f, mc -> action(CombatPackets.HEAVY, 0));
@@ -435,7 +475,6 @@ public final class MenuCapture {
             }
             online.teleportTo(level, 0.5, 201, 0.5, java.util.Set.of(), 0, 16, true);
         }));
-        step(mc -> true, 2, mc -> action(CombatPackets.TOGGLE, 0));
         for (String race : new String[]{"human", "cyberhuman", "demihuman", "beast", "ondina", "revenant",
                 "wardenborn"}) {
             for (int slot = 1; slot <= 2; slot++) {

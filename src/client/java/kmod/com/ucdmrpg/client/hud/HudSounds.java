@@ -8,17 +8,6 @@ public final class HudSounds {
     private HudSounds() {
     }
 
-    public static void battle(boolean on) {
-        if (on) {
-            MenuDraw.sound(SoundEvents.TRIDENT_RETURN, 1.5f, 0.6f);
-            MenuDraw.sound(SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0.8f, 0.8f);
-            MenuDraw.sound(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.7f, 0.9f);
-        } else {
-            MenuDraw.sound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.8f, 0.8f);
-            MenuDraw.sound(SoundEvents.NOTE_BLOCK_HAT.value(), 0.6f, 0.5f);
-        }
-    }
-
     /** tecla sem efeito: sem energia, sem estamina ou ainda recarregando. */
     public static void denied() {
         MenuDraw.sound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 0.7f);

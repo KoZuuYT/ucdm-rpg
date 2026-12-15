@@ -12,7 +12,6 @@ import java.util.List;
 
 /** Mensagens do combate. */
 public final class CombatPackets {
-    public static final int TOGGLE = 0;
     public static final int LIGHT = 1;
     public static final int CHARGE = 2;
     public static final int HEAVY = 3;

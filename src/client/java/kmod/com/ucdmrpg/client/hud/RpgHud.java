@@ -9,7 +9,8 @@ import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.client.ui.Portrait;
 import kmod.com.ucdmrpg.client.ui.UiKit;
 import kmod.com.ucdmrpg.client.vfx.ReleaseVfx;
-import kmod.com.ucdmrpg.combat.Combat;
+import kmod.com.ucdmrpg.client.combat.CombatClient;
+import kmod.com.ucdmrpg.client.combat.SkillBar;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.progress.Stats;
 import kmod.com.ucdmrpg.progress.Vitals;
@@ -63,10 +64,10 @@ public final class RpgHud {
     private static float selectTime;
     private static int lastSelected = -1;
     private static float battle;
+    private static float barOpen;
     private static final float[] ready = new float[Skill.SLOTS];
     private static final float[] lastLeft = new float[Skill.SLOTS];
     private static long lastFrame = Util.getMillis();
-    private static boolean wasFighting;
     private static boolean wasExhausted;
     private static float heartbeat;
     private static int streak;
@@ -149,7 +150,7 @@ public final class RpgHud {
         var window = Minecraft.getInstance().getWindow();
         HudConfig.Layout layout = HudConfig.current();
         HudConfig.Place place = layout.of(piece);
-        float unit = unit();
+        float unit = unit() * piece.base();
         float px = unit * layout.size * place.scale;
         float x = place.anchorX * window.getWidth() + place.x * unit - (place.anchorX - 0.5f) * piece.width * px;
         float y = place.anchorY * window.getHeight() + place.y * unit - (place.anchorY - 0.5f) * piece.height * px;
@@ -224,17 +225,14 @@ public final class RpgHud {
             }
         }
         piece(g, Piece.HOTBAR, preview, px -> hotbar(g, font, px, player, preview, t));
-        piece(g, Piece.SKILLS, preview, px -> skills(g, px, player, sheet, delta));
-        if (preview || battle > 0.02f) {
-            piece(g, Piece.BATTLE, preview, px -> battleTag(g, px, preview ? 1 : battle, t));
-        }
+        piece(g, Piece.SKILLS, preview, px -> skills(g, px, player, sheet, delta, preview, t));
         if (preview || gainedTime > 0) {
             piece(g, Piece.GAINS, preview, px -> gains(g, px, preview));
         }
         if (preview || levelTime > 0) {
             piece(g, Piece.LEVEL_UP, preview, px -> levelUp(g, px, preview, t));
         }
-        battle = approach(battle, Combat.inBattle(player) ? 1 : 0, 12, delta);
+        battle = approach(battle, CombatClient.fighting() ? 1 : 0, 6, delta);
         if (!preview) {
             attackCharge(g, player);
         }
@@ -280,11 +278,6 @@ public final class RpgHud {
         gainedTime = Math.max(0, gainedTime - delta);
         levelTime = Math.max(0, levelTime - delta);
 
-        boolean fighting = Combat.inBattle(player);
-        if (fighting != wasFighting) {
-            wasFighting = fighting;
-            HudSounds.battle(fighting);
-        }
         heartbeat -= delta;
         if (health < 0.3f && player.isAlive() && !player.isCreative() && heartbeat <= 0) {
             heartbeat = 0.55f + health * 2;
@@ -561,78 +554,90 @@ public final class RpgHud {
 
     // ------------------------------------------------------------------ habilidades
 
-    private static void skills(GuiGraphicsExtractor g, float px, LocalPlayer player, CharacterSheet sheet, float delta) {
+    private static void skills(GuiGraphicsExtractor g, float px, LocalPlayer player, CharacterSheet sheet, float delta,
+                               boolean preview, float t) {
         Cooldowns cooldowns = Progression.cooldowns(player);
         Vitals vitals = Progression.vitals(player);
         long time = player.level().getGameTime();
         int tree = Progression.progress(player).tree();
+        barOpen = approach(barOpen, preview || SkillBar.open() ? 1 : 0, 16, delta);
+        // aberta, a barra inteira cresce a partir da base para chamar os olhos
+        float zoom = 1 + 0.24f * (preview ? 0 : barOpen);
+        g.pose().translate(0, 70);
+        g.pose().scale(zoom, zoom);
+        g.pose().translate(0, -70);
         for (int i = 0; i < Skill.SLOTS; i++) {
             Skill skill = Skill.of(sheet, i);
-            float left = cooldowns.left(i, time);
+            float left = skill == null ? 0 : cooldowns.left(i, time);
             if (left <= 0 && lastLeft[i] > 0) {
                 ready[i] = 1;
-                player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f, 1.4f + i * 0.2f);
+                player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f, 1.4f + i * 0.1f);
             }
             lastLeft[i] = left;
             ready[i] = Math.max(0, ready[i] - 2 * delta);
-            // em favo: as três da raça em cima, classe e disparo embaixo, encaixadas
-            boolean racial = i < SkillTree.SKILLS;
-            float cx = racial ? 17 + i * 33 : 33.5f + (i - SkillTree.SKILLS) * 33;
-            float y = racial ? 24 : 46;
-            boolean locked = racial && !SkillTree.has(tree, i, SkillTree.UNLOCK);
-            float cost = skill.energy
-                    * (racial && SkillTree.has(tree, i, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
-            boolean can = !locked && left <= 0 && vitals.energy() >= cost;
-            float grow = ready[i] * 3;
-            if (ready[i] > 0) {
-                float r = 15 + (1 - ready[i]) * 9;
-                HudStyle.diamond(g, cx, y, r, (int) (ready[i] * 150) << 24 | 0xFFFFFF,
-                        (int) (ready[i] * 150) << 24 | skill.color);
+            // em favo: 1 a 3 em cima, 4 a 6 embaixo, encaixadas
+            boolean top = i < 3;
+            float cx = top ? 17 + i * 33 : 33.5f + (i - 3) * 33;
+            float y = top ? 24 : 46;
+            // com a barra aberta, cada peça salta em sequência
+            float hop = barOpen * (2.5f + Mth.sin(t * 6 - i * 0.7f) * 0.8f);
+            y -= hop;
+            boolean locked = skill != null && !SkillTree.has(tree, i, SkillTree.UNLOCK);
+            float cost = skill == null ? 0 : skill.energy
+                    * (SkillTree.has(tree, i, SkillTree.SWIFT) ? SkillTree.SWIFT_COST : 1);
+            boolean can = skill != null && !locked && left <= 0 && vitals.energy() >= cost;
+            float grow = ready[i] * 3 + barOpen * (can ? 1 : 0);
+            if (skill == null) {
+                HudStyle.diamond(g, cx, y, 11, 0x80080410, 0x80080410);
+                HudStyle.diamond(g, cx, y, 9, 0x60453858, 0x60241A30);
+            } else {
+                if (ready[i] > 0) {
+                    float r = 15 + (1 - ready[i]) * 9;
+                    HudStyle.diamond(g, cx, y, r, (int) (ready[i] * 150) << 24 | 0xFFFFFF,
+                            (int) (ready[i] * 150) << 24 | skill.color);
+                }
+                if (can && barOpen > 0.05f) {
+                    HudStyle.diamond(g, cx, y, 17.5f, (int) (barOpen * 130) << 24 | UiKit.GOLD,
+                            (int) (barOpen * 60) << 24 | UiKit.GOLD);
+                }
+                HudStyle.diamond(g, cx + 1.2f, y + 2, 15.5f + grow, 0x90050208, 0x90050208);
+                HudStyle.diamond(g, cx, y, 15.5f + grow, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
+                HudStyle.diamond(g, cx, y, 14.3f + grow, UiKit.solid(can ? 0xF4EFFA : 0x7A6C8C),
+                        UiKit.solid(can ? 0x8C7E98 : 0x453858));
+                HudStyle.diamond(g, cx, y, 12.6f + grow, UiKit.solid(HudStyle.shade(skill.color, can ? -0.15f : -0.75f)),
+                        UiKit.solid(HudStyle.shade(skill.color, can ? -0.65f : -0.9f)));
+                String icon = locked ? "locked" : skill.key();
+                float size = locked ? 11 : 15;
+                HudStyle.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/skill/" + icon + ".png"), cx, y, size, size,
+                        16, 16);
+                if (left > 0) {
+                    // a sombra da recarga encolhe de cima para baixo
+                    float r = 12.6f;
+                    float edge = y - r + 2 * r * (1 - left);
+                    float half = r - Math.abs(edge - y);
+                    float[] shade = edge < y
+                            ? new float[]{cx - half, edge, cx + half, edge, cx + r, y, cx, y + r, cx - r, y}
+                            : new float[]{cx - half, edge, cx + half, edge, cx, y + r};
+                    UiKit.polygon(g, shade, 0xC8000000);
+                    String seconds = Integer.toString(Mth.ceil((cooldowns.ready().get(i) - time) / 20f));
+                    HudStyle.text(g, px, seconds, cx, y - 5, UiKit.PAPER, 1.34f, 0.5f);
+                } else if (!can && !locked) {
+                    HudStyle.text(g, px, Integer.toString(Mth.ceil(cost)), cx, y + 4, 0xFF7A70, 0.84f, 0.5f);
+                }
             }
-            HudStyle.diamond(g, cx + 1.2f, y + 2, 15.5f + grow, 0x90050208, 0x90050208);
-            HudStyle.diamond(g, cx, y, 15.5f + grow, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
-            HudStyle.diamond(g, cx, y, 14.3f + grow, UiKit.solid(can ? 0xF4EFFA : 0x7A6C8C),
-                    UiKit.solid(can ? 0x8C7E98 : 0x453858));
-            HudStyle.diamond(g, cx, y, 12.6f + grow, UiKit.solid(HudStyle.shade(skill.color, can ? -0.15f : -0.75f)),
-                    UiKit.solid(HudStyle.shade(skill.color, can ? -0.65f : -0.9f)));
-            String icon = locked ? "locked" : skill.key();
-            float size = locked ? 11 : 15;
-            HudStyle.image(g, kmod.com.ucdmrpg.UcdmRpg.id("textures/gui/skill/" + icon + ".png"), cx, y, size, size,
-                    16, 16);
-            if (left > 0) {
-                // a sombra da recarga encolhe de cima para baixo
-                float r = 12.6f;
-                float top = y - r + 2 * r * (1 - left);
-                float half = r - Math.abs(top - y);
-                float[] shade = top < y
-                        ? new float[]{cx - half, top, cx + half, top, cx + r, y, cx, y + r, cx - r, y}
-                        : new float[]{cx - half, top, cx + half, top, cx, y + r};
-                UiKit.polygon(g, shade, 0xC8000000);
-                String seconds = Integer.toString(Mth.ceil((cooldowns.ready().get(i) - time) / 20f));
-                HudStyle.text(g, px, seconds, cx, y - 5, UiKit.PAPER, 1.34f, 0.5f);
-            } else if (!can && !locked) {
-                HudStyle.text(g, px, Integer.toString(Mth.ceil(cost)), cx, y + 4, 0xFF7A70, 0.84f, 0.5f);
-            }
-            String key = Keys.SKILLS[i].getTranslatedKeyMessage().getString();
-            float width = Math.max(10, HudStyle.width(px, key, 1) + 5);
-            float plate = racial ? 0 : 58;
-            HudStyle.plate(g, cx - width / 2 - 1, plate, width, 9.5f, 2, can ? UiKit.GOLD : 0x6C6078);
-            HudStyle.text(g, px, key, cx, plate + 1.2f, can ? UiKit.GOLD : UiKit.MUTED, 1, 0.5f);
+            float plate = top ? -hop : 58 - hop;
+            HudStyle.plate(g, cx - 6, plate, 10, 9.5f, 2, barOpen > 0.5f && skill != null ? UiKit.GOLD : 0x6C6078);
+            HudStyle.text(g, px, Integer.toString(i + 1), cx, plate + 1.2f,
+                    barOpen > 0.5f && skill != null ? UiKit.GOLD : UiKit.MUTED, 1, 0.5f);
         }
+        // a tecla que abre a barra
+        String key = Keys.SKILL_BAR.getTranslatedKeyMessage().getString();
+        float width = Math.max(11, HudStyle.width(px, key, 1) + 6);
+        HudStyle.plate(g, -2, 41, width, 11, 3, barOpen > 0.5f ? UiKit.GOLD : UiKit.RUNE);
+        HudStyle.text(g, px, key, -2 + width / 2, 42.5f, barOpen > 0.5f ? UiKit.GOLD : UiKit.PAPER, 1, 0.5f);
     }
 
     // ------------------------------------------------------------------ avisos
-
-    private static void battleTag(GuiGraphicsExtractor g, float px, float in, float t) {
-        g.pose().pushMatrix();
-        g.pose().translate(0, (in - 1) * 30);
-        g.pose().scale(1, Math.max(0.05f, in));
-        String title = I18n.get("hud.ucdmrpg.battle");
-        float width = HudStyle.width(px, title, 1) + 24;
-        UiKit.ribbon(g, 55 - width / 2, 1, width, 11, 0.2f);
-        HudStyle.text(g, px, title, 55, 2.5f, UiKit.mix(UiKit.GOLD, UiKit.PAPER, 0.5f + 0.5f * Mth.sin(t * 3)), 1, 0.5f);
-        g.pose().popMatrix();
-    }
 
     private static void gains(GuiGraphicsExtractor g, float px, boolean preview) {
         float in = preview ? 1 : UiKit.easeOutBack((2.2f - gainedTime) / 0.2f);

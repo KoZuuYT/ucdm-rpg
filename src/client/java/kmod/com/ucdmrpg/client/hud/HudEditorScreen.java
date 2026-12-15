@@ -149,7 +149,7 @@ public class HudEditorScreen extends Screen {
     private void moveTo(Piece piece, float x, float y) {
         var window = this.minecraft.getWindow();
         HudConfig.Place place = HudConfig.current().of(piece);
-        float unit = RpgHud.unit();
+        float unit = RpgHud.unit() * piece.base();
         float px = RpgHud.spot(piece).px();
         x = Mth.clamp(x, 0, window.getWidth());
         y = Mth.clamp(y, 0, window.getHeight());

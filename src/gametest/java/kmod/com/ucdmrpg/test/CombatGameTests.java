@@ -26,14 +26,14 @@ public class CombatGameTests {
         }
         for (Category.Option race : Category.RACE.options()) {
             String variant = race.variants().isEmpty() ? "" : race.variants().getLast().id();
-            for (Category.Option clazz : Category.CLASS.options()) {
-                CharacterSheet sheet = new CharacterSheet(race.id(), clazz.id(), "hero", "village", variant);
-                var all = new java.util.HashSet<Skill>();
-                for (int slot = 0; slot < Skill.SLOTS; slot++) {
-                    all.add(Skill.of(sheet, slot));
-                }
-                check(context, all.size() == Skill.SLOTS, "habilidades repetidas: " + race.id());
-                check(context, Skill.of(sheet, Skill.BLAST_SLOT) == Skill.KI_BLAST, "sem disparo de energia");
+            CharacterSheet sheet = new CharacterSheet(race.id(), "fighter", "hero", "village", variant);
+            var all = new java.util.HashSet<Skill>();
+            for (int slot = 0; slot < 3; slot++) {
+                all.add(Skill.of(sheet, slot));
+            }
+            check(context, all.size() == 3 && !all.contains(null), "habilidades da raça: " + race.id());
+            for (int slot = 3; slot < Skill.SLOTS; slot++) {
+                check(context, Skill.of(sheet, slot) == null, "tecla que devia estar vazia: " + slot);
             }
         }
         check(context, Skill.of(new CharacterSheet("beast", "fighter", "hero", "village", "draconic"), 0)

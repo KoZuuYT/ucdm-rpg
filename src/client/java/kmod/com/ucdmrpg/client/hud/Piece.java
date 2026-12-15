@@ -15,9 +15,8 @@ public enum Piece {
     ARMOR(96, 11, 0.5f, 1, -51, -54),
     FOOD(96, 11, 0.5f, 1, 51, -54),
     AIR(96, 11, 0.5f, 1, 51, -66),
-    SKILLS(100, 70, 0.5f, 1, 158, -2),
+    SKILLS(116, 70, 0.5f, 1, 168, -2),
     STAMINA(10, 38, 0.5f, 0.5f, 18, 0),
-    BATTLE(110, 14, 0.5f, 0, 0, 6),
     LEVEL_UP(190, 26, 0.5f, 0, 0, 44);
 
     public final float width;
@@ -34,6 +33,14 @@ public enum Piece {
         this.anchorY = anchorY;
         this.offsetX = offsetX;
         this.offsetY = offsetY;
+    }
+
+    /** o bloco de baixo (hotbar e o que fica em volta) é desenhado um pouco menor. */
+    public float base() {
+        return switch (this) {
+            case HOTBAR, XP, HEALTH, ENERGY, ARMOR, FOOD, AIR, SKILLS -> 0.8f;
+            default -> 1;
+        };
     }
 
     public String id() {

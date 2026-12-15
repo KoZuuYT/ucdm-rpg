@@ -73,7 +73,7 @@ public class SkillTreeGameTests {
                 Skills.use(player, 0);
                 check(context, Progression.cooldowns(player).ready().get(0) == 0, "usou habilidade bloqueada");
                 player.setAttached(Progression.PROGRESS, new Progress(points, 0, 5, 511));
-                for (int slot = 0; slot < Skill.SLOTS; slot++) {
+                for (int slot = 0; slot < SkillTree.SKILLS; slot++) {
                     Skills.use(player, slot);
                     check(context, Progression.cooldowns(player).ready().get(slot) > 0,
                             "não usou: " + Skill.of(player.getAttached(Characters.SHEET), slot));

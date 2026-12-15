@@ -36,9 +36,6 @@ public final class Vfx {
         int life;
         int age;
         long seed;
-        /** por onde quem avançou passou (para os vultos). */
-        final List<Vec3> trail = new ArrayList<>();
-        final List<Float> facing = new ArrayList<>();
     }
 
     private static final List<Effect> EFFECTS = new ArrayList<>();
@@ -208,7 +205,7 @@ public final class Vfx {
         }
     }
 
-    /** enquanto dura o avanço: poeira nos pés e um vulto a cada dois ticks. */
+    /** enquanto dura o avanço: poeira nos pés. */
     private static void follow(net.minecraft.client.multiplayer.ClientLevel level, Effect e) {
         Entity entity = level.getEntity(e.id);
         if (entity == null || e.motion.lengthSqr() < 0.01 || e.age > 8) {
@@ -218,8 +215,6 @@ public final class Vfx {
         level.addParticle(ModParticles.PUFF, feet.x + RANDOM.nextGaussian() * 0.15, feet.y + 0.15,
                 feet.z + RANDOM.nextGaussian() * 0.15, 0, 0.015, 0);
         if (e.age % 2 == 1) {
-            e.trail.add(feet);
-            e.facing.add(entity.getVisualRotationYInDegrees());
             ground(feet, e.motion.normalize().scale(-0.12), 3);
         }
         if (e.age == 8) {
@@ -403,7 +398,7 @@ public final class Vfx {
                 }
             }
             case DASH, DODGE -> {
-                // riscos de velocidade em blocos e vultos quadrados atrás de quem avança
+                // riscos de velocidade em blocos atrás de quem avança
                 Vec3 way = e.motion.lengthSqr() < 0.01 ? Vec3.ZERO : e.motion.normalize();
                 if (way == Vec3.ZERO) {
                     quad(context, pose, Shape.HEX, at.add(0, 1, 0), right.scale(e.size), up.scale(e.size), e.color,
@@ -418,12 +413,6 @@ public final class Vfx {
                     Vec3 end = start.add(way.scale(0.7 + random.nextDouble() * 1.3));
                     strip(context, pose, Shape.STREAK, start, end, wide.scale(0.04), i % 2 == 0 ? 0xFFFFFF : e.color,
                             0.9f, p);
-                }
-                for (int i = 0; i < e.trail.size(); i++) {
-                    float fade = 1 - Mth.clamp((e.age - i * 2) / 9f, 0, 1);
-                    if (fade > 0.05f) {
-                        ghost(context, pose, e.trail.get(i).subtract(camera), e.facing.get(i), e.color, 0.55f * fade);
-                    }
                 }
             }
             case ROAR -> {
@@ -569,26 +558,6 @@ public final class Vfx {
                 quad(context, pose, Shape.FLAME, centre, right.scale(0.9), new Vec3(0, 1.4, 0), e.color, 0.9f, p);
                 quad(context, pose, Shape.RING, at.add(0, 0.06, 0), x.scale(1.6), z.scale(1.6), e.color, 0.9f, p);
             }
-        }
-    }
-
-    /** um vulto de "blocos" com as medidas do jogador. */
-    private static void ghost(LevelRenderContext context, PoseStack pose, Vec3 feet, float yaw, int color, float alpha) {
-        double a = Math.toRadians(yaw);
-        Vec3 side = new Vec3(Math.cos(a), 0, Math.sin(a));
-        Vec3 front = new Vec3(-Math.sin(a), 0, Math.cos(a));
-        // largura, profundidade, base, altura, deslocamento para o lado (em blocos)
-        double[][] parts = {{0.47, 0.47, 1.4, 0.47, 0}, {0.47, 0.23, 0.7, 0.7, 0}, {0.23, 0.23, 0.7, 0.7, 0.36},
-                {0.23, 0.23, 0.7, 0.7, -0.36}, {0.23, 0.23, 0, 0.7, 0.12}, {0.23, 0.23, 0, 0.7, -0.12}};
-        for (double[] part : parts) {
-            Vec3 centre = feet.add(side.scale(part[4])).add(0, part[2] + part[3] / 2, 0);
-            Vec3 half = new Vec3(0, part[3] / 2, 0);
-            Vec3 x = side.scale(part[0] / 2);
-            Vec3 z = front.scale(part[1] / 2);
-            quad(context, pose, Shape.SOLID, centre.add(z), x, half, color, alpha, 0);
-            quad(context, pose, Shape.SOLID, centre.subtract(z), x, half, color, alpha, 0);
-            quad(context, pose, Shape.SOLID, centre.add(x), z, half, color, alpha * 0.8f, 0);
-            quad(context, pose, Shape.SOLID, centre.subtract(x), z, half, color, alpha * 0.8f, 0);
         }
     }
 

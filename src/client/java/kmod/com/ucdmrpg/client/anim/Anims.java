@@ -152,6 +152,40 @@ public final class Anims {
         }
     }
 
+    /**
+     * Passo lateral ({@code side} +1 para a esquerda, -1 para a direita): agacha no sentido contrário, estica a perna
+     * da frente para o lado do movimento inclinando o corpo junto, e pousa com as pernas abertas. z positivo inclina
+     * o corpo para a esquerda e abre um membro direito para fora.
+     */
+    private static void sidestep(Move move, float side) {
+        boolean left = side > 0;
+        int leadLeg = left ? Anim.LEFT_LEG : Anim.RIGHT_LEG;
+        int backLeg = left ? Anim.RIGHT_LEG : Anim.LEFT_LEG;
+        int leadArm = left ? Anim.LEFT_ARM : Anim.RIGHT_ARM;
+        int backArm = left ? Anim.RIGHT_ARM : Anim.LEFT_ARM;
+        // para fora: membro esquerdo é z negativo, direito é z positivo
+        float out = left ? -1 : 1;
+        Anim a = anim(move);
+        a.root(0, LINEAR, 0, 0, 0).root(1, OUT, 8, 0, -6 * side).root(3, SNAP, 6, 0, 22 * side)
+                .root(7, LINEAR, 5, 0, 17 * side).root(9, BACK, 10, 0, -5 * side).root(11, SMOOTH, 0, 0, 0);
+        a.move(0, LINEAR, 0, 0, 0).move(1, OUT, 0, -2.5f, 0).move(4, SNAP, 0, 2.5f, 0).move(7, IN, 0, 0.5f, 0)
+                .move(9, OUT, 0, -3, 0).move(11, SMOOTH, 0, 0, 0);
+        a.key(leadLeg, 0, LINEAR, 0, 0, 0).key(leadLeg, 3, SNAP, -12, 0, 38 * out)
+                .key(leadLeg, 7, LINEAR, -8, 0, 30 * out).key(leadLeg, 9, OUT, -22, 0, 12 * out)
+                .key(leadLeg, 11, SMOOTH, 0, 0, 0);
+        a.key(backLeg, 0, LINEAR, 0, 0, 0).key(backLeg, 1, OUT, -18, 0, 6 * -out)
+                .key(backLeg, 3, SNAP, 16, 0, 20 * -out).key(backLeg, 7, LINEAR, 10, 0, 10 * -out)
+                .key(backLeg, 9, OUT, 24, 0, 12 * -out).key(backLeg, 11, SMOOTH, 0, 0, 0);
+        a.key(leadArm, 0, LINEAR, -20, 0, 8 * out).key(leadArm, 3, SNAP, -16, 0, 78 * out)
+                .key(leadArm, 7, LINEAR, -14, 0, 62 * out).key(leadArm, 11, SMOOTH, -20, 0, 8 * out);
+        a.key(backArm, 0, LINEAR, -20, 0, 8 * -out).key(backArm, 3, SNAP, -68, -34 * -out, -14 * -out)
+                .key(backArm, 7, LINEAR, -56, -26 * -out, -8 * -out).key(backArm, 11, SMOOTH, -20, 0, 8 * -out);
+        a.body(0, LINEAR, 0, 0, 0).body(3, SNAP, 0, -16 * side, 0).body(7, LINEAR, 0, -12 * side, 0)
+                .body(11, SMOOTH, 0, 0, 0);
+        a.head(0, LINEAR, 0, 0, 0).head(3, SNAP, -4, 14 * side, -12 * side).head(7, LINEAR, -4, 10 * side, -9 * side)
+                .head(11, SMOOTH, 0, 0, 0);
+    }
+
     private static void stances() {
         // humano: a clássica, punhos ao lado do corpo e pernas afastadas
         Anim a = stance(Move.POWER_HUMAN);
@@ -279,8 +313,8 @@ public final class Anims {
 
         lunge(Move.DODGE_FORWARD, 34, 0, 1.5f, 58, 34);
         lunge(Move.DODGE_BACK, -22, 0, 4, -72, -26);
-        lunge(Move.DODGE_LEFT, 6, -30, 3, -34, 10);
-        lunge(Move.DODGE_RIGHT, 6, 30, 3, -34, 10);
+        sidestep(Move.DODGE_LEFT, 1);
+        sidestep(Move.DODGE_RIGHT, -1);
         stances();
 
         anim(Move.CAST).rarm(0, LINEAR, -20, 0, 8).rarm(4, OUT, 10, 0, 60).rarm(7, SNAP, -112, -18, 0)

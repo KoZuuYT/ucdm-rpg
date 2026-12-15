@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.13.0** (exportada em 2026-12-14) |
+| Versão atual | **0.13.1** (exportada em 2026-12-14) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 9 passando |
-| Pendências abertas | conferir jogando: sons, equilíbrio das habilidades, multiplayer |
+| Pendências abertas | conferir jogando: cliques de luta x mineração/pesca, sons |
 
 ## Pastas
 
@@ -70,6 +70,13 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - Testes: `SkillTreeGameTests` usa as 5 habilidades das 7 raças num jogador simulado.
   - Prints: `WW_MENU_CAPTURE=1` + `WW_SKILLS=1` usa a 2ª e a 3ª habilidade de cada raça numa plataforma.
   - Não conferido: sons de ouvido, equilíbrio (dano/preço), multiplayer, variantes winged/draconic.
+
+- Pedido de 2026-12-14 (teclas, combate, ciber-humano), em etapas:
+  - [x] 0.13.1: menu no M, habilidades em ' + 1-6 (`client/combat/SkillBar`), classe/disparo removidos, modo de
+    batalha removido (regras de clique em `CombatClient.combatClick/canBlockWith`; arco só pega monstros, jogadores
+    e quem está na mira), HUD de baixo a 80% (`Piece.base`), esquiva lateral nova (`Anims.sidestep`), sem vultos.
+  - [ ] 0.14.0: ciber-humano sem habilidades de nível; implantes no ripperdoc; carga neural e ciberpsicose.
+  - Prints curtos: `WW_MENU_CAPTURE=1` + `WW_HUD=1`.
 
 ## Menus (onde fica cada coisa)
 

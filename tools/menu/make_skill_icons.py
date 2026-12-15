@@ -114,61 +114,6 @@ def echolocation(c):
     return img
 
 
-def flurry(c):
-    img, d = new()
-    for x, y in ((8, 2), (5, 6), (8, 10)):
-        d.rectangle((x, y, x + 5, y + 3), fill=rgb(c))
-        d.line((x + 5, y, x + 5, y + 3), fill=rgb(c, 1.4))
-        d.line((x - 5, y + 1, x - 2, y + 1), fill=W)
-    return img
-
-
-def triple_shot(c):
-    img, d = new()
-    for x, y in ((11, 3), (12, 8), (11, 13)):
-        d.line((2, y + (8 - y) // 3, x - 2, y), fill=rgb(c, 0.8))
-        d.ellipse((x - 2, y - 2, x + 2, y + 1), fill=rgb(c))
-        d.point((x, y - 1), fill=W)
-    return img
-
-
-def arcane_nova(c):
-    img, d = new()
-    star(d, 8, 8, 7.5, 3, 8, rgb(c))
-    d.ellipse((5, 5, 11, 11), fill=rgb(c, 1.35))
-    d.ellipse((7, 7, 9, 9), fill=W)
-    return img
-
-
-def barrier(c):
-    img, d = new()
-    d.polygon([(8, 1), (14, 3), (13, 10), (8, 15), (3, 10), (2, 3)], fill=rgb(c))
-    d.polygon([(8, 3), (12, 4), (11, 9), (8, 12)], fill=rgb(c, 1.3))
-    d.line((5, 5, 5, 8), fill=W)
-    return img
-
-
-def redstone_bomb(c):
-    img, d = new()
-    d.ellipse((2, 4, 12, 14), fill=(70, 66, 80, 255))
-    d.rectangle((9, 3, 11, 5), fill=(120, 116, 134, 255))
-    d.line([(10, 3), (12, 1), (13, 2)], fill=(200, 170, 120, 255))
-    star(d, 13, 2, 2.5, 1, 4, rgb(0xFFD66A))
-    d.rectangle((5, 8, 8, 10), fill=rgb(c))
-    d.point((5, 8), fill=W)
-    return img
-
-
-def ki_blast(c):
-    img, d = new()
-    d.polygon([(1, 13), (7, 6), (9, 8)], fill=rgb(c, 0.75))
-    d.ellipse((6, 2, 14, 10), fill=rgb(c))
-    d.ellipse((8, 3, 12, 7), fill=W)
-    d.line((2, 9, 5, 7), fill=rgb(c))
-    d.line((7, 14, 9, 11), fill=rgb(c))
-    return img
-
-
 def war_cry(c):
     img, d = new()
     d.polygon([(2, 6), (7, 6), (12, 2), (12, 13), (7, 9), (2, 9)], fill=rgb(c))
@@ -333,8 +278,7 @@ COLORS = dict(war_cry=0xFFC24A, limit_break=0xFFE27A, rail_cannon=0x54F0E0, orbi
               bubble_prison=0x7FD0FF, tsunami=0x2F6CFF, grave_grasp=0x86B06A, soul_legion=0xB4F0A0,
               sonic_boom=0x2FE0D0, sculk_eruption=0x14B8B0, up_power=0xFF5A4A, up_swift=0x7FD8FF, locked=0x9A8CB0,
               second_wind=0x7FE08A, overload=0x35D0C0, pounce=0xFF9F6E, horn_charge=0xE8D8B8, wing_leap=0xC9577A,
-              dragon_breath=0xB05CFF, tide_jet=0x3F8CFF, drain=0x9CD070, echolocation=0x2FE0D0, flurry=0xEE4A3A,
-              triple_shot=0xFFB03A, arcane_nova=0xC184FF, barrier=0x7FB2FF, redstone_bomb=0xFF4030, ki_blast=0xFFD66A)
+              dragon_breath=0xB05CFF, tide_jet=0x3F8CFF, drain=0x9CD070, echolocation=0x2FE0D0)
 
 OUT.mkdir(parents=True, exist_ok=True)
 for name, color in COLORS.items():

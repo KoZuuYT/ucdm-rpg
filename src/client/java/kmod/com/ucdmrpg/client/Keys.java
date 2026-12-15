@@ -19,18 +19,15 @@ import net.minecraft.sounds.SoundEvents;
 public final class Keys {
     public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(UcdmRpg.id("main"));
 
-    public static final KeyMapping TRAINING = key("training", InputConstants.KEY_V);
+    public static final KeyMapping TRAINING = key("menu", InputConstants.KEY_M);
     public static final KeyMapping POWER = key("power", InputConstants.KEY_G);
     public static final KeyMapping HUD = key("hud", InputConstants.KEY_H);
 
     public static final KeyMapping TREE = key("tree", InputConstants.KEY_K);
 
-    /** as três da raça, a da classe e o disparo (na ordem das teclas de habilidade). */
-    public static final KeyMapping[] SKILLS = {key("skill_1", InputConstants.KEY_Z),
-            key("skill_2", InputConstants.KEY_X), key("skill_3", InputConstants.KEY_C),
-            key("class_skill", InputConstants.KEY_B), key("blast", InputConstants.KEY_N)};
+    /** abre a barra de habilidades; a tecla à esquerda do 1 (' no teclado brasileiro). */
+    public static final KeyMapping SKILL_BAR = key("skills", InputConstants.KEY_GRAVE);
 
-    public static final KeyMapping BATTLE = key("battle", InputConstants.KEY_R);
     public static final KeyMapping DODGE = key("dodge", InputConstants.KEY_LALT);
 
     private static int sentCharge;

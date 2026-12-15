@@ -1,6 +1,7 @@
 package kmod.com.ucdmrpg.client.mixin;
 
 import kmod.com.ucdmrpg.client.combat.CombatClient;
+import kmod.com.ucdmrpg.client.combat.SkillBar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,9 +10,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** No modo de luta os cliques viram golpes e defesa; e o contorno da ecolocalização. */
+/** Os cliques de luta, os números da barra de habilidades e o contorno da ecolocalização. */
 @Mixin(Minecraft.class)
 public class MinecraftCombatMixin {
+    @Inject(method = "handleKeybinds", at = @At("HEAD"))
+    private void ucdmrpg$skills(CallbackInfo ci) {
+        SkillBar.numbers((Minecraft) (Object) this);
+    }
+
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void ucdmrpg$attack(CallbackInfoReturnable<Boolean> cir) {
         if (CombatClient.attack()) {
