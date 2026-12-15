@@ -2,6 +2,16 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.16.0 — Defesa: postura, parry e esquiva
+<!-- tags: combate -->
+
+- **Postura:** defender gasta uma barra própria, embaixo da mira. Se ela acabar, a **guarda quebra**: você fica sem agir e apanha mais. A defesa só protege de frente.
+- **Golpe forte carregado até o fim** fica vermelho e não pode ser defendido, só esquivado ou interrompido.
+- **Parry:** aperte a defesa na hora do golpe (a espada dá um pouco mais de tempo). Apertar sem parar não funciona.
+- **Esquiva:** protege por menos tempo, custa mais e fica mais cara se repetida. A perfeita abre um contra-ataque mais forte.
+- **Explosão:** preso num combo, aperte a esquiva para se soltar (muita estamina, uma vez a cada 20 s).
+- Contador de combo e avisos de luta na tela (podem ser movidos no editor do HUD).
+
 ## 0.15.0 — Base do novo combate
 <!-- tags: combate -->
 

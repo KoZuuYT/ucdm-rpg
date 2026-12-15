@@ -48,7 +48,8 @@ import java.util.UUID;
 public final class Combat {
     /** ticks depois de um golpe em que o próximo ainda continua a sequência. */
     private static final int COMBO_WINDOW = 12;
-    private static final int PARRY_WINDOW = 6;
+    /** quem defendeu há menos que isso não faz parry ao apertar de novo. */
+    private static final int PARRY_REST = 12;
     /** ticks em que um comando dado cedo demais ainda vale. */
     private static final int BUFFER = 6;
     private static final int HITSTUN_LIGHT = 6;
@@ -56,8 +57,20 @@ public final class Combat {
     /** um monstro interrompe por menos tempo, e depois disso há um respiro. */
     private static final int HITSTUN_MOB = 4;
     private static final int MOB_RESPITE = 20;
-    private static final int DODGE_IFRAMES = 8;
-    private static final int PERFECT_WINDOW = 5;
+    /** a esquiva só protege neste intervalo (ticks depois do começo). */
+    private static final int DODGE_FROM = 2;
+    private static final int DODGE_TO = 7;
+    private static final int PERFECT_TO = 4;
+    private static final int DODGE_WAIT = 16;
+    private static final int DODGE_REPEAT = 60;
+    private static final int COUNTER_WINDOW = 12;
+    public static final float MAX_POSTURE = 100;
+    public static final int BREAK_TICKS = 30;
+    public static final float BREAK_DAMAGE = 1.25f;
+    /** ticks carregando até o golpe forte ficar indefensável. */
+    public static final int FULL_CHARGE = 20;
+    public static final float BURST_COST = 45;
+    public static final int BURST_WAIT = 400;
 
     public static final class State {
         Move move;
@@ -82,6 +95,17 @@ public final class Combat {
         /** depois do golpe final o alvo não pode ser preso de novo por um instante. */
         long guardedUntil;
         long bufferedAt = -100;
+        float posture = MAX_POSTURE;
+        float sentPosture = MAX_POSTURE;
+        long postureHit = -1000;
+        long brokenUntil;
+        long blockEnd = -1000;
+        boolean canParry;
+        long counterUntil;
+        long burstReady;
+        long safeUntil;
+        float takenDamage;
+        boolean unblockable;
         /** golpe que está acertando agora (para a defesa do alvo saber o que veio). */
         Move striking;
     }
@@ -99,6 +123,91 @@ public final class Combat {
     public static Move current(LivingEntity entity) {
         State state = STATES.get(entity.getUUID());
         return state == null ? null : state.move;
+    }
+
+    public static float posture(LivingEntity entity) {
+        State state = STATES.get(entity.getUUID());
+        return state == null ? MAX_POSTURE : state.posture;
+    }
+
+    /** a guarda foi quebrada e ainda não voltou: apanha mais. */
+    public static boolean broken(LivingEntity entity) {
+        State state = STATES.get(entity.getUUID());
+        return state != null && entity.level().getGameTime() < state.brokenUntil;
+    }
+
+    /** custo da esquiva: o andarilho paga menos, e repetir em seguida custa mais. */
+    public static float dodgeCost(CharacterSheet sheet, boolean repeated) {
+        float cost = sheet != null && sheet.archetype().equals("wanderer") ? 17 : 25;
+        return repeated ? cost * 1.5f : cost;
+    }
+
+    public static void callout(LivingEntity to, int kind) {
+        if (to instanceof ServerPlayer player && ServerPlayNetworking.canSend(player, CombatPackets.Callout.TYPE)) {
+            ServerPlayNetworking.send(player, new CombatPackets.Callout(kind));
+        }
+    }
+
+    /** avisa a postura ao próprio lutador e a quem está vendo. */
+    private static void sendStatus(LivingEntity entity, State state) {
+        state.sentPosture = state.posture;
+        var packet = new CombatPackets.Status(entity.getId(), state.posture / MAX_POSTURE,
+                (int) Math.max(0, state.brokenUntil - entity.level().getGameTime()));
+        if (entity instanceof ServerPlayer player && ServerPlayNetworking.canSend(player, CombatPackets.Status.TYPE)) {
+            ServerPlayNetworking.send(player, packet);
+        }
+        for (ServerPlayer other : PlayerLookup.tracking(entity)) {
+            if (other != entity && ServerPlayNetworking.canSend(other, CombatPackets.Status.TYPE)) {
+                ServerPlayNetworking.send(other, packet);
+            }
+        }
+    }
+
+    /** a postura volta sozinha; devagar se a guarda está erguida. */
+    static void tickPosture(LivingEntity entity) {
+        State state = STATES.get(entity.getUUID());
+        if (state == null) {
+            return;
+        }
+        long now = entity.level().getGameTime();
+        if (state.posture < MAX_POSTURE && now - state.postureHit > 20 && now >= state.brokenUntil) {
+            state.posture = Math.min(MAX_POSTURE, state.posture + (state.blocking ? 0.25f : 1f));
+        }
+        if (state.posture != state.sentPosture && (entity.tickCount % 4 == 0 || state.posture >= MAX_POSTURE)) {
+            sendStatus(entity, state);
+        }
+    }
+
+    /** ergue ou baixa a defesa; o parry só existe para quem não estava defendendo há um instante. */
+    static void setBlocking(LivingEntity entity, boolean blocking) {
+        State state = state(entity);
+        long now = entity.level().getGameTime();
+        if (blocking) {
+            state.canParry = now - state.blockEnd >= PARRY_REST;
+            state.blockStart = now;
+        } else if (state.blocking) {
+            state.blockEnd = now;
+        }
+        state.blocking = blocking;
+    }
+
+    private static int parryWindow(LivingEntity entity) {
+        return switch (Grip.of(entity.getMainHandItem())) {
+            case SWORD -> 6;
+            case BLUNT -> 4;
+            default -> 5;
+        };
+    }
+
+    /** quanto um golpe defendido tira da postura. */
+    private static float postureDamage(Move move, float amount) {
+        if (move == null) {
+            return Math.max(12, Math.min(50, amount * 4));
+        }
+        if (move.heavy()) {
+            return 55;
+        }
+        return move.stamina * 3 * (move.finisher() ? 1.3f : 1);
     }
 
     public static boolean stunned(LivingEntity entity) {
@@ -249,10 +358,12 @@ public final class Combat {
                 continue;
             }
             boolean crit = aerial || player.getRandom().nextFloat() < stats.critChance();
-            float damage = (float) (base * move.damage * multiplier * (crit ? 1.5 : 1)) * comboScale(target);
+            State self = state(player);
+            float counter = level.getGameTime() < self.counterUntil ? 1.25f : 1;
+            float damage = (float) (base * move.damage * multiplier * (crit ? 1.5 : 1)) * comboScale(target) * counter;
             DamageSource source = player.damageSources().playerAttack(player);
             target.setInvulnerableTime(0);
-            State self = state(player);
+            float before = target.getHealth();
             self.striking = move;
             boolean landed = target.hurtServer(level, source, damage);
             self.striking = null;
@@ -268,7 +379,8 @@ public final class Combat {
             if (move.stagger > 0) {
                 stagger(target, move.stagger);
             }
-            hitReaction(target, move.finisher() ? HITSTUN_HEAVY : HITSTUN_LIGHT, move.finisher());
+            float dealt = target instanceof TrainingDummy dummy ? dummy.last() : before - target.getHealth();
+            hitReaction(target, player, move.finisher() ? HITSTUN_HEAVY : HITSTUN_LIGHT, move.finisher(), dealt);
             Vec3 point = target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(push.scale(0.3));
             boolean big = move.finisher() || crit;
             (big ? Fx.HEAVY_HIT : Fx.HIT).send(level, target.getId(), point, push, crit ? 0xFFD66A : 0xFFFFFF,
@@ -280,6 +392,9 @@ public final class Combat {
             Fx.particles(level, ParticleTypes.DAMAGE_INDICATOR, point, Math.min(8, 1 + (int) (damage / 4)), 0.2, 0.1);
             Fx.sound(level, point, grip == Grip.FIST ? SoundEvents.PLAYER_ATTACK_STRONG
                     : SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9f, big ? 0.7f : 1.1f);
+        }
+        if (hits > 0) {
+            state(player).counterUntil = 0;
         }
         if (hits > 0 && grip != Grip.FIST) {
             player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
@@ -312,12 +427,23 @@ public final class Combat {
 
     /** um golpe entrou: conta no combo e interrompe o que o alvo fazia. */
     public static void hitReaction(LivingEntity target, int ticks, boolean finisher) {
+        hitReaction(target, null, ticks, finisher, 0);
+    }
+
+    public static void hitReaction(LivingEntity target, ServerPlayer attacker, int ticks, boolean finisher,
+                                   float damage) {
         State state = state(target);
         long now = target.level().getGameTime();
         if (now > state.takenUntil) {
             state.taken = 0;
+            state.takenDamage = 0;
         }
         state.taken++;
+        state.takenDamage += damage;
+        if (attacker != null && ServerPlayNetworking.canSend(attacker, CombatPackets.Hits.TYPE)) {
+            ServerPlayNetworking.send(attacker,
+                    new CombatPackets.Hits(target.getId(), state.taken, state.takenDamage));
+        }
         state.takenUntil = now + 30;
         if (now < state.guardedUntil) {
             return;
@@ -343,7 +469,7 @@ public final class Combat {
         state.move = null;
         state.queued = false;
         state.charging = false;
-        state.blocking = false;
+        setBlocking(target, false);
         animate(target, pose, pose.duration / (float) ticks);
         target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 2, false, false));
         if (target.level() instanceof ServerLevel level && ticks >= HITSTUN_HEAVY) {
@@ -384,13 +510,12 @@ public final class Combat {
 
     public static void block(ServerPlayer player, boolean wanted) {
         State state = state(player);
-        boolean blocking = wanted && canAct(player) && !stunned(player) && Progression.vitals(player).stamina() > 0;
+        boolean blocking = wanted && canAct(player) && !stunned(player) && state.posture > 0;
         if (blocking == state.blocking) {
             return;
         }
-        state.blocking = blocking;
+        setBlocking(player, blocking);
         if (blocking) {
-            state.blockStart = player.level().getGameTime();
             state.move = null;
             state.charging = false;
             animate(player, Move.BLOCK);
@@ -402,18 +527,25 @@ public final class Combat {
 
     public static void dodge(ServerPlayer player, int direction) {
         State state = state(player);
-        if (!canAct(player) || state.dodgeCooldown > 0 || player.isPassenger() || stunned(player)) {
+        if (!canAct(player) || player.isPassenger()) {
             return;
         }
+        if (stunned(player)) {
+            burst(player);
+            return;
+        }
+        if (state.dodgeCooldown > 0) {
+            return;
+        }
+        long now = player.level().getGameTime();
         CharacterSheet sheet = player.getAttached(Characters.SHEET);
-        float cost = sheet.archetype().equals("wanderer") ? 13 : 20;
-        if (!Progression.spendStamina(player, cost)) {
+        if (!Progression.spendStamina(player, dodgeCost(sheet, now - state.dodgeStart < DODGE_REPEAT))) {
             return;
         }
-        state.dodgeStart = player.level().getGameTime();
-        state.dodgeCooldown = 16;
+        state.dodgeStart = now;
+        state.dodgeCooldown = DODGE_WAIT;
         state.perfectUsed = false;
-        state.blocking = false;
+        setBlocking(player, false);
         state.charging = false;
         state.move = null;
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
@@ -432,6 +564,38 @@ public final class Combat {
         Fx.sound(level, player.position(), SoundEvents.PLAYER_ATTACK_NODAMAGE, 0.8f, 0.7f);
         Fx.particles(level, ParticleTypes.CLOUD, player.position().add(0, 0.2, 0), 6, 0.25, 0.04);
         Fx.DODGE.send(level, player.getId(), player.position(), way, 0xC184FF, 1, 10);
+    }
+
+    /** explosão: quem está preso num combo se solta, afastando quem estiver colado. */
+    public static boolean burst(ServerPlayer player) {
+        State state = state(player);
+        long now = player.level().getGameTime();
+        if (now < state.burstReady || state.taken < 2 || now > state.takenUntil || broken(player)
+                || !Progression.spendStamina(player, BURST_COST)) {
+            return false;
+        }
+        state.burstReady = now + BURST_WAIT;
+        state.stunUntil = 0;
+        state.safeUntil = now + 10;
+        state.taken = 0;
+        ServerLevel level = player.level();
+        Vec3 chest = player.position().add(0, 1, 0);
+        for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(3))) {
+            if (entity instanceof LivingEntity living && living.isAlive() && !(living instanceof ArmorStand)
+                    && fair(player, living, 1)) {
+                Vec3 away = living.position().subtract(player.position()).multiply(1, 0, 1).normalize();
+                push(living, away.scale(1.1).add(0, 0.3, 0));
+                stun(living, 8, Move.FLINCH);
+            }
+        }
+        animate(player, Move.ROAR, 1.6f);
+        Fx.NOVA.send(level, player.getId(), chest, Vec3.ZERO, 0xC184FF, 3.5f, 14);
+        Fx.SHOCKWAVE.send(level, 0, player.position(), Vec3.ZERO, 0xFFFFFF, 4, 14);
+        Fx.particles(level, ModParticles.SHARD, chest, 30, 0.6, 0.4);
+        Fx.sound(level, chest, SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.7f);
+        Fx.sound(level, chest, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2f, 0.6f);
+        callout(player, CombatPackets.BURST);
+        return true;
     }
 
     public static void push(LivingEntity entity, Vec3 velocity) {
@@ -458,11 +622,16 @@ public final class Combat {
         Vec3 chest = victim.position().add(0, 1.1, 0);
         Entity attacker = source.getEntity();
 
+        if (now < state.safeUntil && attacker != null) {
+            return false;
+        }
         long since = now - state.dodgeStart;
-        if (player != null && since >= 0 && since <= DODGE_IFRAMES && attacker != null) {
-            if (since <= PERFECT_WINDOW && !state.perfectUsed) {
+        if (player != null && since >= DODGE_FROM && since <= DODGE_TO && attacker != null) {
+            if (since <= PERFECT_TO && !state.perfectUsed) {
                 state.perfectUsed = true;
+                state.counterUntil = now + COUNTER_WINDOW;
                 Progression.refundStamina(player, 10);
+                callout(player, CombatPackets.PERFECT_DODGE);
                 Fx.sound(level, chest, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.8f);
                 Fx.sound(level, chest, SoundEvents.ENDERMAN_TELEPORT, 0.5f, 1.8f);
                 Fx.DODGE.send(level, player.getId(), player.position(), Vec3.ZERO, 0xFFD66A, 1.8f, 16);
@@ -471,41 +640,75 @@ public final class Combat {
             return false;
         }
 
-        if (state.blocking && attacker != null) {
+        State hitter = attacker == null ? null : STATES.get(attacker.getUUID());
+        Move striking = hitter == null || source.getDirectEntity() != attacker ? null : hitter.striking;
+        boolean unblockable = striking != null && hitter.unblockable;
+        if (state.blocking && attacker != null && !unblockable) {
             Vec3 to = attacker.position().subtract(victim.position()).multiply(1, 0, 1).normalize();
-            if (to.dot(victim.getLookAngle().multiply(1, 0, 1).normalize()) > 0.2) {
+            if (to.dot(victim.getLookAngle().multiply(1, 0, 1).normalize()) > 0.5) {
                 Vec3 point = chest.add(to.scale(0.7));
-                if (now - state.blockStart <= PARRY_WINDOW) {
-                    animate(victim, Move.PARRY);
-                    state.blocking = false;
-                    // só quem estava colado é atordoado: devolver um tiro de longe não pune quem atirou
-                    if (attacker instanceof LivingEntity living && source.getDirectEntity() == attacker
-                            && living.distanceTo(victim) < 6) {
-                        stun(living, 14, Move.STUNNED);
-                        living.knockback(0.5, -to.x, -to.z, source, 1);
-                        living.syncVelocity = true;
-                    }
-                    Fx.sound(level, point, SoundEvents.ANVIL_PLACE, 0.6f, 1.9f);
-                    Fx.sound(level, point, SoundEvents.SHIELD_BLOCK.value(), 1f, 1.4f);
-                    Fx.PARRY.send(level, victim.getId(), point, to, 0xFFD66A, 1.6f, 12);
-                    Fx.particles(level, ParticleTypes.ELECTRIC_SPARK, point, 18, 0.2, 0.6);
+                if (state.canParry && now - state.blockStart < parryWindow(victim)) {
+                    parried(victim, state, source, attacker, to, point);
                     return false;
                 }
                 boolean guardian = player != null && player.getAttached(Characters.SHEET).clazz().equals("guardian");
-                float cost = 6 + amount * (guardian ? 2 : 4);
-                if (player == null || Progression.spendStamina(player, cost)) {
-                    Fx.sound(level, point, SoundEvents.SHIELD_BLOCK.value(), 1f, 0.9f);
+                state.posture -= postureDamage(striking, amount) * (guardian ? 0.6f : 1);
+                state.postureHit = now;
+                push(victim, to.scale(-0.25).add(0, 0.05, 0));
+                if (state.posture > 0) {
+                    Fx.sound(level, point, SoundEvents.SHIELD_BLOCK.value(), 1f,
+                            0.7f + 0.5f * state.posture / MAX_POSTURE);
                     Fx.PARRY.send(level, victim.getId(), point, to, 0x9CC0FF, 0.9f, 8);
                     Fx.particles(level, ParticleTypes.CRIT, point, 8, 0.2, 0.2);
-                    push(victim, to.scale(-0.25).add(0, 0.05, 0));
-                    return false;
+                    sendStatus(victim, state);
+                } else {
+                    guardBreak(victim, state, attacker, point);
                 }
-                // sem estamina: a guarda quebra
-                stun(victim, 30, Move.STUNNED);
-                Fx.sound(level, point, SoundEvents.SHIELD_BREAK.value(), 1f, 1f);
+                return false;
             }
         }
         return true;
+    }
+
+    private static void parried(LivingEntity victim, State state, DamageSource source, Entity attacker, Vec3 to,
+                                Vec3 point) {
+        ServerLevel level = (ServerLevel) victim.level();
+        animate(victim, Move.PARRY);
+        setBlocking(victim, false);
+        // um parry certo não gasta o próximo
+        state.blockEnd = -1000;
+        state.posture = Math.min(MAX_POSTURE, state.posture + 25);
+        // só quem estava colado é atordoado: devolver um tiro de longe não pune quem atirou
+        if (attacker instanceof LivingEntity living && source.getDirectEntity() == attacker
+                && living.distanceTo(victim) < 6) {
+            stun(living, 14, Move.STUNNED);
+            living.knockback(0.5, -to.x, -to.z, source, 1);
+            living.syncVelocity = true;
+            callout(living, CombatPackets.PARRIED);
+        }
+        callout(victim, CombatPackets.PARRY);
+        Fx.sound(level, point, SoundEvents.ANVIL_PLACE, 0.6f, 1.9f);
+        Fx.sound(level, point, SoundEvents.SHIELD_BLOCK.value(), 1f, 1.4f);
+        Fx.PARRY.send(level, victim.getId(), point, to, 0xFFD66A, 1.6f, 12);
+        Fx.particles(level, ParticleTypes.ELECTRIC_SPARK, point, 18, 0.2, 0.6);
+        sendStatus(victim, state);
+    }
+
+    private static void guardBreak(LivingEntity victim, State state, Entity attacker, Vec3 point) {
+        ServerLevel level = (ServerLevel) victim.level();
+        stun(victim, BREAK_TICKS, Move.STUNNED);
+        state.brokenUntil = victim.level().getGameTime() + BREAK_TICKS;
+        state.posture = MAX_POSTURE * 0.6f;
+        sendStatus(victim, state);
+        callout(victim, CombatPackets.BROKEN);
+        if (attacker instanceof LivingEntity living) {
+            callout(living, CombatPackets.BREAK);
+        }
+        Fx.sound(level, point, SoundEvents.SHIELD_BREAK.value(), 1.2f, 0.8f);
+        Fx.sound(level, point, SoundEvents.ANVIL_LAND, 0.5f, 1.4f);
+        Fx.HEAVY_HIT.send(level, victim.getId(), point, Vec3.ZERO, 0xEE2D2A, 2, 14);
+        Fx.SHOCKWAVE.send(level, 0, victim.position(), Vec3.ZERO, 0xEE2D2A, 2.5f, 12);
+        Fx.particles(level, ModParticles.SHARD, point, 24, 0.3, 0.45);
     }
 
     private static void tick(ServerPlayer player) {
@@ -516,6 +719,7 @@ public final class Combat {
         if (state.dodgeCooldown > 0) {
             state.dodgeCooldown--;
         }
+        tickPosture(player);
         if (!canAct(player)) {
             state.move = null;
             state.blocking = false;
@@ -528,9 +732,10 @@ public final class Combat {
             if (held % 6 == 0) {
                 Fx.particles(player.level(), ParticleTypes.END_ROD, player.position().add(0, 1, 0), 3, 0.5, 0.02);
             }
-            if (held == 20) {
-                Fx.sound(player.level(), player.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 1.6f);
-                Fx.CHARGE.send(player.level(), player.getId(), player.position(), Vec3.ZERO, 0xFFFFFF, 1.6f, 10);
+            if (held == FULL_CHARGE) {
+                Fx.sound(player.level(), player.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 0.6f);
+                Fx.sound(player.level(), player.position(), SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.5f, 1.4f);
+                Fx.CHARGE.send(player.level(), player.getId(), player.position(), Vec3.ZERO, 0xEE2D2A, 1.8f, 16);
             }
         }
         if (state.move == null) {
@@ -549,8 +754,10 @@ public final class Combat {
                 Vec3 step = player.getLookAngle().multiply(1, 0, 1).normalize().scale(0.45);
                 push(player, step);
             }
+            state.unblockable = move.heavy() && state.moveStart - state.chargeStart >= FULL_CHARGE;
             arcEffect(player, move);
             strike(player, move, charged);
+            state.unblockable = false;
         }
         if (tick >= scaled(move.duration, state.speed) - 1) {
             state.move = null;
@@ -593,6 +800,9 @@ public final class Combat {
         PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Animate.TYPE, CombatPackets.Animate.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Effect.TYPE, CombatPackets.Effect.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Reveal.TYPE, CombatPackets.Reveal.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Status.TYPE, CombatPackets.Status.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Hits.TYPE, CombatPackets.Hits.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CombatPackets.Callout.TYPE, CombatPackets.Callout.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(CombatPackets.Action.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();

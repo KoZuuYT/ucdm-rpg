@@ -235,6 +235,16 @@ public final class RpgHud {
         if (preview || levelTime > 0) {
             piece(g, Piece.LEVEL_UP, preview, px -> levelUp(g, px, preview, t));
         }
+        CombatHud.update(delta);
+        if (preview || CombatHud.postureShown()) {
+            piece(g, Piece.POSTURE, preview, px -> CombatHud.posture(g, px, preview, t));
+        }
+        if (preview || CombatHud.comboShown()) {
+            piece(g, Piece.COMBO, preview, px -> CombatHud.combo(g, px, preview, t));
+        }
+        if (preview || CombatHud.calloutShown()) {
+            piece(g, Piece.CALLOUT, preview, px -> CombatHud.stamp(g, px, preview, t));
+        }
         battle = approach(battle, CombatClient.fighting() ? 1 : 0, 6, delta);
         if (!preview) {
             attackCharge(g, player);

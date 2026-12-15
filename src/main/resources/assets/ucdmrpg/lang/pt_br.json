@@ -323,5 +323,16 @@
   "dummy.ucdmrpg.mode.idle": "Parado",
   "dummy.ucdmrpg.mode.block": "Defende",
   "dummy.ucdmrpg.mode.attack": "Ataca",
-  "dummy.ucdmrpg.mode.parry": "Faz parry"
+  "dummy.ucdmrpg.mode.parry": "Faz parry",
+  "hud.ucdmrpg.piece.posture": "Postura",
+  "hud.ucdmrpg.piece.combo": "Contador de combo",
+  "hud.ucdmrpg.piece.callout": "Avisos de luta",
+  "combat.ucdmrpg.hits": "golpes",
+  "combat.ucdmrpg.damage": "%s de dano",
+  "combat.ucdmrpg.call.0": "Parry!",
+  "combat.ucdmrpg.call.1": "Aparado",
+  "combat.ucdmrpg.call.2": "Guarda quebrada!",
+  "combat.ucdmrpg.call.3": "Sua guarda quebrou",
+  "combat.ucdmrpg.call.4": "Esquiva perfeita",
+  "combat.ucdmrpg.call.5": "Explosão!"
 }

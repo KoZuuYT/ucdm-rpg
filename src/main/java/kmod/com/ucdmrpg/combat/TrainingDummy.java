@@ -66,7 +66,7 @@ public class TrainingDummy extends PathfinderMob {
     public void setMode(Mode mode) {
         this.entityData.set(MODE, mode.ordinal());
         Combat.State state = Combat.state(this);
-        state.blocking = false;
+        Combat.setBlocking(this, false);
         state.move = null;
         this.attackTick = 0;
         Combat.animate(this, Move.STOP);
@@ -75,6 +75,10 @@ public class TrainingDummy extends PathfinderMob {
 
     public int hits() {
         return this.hits;
+    }
+
+    public float last() {
+        return this.last;
     }
 
     public float total() {
@@ -161,6 +165,7 @@ public class TrainingDummy extends PathfinderMob {
             setYBodyRot(yaw);
         }
         Combat.State state = Combat.state(this);
+        Combat.tickPosture(this);
         if (Combat.stunned(this)) {
             this.attackTick = 0;
             return;
@@ -175,9 +180,9 @@ public class TrainingDummy extends PathfinderMob {
 
     private void guard(Combat.State state, boolean wanted) {
         if (state.blocking != wanted) {
-            state.blocking = wanted;
+            Combat.setBlocking(this, wanted);
             // defesa já erguida: não conta como parry
-            state.blockStart = -1000;
+            state.canParry = false;
             Combat.animate(this, wanted ? Move.BLOCK : Move.STOP);
         } else if (wanted && this.tickCount % 180 == 0) {
             Combat.animate(this, Move.BLOCK);
@@ -188,7 +193,7 @@ public class TrainingDummy extends PathfinderMob {
     private void parry(ServerLevel level, Combat.State state) {
         if (this.lower > 0) {
             if (--this.lower == 0) {
-                state.blocking = false;
+                Combat.setBlocking(this, false);
                 Combat.animate(this, Move.STOP);
             }
             return;
@@ -197,8 +202,8 @@ public class TrainingDummy extends PathfinderMob {
             Combat.State other = Combat.state(player);
             if (other.move != null && player.distanceTo(this) < 5
                     && level.getGameTime() - other.moveStart >= Math.max(1, other.move.hitTick - 2)) {
-                state.blocking = true;
-                state.blockStart = level.getGameTime();
+                Combat.setBlocking(this, true);
+                state.canParry = true;
                 this.lower = 12;
                 Combat.animate(this, Move.BLOCK);
                 return;

@@ -323,5 +323,16 @@
   "dummy.ucdmrpg.mode.idle": "Idle",
   "dummy.ucdmrpg.mode.block": "Guards",
   "dummy.ucdmrpg.mode.attack": "Attacks",
-  "dummy.ucdmrpg.mode.parry": "Parries"
+  "dummy.ucdmrpg.mode.parry": "Parries",
+  "hud.ucdmrpg.piece.posture": "Posture",
+  "hud.ucdmrpg.piece.combo": "Combo counter",
+  "hud.ucdmrpg.piece.callout": "Fight callouts",
+  "combat.ucdmrpg.hits": "hits",
+  "combat.ucdmrpg.damage": "%s damage",
+  "combat.ucdmrpg.call.0": "Parry!",
+  "combat.ucdmrpg.call.1": "Parried",
+  "combat.ucdmrpg.call.2": "Guard break!",
+  "combat.ucdmrpg.call.3": "Your guard broke",
+  "combat.ucdmrpg.call.4": "Perfect dodge",
+  "combat.ucdmrpg.call.5": "Burst!"
 }

@@ -85,6 +85,56 @@ public class FightGameTests {
         });
     }
 
+    @GameTest(maxTicks = 200)
+    public void defesa(GameTestHelper context) {
+        ServerPlayer player = fighter(context, "human");
+        TrainingDummy dummy = context.spawn(Combat.DUMMY, new BlockPos(1, 2, 1));
+        var sword = kmod.com.ucdmrpg.combat.Move.SWORD1;
+        context.runAfterDelay(70, () -> {
+            player.snapTo(dummy.getX(), dummy.getY(), dummy.getZ() + 1.5, 180, 0);
+            player.setYHeadRot(180);
+            dummy.setYRot(0);
+            float full = player.getHealth();
+            // defesa recém-erguida: parry
+            Combat.block(player, true);
+            dummy.swing(context.getLevel(), sword);
+            check(context, player.getHealth() == full && Combat.stunned(dummy), "o parry não saiu");
+            check(context, Combat.posture(player) == Combat.MAX_POSTURE, "parry gastou postura");
+            context.runAfterDelay(30, () -> {
+                player.snapTo(dummy.getX(), dummy.getY(), dummy.getZ() + 1.5, 180, 0);
+                Combat.block(player, true);
+                context.runAfterDelay(10, () -> {
+                    float health = player.getHealth();
+                    dummy.swing(context.getLevel(), sword);
+                    check(context, player.getHealth() == health, "a defesa deixou passar");
+                    check(context, Combat.posture(player) < Combat.MAX_POSTURE, "a defesa não gastou postura");
+                    for (int i = 0; i < 6; i++) {
+                        dummy.swing(context.getLevel(), sword);
+                    }
+                    check(context, Combat.broken(player) && Combat.stunned(player), "a guarda não quebrou");
+                    dummy.discard();
+                    player.discard();
+                    context.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest
+    public void esquiva(GameTestHelper context) {
+        CharacterSheet sheet = new CharacterSheet("human", "fighter", "hero", "village", "");
+        check(context, Combat.dodgeCost(sheet, false) == 25 && Combat.dodgeCost(sheet, true) == 37.5f, "custo");
+        ServerPlayer player = fighter(context, "human");
+        // explosão: só presa num combo
+        check(context, !Combat.burst(player), "explosão sem combo");
+        Combat.hitReaction(player, 6, false);
+        Combat.hitReaction(player, 6, false);
+        check(context, Combat.burst(player) && !Combat.stunned(player), "a explosão não soltou");
+        check(context, !Combat.burst(player), "explosão sem espera");
+        player.discard();
+        context.succeed();
+    }
+
     private static void check(GameTestHelper context, boolean ok, String message) {
         context.assertTrue(ok, Component.literal(message));
     }

@@ -18,6 +18,9 @@ public final class Damage {
         if (amount <= 0 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return amount;
         }
+        if (kmod.com.ucdmrpg.combat.Combat.broken(victim)) {
+            amount *= kmod.com.ucdmrpg.combat.Combat.BREAK_DAMAGE;
+        }
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim && Characters.has(attacker)) {
             amount *= dealt(attacker.getAttached(Characters.SHEET), attacker, victim, source);
         }

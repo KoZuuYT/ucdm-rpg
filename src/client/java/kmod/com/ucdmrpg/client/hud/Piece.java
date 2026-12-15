@@ -17,7 +17,10 @@ public enum Piece {
     AIR(96, 11, 0.5f, 1, 51, -66),
     SKILLS(116, 70, 0.5f, 1, 168, -2),
     STAMINA(10, 38, 0.5f, 0.5f, 18, 0),
-    LEVEL_UP(190, 26, 0.5f, 0, 0, 44);
+    LEVEL_UP(190, 26, 0.5f, 0, 0, 44),
+    POSTURE(100, 12, 0.5f, 0.5f, 0, 30),
+    COMBO(76, 44, 1, 0.5f, -16, -22),
+    CALLOUT(150, 24, 0.5f, 0.5f, 0, -52);
 
     public final float width;
     public final float height;

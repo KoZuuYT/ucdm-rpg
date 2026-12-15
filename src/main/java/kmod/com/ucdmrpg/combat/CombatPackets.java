@@ -87,6 +87,51 @@ public final class CombatPackets {
         }
     }
 
+    /** a postura de um lutador (0 a 1) e por quantos ticks a guarda dele ainda está quebrada. */
+    public record Status(int entity, float posture, int broken) implements CustomPacketPayload {
+        public static final Type<Status> TYPE = new Type<>(UcdmRpg.id("combat_status"));
+        public static final StreamCodec<ByteBuf, Status> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Status::entity, ByteBufCodecs.FLOAT, Status::posture,
+                ByteBufCodecs.VAR_INT, Status::broken, Status::new);
+
+        @Override
+        public Type<Status> type() {
+            return TYPE;
+        }
+    }
+
+    /** para quem bate: quantos golpes seguidos o alvo levou e o dano somado. */
+    public record Hits(int entity, int hits, float damage) implements CustomPacketPayload {
+        public static final Type<Hits> TYPE = new Type<>(UcdmRpg.id("combat_hits"));
+        public static final StreamCodec<ByteBuf, Hits> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Hits::entity, ByteBufCodecs.VAR_INT, Hits::hits,
+                ByteBufCodecs.FLOAT, Hits::damage, Hits::new);
+
+        @Override
+        public Type<Hits> type() {
+            return TYPE;
+        }
+    }
+
+    public static final int PARRY = 0;
+    public static final int PARRIED = 1;
+    public static final int BREAK = 2;
+    public static final int BROKEN = 3;
+    public static final int PERFECT_DODGE = 4;
+    public static final int BURST = 5;
+
+    /** um lance importante, carimbado na tela. */
+    public record Callout(int kind) implements CustomPacketPayload {
+        public static final Type<Callout> TYPE = new Type<>(UcdmRpg.id("combat_callout"));
+        public static final StreamCodec<ByteBuf, Callout> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Callout::kind, Callout::new);
+
+        @Override
+        public Type<Callout> type() {
+            return TYPE;
+        }
+    }
+
     private CombatPackets() {
     }
 }

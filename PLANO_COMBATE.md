@@ -129,7 +129,7 @@ Atalhos **Livre** e **Justo**. No duelo ninguém morre: a luta começa com conta
 ## 9. Etapas (cada uma sai com jar, testes e commit)
 
 - [x] **0.15.0 Base:** atordoamento real, comandos guardados, resposta imediata, correções da esquiva e do parry, boneco.
-- [ ] **0.16.0 Defesa:** postura, guarda quebrada, parry novo, esquiva nova, explosão, HUD.
+- [x] **0.16.0 Defesa:** postura, guarda quebrada, parry novo, esquiva nova, explosão, HUD.
 - [ ] **0.17.0 Combos:** sequências, identidade das armas, cancelar em habilidade, travar mira.
 - [ ] **0.18.0 Distância:** arco, besta, tridente, chute, devolver projéteis.
 - [ ] **0.19.0 Habilidades:** preparo, interrupção e rebalanceamento das 23.

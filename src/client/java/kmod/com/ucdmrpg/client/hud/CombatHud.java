@@ -1,0 +1,218 @@
+package kmod.com.ucdmrpg.client.hud;
+
+import kmod.com.ucdmrpg.client.ui.UiKit;
+import kmod.com.ucdmrpg.combat.CombatPackets;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * As peças de luta do HUD: a lâmina de postura embaixo da mira, o contador de combo e os carimbos ("Parry!",
+ * "Guarda quebrada!"). Mesmo estilo "Recorte" do resto.
+ */
+public final class CombatHud {
+    /** postura e guarda quebrada de cada lutador visto. */
+    private record Guard(float posture, long brokenUntil) {
+    }
+
+    private static final Map<Integer, Guard> GUARDS = new HashMap<>();
+    private static float shown = 1;
+    private static float alpha;
+    private static float jolt;
+    private static int comboHits;
+    private static float comboDamage;
+    private static float comboTime;
+    private static float comboPop;
+    private static int call = -1;
+    private static float callTime;
+
+    private static final float COMBO_LIFE = 1.6f;
+    private static final float CALL_LIFE = 1.1f;
+
+    private CombatHud() {
+    }
+
+    private static long now() {
+        var level = Minecraft.getInstance().level;
+        return level == null ? 0 : level.getGameTime();
+    }
+
+    private static void sound(SoundEvent event, float pitch, float volume) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, volume));
+    }
+
+    public static void status(CombatPackets.Status status) {
+        Guard before = GUARDS.put(status.entity(), new Guard(status.posture(), now() + status.broken()));
+        var player = Minecraft.getInstance().player;
+        if (player != null && status.entity() == player.getId() && before != null
+                && status.posture() < before.posture() - 0.05f) {
+            jolt = 1;
+        }
+    }
+
+    /** postura (0 a 1) de um lutador, para a placa do alvo travado. */
+    public static float postureOf(int entity) {
+        Guard guard = GUARDS.get(entity);
+        return guard == null ? 1 : guard.posture();
+    }
+
+    public static boolean brokenOf(int entity) {
+        Guard guard = GUARDS.get(entity);
+        return guard != null && now() < guard.brokenUntil();
+    }
+
+    public static void hits(CombatPackets.Hits hits) {
+        comboHits = hits.hits();
+        comboDamage = hits.damage();
+        if (comboHits >= 2) {
+            comboTime = COMBO_LIFE;
+            comboPop = 0;
+            sound(SoundEvents.NOTE_BLOCK_HAT.value(), Math.min(2, 0.8f + comboHits * 0.1f), 0.35f);
+        }
+    }
+
+    public static void callout(int kind) {
+        call = kind;
+        callTime = CALL_LIFE;
+        boolean bad = kind == CombatPackets.BROKEN || kind == CombatPackets.PARRIED;
+        sound(bad ? SoundEvents.NOTE_BLOCK_BASS.value() : SoundEvents.NOTE_BLOCK_BELL.value(), bad ? 0.6f : 1.4f, 0.5f);
+    }
+
+    public static void clear() {
+        GUARDS.clear();
+        comboTime = 0;
+        callTime = 0;
+    }
+
+    private static float ownPosture() {
+        var player = Minecraft.getInstance().player;
+        return player == null ? 1 : postureOf(player.getId());
+    }
+
+    static void update(float delta) {
+        float posture = ownPosture();
+        shown = Mth.lerp(1 - (float) Math.exp(-14 * delta), shown, posture);
+        alpha = Mth.lerp(1 - (float) Math.exp(-8 * delta), alpha, posture < 0.995f ? 1 : 0);
+        jolt = Math.max(0, jolt - delta * 5);
+        comboTime = Math.max(0, comboTime - delta);
+        comboPop += delta;
+        callTime = Math.max(0, callTime - delta);
+    }
+
+    static boolean postureShown() {
+        return alpha > 0.05f;
+    }
+
+    static boolean comboShown() {
+        return comboTime > 0;
+    }
+
+    static boolean calloutShown() {
+        return callTime > 0;
+    }
+
+    /** duas lâminas que saem do losango central e encurtam conforme a postura acaba. */
+    static void posture(GuiGraphicsExtractor g, float px, boolean preview, float t) {
+        float value = preview ? 0.6f : shown;
+        var player = Minecraft.getInstance().player;
+        boolean broken = !preview && player != null && brokenOf(player.getId());
+        int color = broken ? UiKit.RED : UiKit.mix(UiKit.RED, UiKit.GOLD, Mth.clamp((value - 0.2f) * 1.6f, 0, 1));
+        float shake = Mth.sin(t * 80) * jolt * 2.5f + (value < 0.3f ? Mth.sin(t * 40) * 0.6f : 0);
+        float length = 42 * Mth.clamp(value, 0, 1);
+        g.pose().pushMatrix();
+        g.pose().translate(shake, 0);
+        // trilho
+        UiKit.polygon(g, new float[]{4, 6, 46, 3.5f, 54, 3.5f, 96, 6, 54, 8.5f, 46, 8.5f}, 0xD00B070E);
+        if (length > 0.5f) {
+            for (int side = -1; side <= 1; side += 2) {
+                float in = 50 + side * 4;
+                float out = in + side * length;
+                UiKit.gradient(g, new float[]{in, 4, out + side * 2, 6, in, 8},
+                        UiKit.solid(HudStyle.shade(color, 0.45f)), UiKit.solid(HudStyle.shade(color, -0.35f)));
+                UiKit.line(g, in, 5.2f, out, 6, 0.6f, 0xB0FFFFFF);
+            }
+        }
+        HudStyle.diamond(g, 50, 6, 5.5f, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
+        HudStyle.diamond(g, 50, 6, 3.8f, UiKit.solid(HudStyle.shade(color, 0.5f)),
+                UiKit.solid(HudStyle.shade(color, -0.4f)));
+        if (broken) {
+            // rachaduras no losango
+            UiKit.line(g, 47, 2, 51, 6, 0.8f, 0xFFFFFFFF);
+            UiKit.line(g, 51, 6, 49, 11, 0.8f, 0xFFFFFFFF);
+        }
+        g.pose().popMatrix();
+    }
+
+    static void combo(GuiGraphicsExtractor g, float px, boolean preview, float t) {
+        int hits = preview ? 4 : comboHits;
+        float in = preview ? 1 : UiKit.easeOutBack(Math.min(1, comboPop / 0.18f));
+        float leaving = preview ? 0 : 1 - Math.min(1, comboTime / 0.25f);
+        g.pose().pushMatrix();
+        g.pose().translate(38 + leaving * 40, 22);
+        g.pose().rotate(-7 * Mth.DEG_TO_RAD);
+        // recorte atrás do número
+        float[] paper = UiKit.ragged(-30, -18, 60, 30, 2.5f, 11, UiKit.boil(t));
+        UiKit.polygon(g, UiKit.moved(paper, 2, 3), UiKit.solid(UiKit.INK));
+        UiKit.polygon(g, paper, UiKit.solid(UiKit.PAPER));
+        UiKit.polygon(g, UiKit.ragged(-28, -16, 56, 26, 1, 18, UiKit.boil(t)), UiKit.solid(UiKit.PLUM));
+        g.pose().pushMatrix();
+        float punch = 1 + (1 - in) * 0.8f;
+        g.pose().scale(punch, punch);
+        HudStyle.text(g, px, String.valueOf(hits), 0, -14, hits >= 6 ? UiKit.RED : UiKit.GOLD, 2.4f, 0.5f);
+        g.pose().popMatrix();
+        UiKit.ribbon(g, -24, 6, 48, 9, 0.16f);
+        HudStyle.text(g, px, I18n.get("combat.ucdmrpg.hits"), 0, 6.5f, UiKit.PAPER, 0.9f, 0.5f);
+        HudStyle.text(g, px, I18n.get("combat.ucdmrpg.damage", String.format("%.0f", preview ? 27f : comboDamage)),
+                0, 17, UiKit.MUTED, 0.9f, 0.5f);
+        // o tempo que resta para continuar o combo
+        float left = preview ? 0.7f : comboTime / COMBO_LIFE;
+        UiKit.polygon(g, UiKit.slanted(-24, 4, 48 * left, 1.4f, 1), UiKit.solid(UiKit.RUNE));
+        g.pose().popMatrix();
+    }
+
+    static void stamp(GuiGraphicsExtractor g, float px, boolean preview, float t) {
+        int kind = preview ? CombatPackets.PARRY : call;
+        float age = preview ? 1 : CALL_LIFE - callTime;
+        float in = UiKit.easeOutBack(Math.min(1, age / 0.16f));
+        float out = preview ? 1 : Math.min(1, callTime / 0.2f);
+        String text = I18n.get("combat.ucdmrpg.call." + kind);
+        float width = (HudStyle.width(px, text, 1.67f) + 30) * in * out;
+        if (width < 4) {
+            return;
+        }
+        boolean bad = kind == CombatPackets.BROKEN || kind == CombatPackets.PARRIED;
+        int color = bad ? UiKit.RED : switch (kind) {
+            case CombatPackets.PERFECT_DODGE, CombatPackets.BURST -> UiKit.RUNE;
+            default -> UiKit.GOLD;
+        };
+        g.pose().pushMatrix();
+        g.pose().translate(75, 12);
+        g.pose().rotate((bad ? 3 : -4) * Mth.DEG_TO_RAD);
+        float[] slab = UiKit.slanted(-width / 2, -9, width, 18, 6);
+        UiKit.polygon(g, UiKit.moved(slab, 2, 3), UiKit.solid(UiKit.INK));
+        UiKit.polygon(g, UiKit.slanted(-width / 2 - 1.5f, -10.5f, width + 3, 21, 6.5f), UiKit.solid(UiKit.PAPER));
+        UiKit.gradient(g, slab, UiKit.solid(HudStyle.shade(color, -0.45f)), UiKit.solid(HudStyle.shade(color, -0.75f)));
+        UiKit.polygon(g, UiKit.slanted(-width / 2, -9, 7, 18, 6), UiKit.solid(color));
+        if (width > 30) {
+            HudStyle.text(g, px, text, 3, -7, color, 1.67f, 0.5f);
+        }
+        // faíscas de recorte nos cantos, na entrada
+        if (age < 0.3f) {
+            float far = 4 + age * 40;
+            for (int i = 0; i < 6; i++) {
+                float angle = i * Mth.TWO_PI / 6 + 0.4f;
+                float x = Mth.cos(angle) * (width / 2 + far);
+                float y = Mth.sin(angle) * (9 + far * 0.6f);
+                HudStyle.diamond(g, x, y, 2.5f * (1 - age / 0.3f), UiKit.solid(UiKit.PAPER), UiKit.solid(color));
+            }
+        }
+        g.pose().popMatrix();
+    }
+}

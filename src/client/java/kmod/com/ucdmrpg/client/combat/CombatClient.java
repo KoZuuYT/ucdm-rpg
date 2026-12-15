@@ -6,6 +6,7 @@ import kmod.com.ucdmrpg.client.Keys;
 import kmod.com.ucdmrpg.client.anim.PlayerAnims;
 import kmod.com.ucdmrpg.client.cutscene.Cutscene;
 import kmod.com.ucdmrpg.cyber.Cyberware;
+import kmod.com.ucdmrpg.client.hud.CombatHud;
 import kmod.com.ucdmrpg.client.hud.HudSounds;
 import kmod.com.ucdmrpg.progress.Progression;
 import kmod.com.ucdmrpg.skill.Skill;
@@ -54,6 +55,7 @@ public final class CombatClient {
     private static int comboStep;
     private static long comboUntil;
     private static long dodgeReady;
+    private static long lastDodge = -1000;
 
     public static boolean stunned() {
         var level = Minecraft.getInstance().level;
@@ -90,6 +92,9 @@ public final class CombatClient {
                 busyUntil = 0;
                 charging = false;
                 attackHeld = -1;
+            } else if (move == Move.ROAR) {
+                // explosão: livre de novo
+                stunUntil = 0;
             } else if (move.hitTick >= 0) {
                 busyUntil = now + Math.round(move.duration / payload.speed());
                 if (PlayerAnims.recent(payload.entity(), move)) {
@@ -106,10 +111,11 @@ public final class CombatClient {
     private static void predictDodge(Minecraft mc, int direction) {
         long now = mc.level.getGameTime();
         CharacterSheet sheet = mc.player.getAttached(Characters.SHEET);
-        float cost = sheet.archetype().equals("wanderer") ? 13 : 20;
+        float cost = kmod.com.ucdmrpg.combat.Combat.dodgeCost(sheet, now - lastDodge < 60);
         if (now < dodgeReady || mc.player.isPassenger() || Progression.vitals(mc.player).stamina() < cost) {
             return;
         }
+        lastDodge = now;
         dodgeReady = now + 16;
         Vec3 look = mc.player.getLookAngle().multiply(1, 0, 1).normalize();
         Vec3 side = new Vec3(look.z, 0, -look.x);
@@ -292,11 +298,14 @@ public final class CombatClient {
         }
         SkillBar.tick(mc, free);
         while (Keys.DODGE.consumeClick()) {
-            if (free && !stunned()) {
-                if (Progression.vitals(mc.player).stamina() < 13) {
+            if (free) {
+                if (Progression.vitals(mc.player).stamina() < 17) {
                     HudSounds.denied();
                 }
-                predictDodge(mc, direction(mc));
+                // atordoado, a mesma tecla pede a explosão: quem decide é o servidor
+                if (!stunned()) {
+                    predictDodge(mc, direction(mc));
+                }
                 send(CombatPackets.DODGE, direction(mc));
             }
         }
@@ -329,6 +338,12 @@ public final class CombatClient {
         ClientTickEvents.END_CLIENT_TICK.register(CombatClient::tick);
         ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Animate.TYPE,
                 (payload, context) -> animate(payload));
+        ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Status.TYPE,
+                (payload, context) -> CombatHud.status(payload));
+        ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Hits.TYPE,
+                (payload, context) -> CombatHud.hits(payload));
+        ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Callout.TYPE,
+                (payload, context) -> CombatHud.callout(payload.kind()));
         ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Reveal.TYPE, (payload, context) -> {
             var level = context.client().level;
             if (level != null) {
@@ -345,6 +360,8 @@ public final class CombatClient {
             stunUntil = 0;
             busyUntil = 0;
             dodgeReady = 0;
+            lastDodge = -1000;
+            CombatHud.clear();
         });
     }
 }
