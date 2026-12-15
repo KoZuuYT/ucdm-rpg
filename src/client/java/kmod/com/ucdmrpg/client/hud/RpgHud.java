@@ -69,6 +69,7 @@ public final class RpgHud {
     private static float selectTime;
     private static int lastSelected = -1;
     private static float battle;
+    private static float shownRhythm;
     private static int raceTint = 0x8C7E98;
     private static float barOpen;
     private static float shownLoad;
@@ -238,6 +239,10 @@ public final class RpgHud {
         piece(g, Piece.SKILLS, preview, px -> skills(g, px, player, sheet, delta, preview, t));
         if (preview || gainedTime > 0) {
             piece(g, Piece.GAINS, preview, px -> gains(g, px, preview));
+        }
+        Guide.update(delta);
+        if (preview || Guide.shown()) {
+            piece(g, Piece.GUIDE, preview, px -> Guide.draw(g, px, preview, t));
         }
         if (preview || levelTime > 0) {
             piece(g, Piece.LEVEL_UP, preview, px -> levelUp(g, px, preview, t));
@@ -478,7 +483,23 @@ public final class RpgHud {
         int tone = tired ? UiKit.mix(0xEE4A3A, 0xFFB090, 0.5f + 0.5f * Mth.sin(t * 10)) : 0x8FE06A;
         HudStyle.gauge(g, 16.5f, 18.6f, 92, 2.6f, 1f, shownStamina, 0, tone, t, false);
         emblem(g, 6, 8, 0xEE2D2A, "vitality", hurt * 1.5f);
+        rhythm(g, player, t);
         g.pose().popMatrix();
+    }
+
+    /** o ritmo da luta: um fio dourado em cima da vida; ao passar da marca, pisca (a próxima habilidade ganha bônus). */
+    private static void rhythm(GuiGraphicsExtractor g, LocalPlayer player, float t) {
+        Float meter = player.getAttached(kmod.com.ucdmrpg.combat.Rhythm.METER);
+        shownRhythm += ((meter == null ? 0 : meter) - shownRhythm) * 0.25f;
+        if (shownRhythm < 0.8f) {
+            return;
+        }
+        float fill = Mth.clamp(shownRhythm / kmod.com.ucdmrpg.combat.Rhythm.MAX, 0, 1);
+        boolean ready = shownRhythm >= kmod.com.ucdmrpg.combat.Rhythm.READY;
+        int tone = ready ? UiKit.mix(UiKit.GOLD, 0xFFFFFF, 0.5f + 0.5f * Mth.sin(t * 12)) : 0xC9A24A;
+        HudStyle.gauge(g, 16, -4.2f, 96, 2.6f, 1f, fill, 0, tone, t, false);
+        float mark = 16 + 96 * kmod.com.ucdmrpg.combat.Rhythm.READY / kmod.com.ucdmrpg.combat.Rhythm.MAX;
+        UiKit.line(g, mark + 1, -5.4f, mark - 0.5f, -1, 0.8f, 0xFFFFFFFF);
     }
 
     /** no lugar da energia, o ciber-humano vê a carga neural subindo. */

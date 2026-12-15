@@ -2,6 +2,13 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.25.0 — Ritmo, treino e guia
+<!-- tags: jogabilidade,hud -->
+
+- **Guia dos primeiros passos:** na primeira vez, seis dicas aparecem uma de cada vez no lado da tela (golpear, carregar, defender, esquivar, usar habilidade, travar a mira) e somem sozinhas quando você faz o que pedem, com um clarão e um som. Termina quando você cumpre tudo ou depois de uns 4 minutos. Para ver de novo, apague o arquivo `ucdmrpg_guide.json` da pasta de configurações do jogo.
+- **Ritmo da luta:** um fio dourado em cima da vida cresce com golpes que acertam, parries, esquivas perfeitas e tiros na cabeça; cai se você fica parado e pela metade quando você apanha. Passando da marca, pisca, e a **próxima habilidade custa 25% menos energia e sai 15% mais forte** (aparece o aviso RITMO!).
+- **Treino mais justo:** bater sempre no mesmo alvo rende cada vez menos (até 30%); trocar de alvo ou esperar restaura. Parry, esquiva perfeita, quebra de guarda e tiro na cabeça agora rendem pontos extras, com espera de 2 segundos e retorno menor se vierem em fila.
+
 ## 0.24.0 — Habilidades de classe
 <!-- tags: habilidades,jogabilidade -->
 

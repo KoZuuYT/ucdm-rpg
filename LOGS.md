@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.24.0** (exportada em 2026-12-15) |
+| Versão atual | **0.25.0** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 24 passando |
-| Pendências abertas | números de PvP, ícones novos e arte provisória; árvore de habilidades ainda não mostra as de classe |
+| Gametests | 26 passando |
+| Pendências abertas | números de PvP e arte provisória seguem como antes |
 
 ## Pastas
 
@@ -106,6 +106,8 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - (2026-12-15) 0.23.0: HUD: vida grande + estamina em fio (RpgHud.health), emblem() inclinado, habilidades em cartas (card/CARD_W), rim() puxa raceTint, Piece HEALTH 116x21 e armadura/comida/ar mais altos. Próximo: 0.24.0 habilidades de classe e nomes.
 
 - (2026-12-15) 0.24.0: habilidades de classe (teclas 4/5) e arquétipo (tecla 6): enum Skill (BREAKER..SWAP), skill/ClassSkills, Skill.ofClass/ofArchetype/unlockLevel (níveis 3/8/12), Combat.damagePosture/refillPosture, Progression.refundEnergy; ciber paga com carga neural (Cast.load). Ícones provisórios gerados por script (textures/gui/skill). Testes ClassSkillGameTests. Próximo: 0.25.0 treino/ritmo/guia.
+
+- (2026-12-15) 0.25.0: ritmo (combat/Rhythm, attachment sincronizado, bônus em Skills.use), treino (Progression.fatigue e style; Combat.callout dá ritmo e pontos nos tempos certos), guia inicial client/hud/Guide (config/ucdmrpg_guide.json, Piece.GUIDE). Testes RhythmGameTests. Próximo: 0.26.0 torneio de equilíbrio e robustez.
 
 ## Menus (onde fica cada coisa)
 

@@ -3,6 +3,7 @@ package kmod.com.ucdmrpg.skill;
 import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.combat.Combat;
+import kmod.com.ucdmrpg.combat.Rhythm;
 import kmod.com.ucdmrpg.combat.CombatPackets;
 import kmod.com.ucdmrpg.combat.Duels;
 import kmod.com.ucdmrpg.combat.Fx;
@@ -144,8 +145,10 @@ public final class Skills {
             return;
         }
         boolean swift = racial && SkillTree.has(tree, slot, SkillTree.SWIFT);
+        // com o ritmo cheio a habilidade custa menos e sai mais forte
+        boolean surge = Rhythm.ready(player);
         float cost = skill.energy * (sheet.archetype().equals("sage") ? 0.8f : 1)
-                * (swift ? SkillTree.SWIFT_COST : 1);
+                * (swift ? SkillTree.SWIFT_COST : 1) * (surge ? Rhythm.COST : 1);
         // o ciber-humano não gasta energia: paga com carga neural
         Implant implant = cyber ? Cyberware.of(player).at(slot) : null;
         // as habilidades de classe do ciber-humano também pesam na cabeça: pagam com carga neural
@@ -164,7 +167,14 @@ public final class Skills {
         cast.wait = wait;
         cast.implant = implant;
         cast.load = paysLoad ? skill.energy * 0.7f : 0;
-        cast.boost = racial && SkillTree.has(tree, slot, SkillTree.POWER) ? SkillTree.POWER_BONUS : 1;
+        cast.boost = (racial && SkillTree.has(tree, slot, SkillTree.POWER) ? SkillTree.POWER_BONUS : 1)
+                * (surge ? Rhythm.POWER : 1);
+        if (surge) {
+            Rhythm.spend(player);
+            Combat.callout(player, CombatPackets.RHYTHM);
+            Fx.NOVA.send(level, player.getId(), player.position().add(0, 1.1, 0), Vec3.ZERO, 0xFFD66A, 2.2f, 10);
+            Fx.sound(level, player.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.9f);
+        }
         // emendada num golpe que acertou, sai na metade do tempo
         int windup = Combat.consumeCancel(player) ? Math.max(1, skill.windup / 2) : skill.windup;
         cast.at = now + windup;

@@ -76,6 +76,7 @@ public final class Keys {
         while (LOCK.consumeClick()) {
             if (mc.gui.screen() == null) {
                 LockOn.toggle(mc);
+                kmod.com.ucdmrpg.client.hud.Guide.lock();
             }
         }
         while (HUD.consumeClick()) {

@@ -64,6 +64,14 @@ public final class Progression {
     }
 
     private static final Map<UUID, Runtime> RUNTIME = new HashMap<>();
+    /** quem apanhou por último e quantas vezes seguidas: bater no mesmo alvo vale cada vez menos. */
+    private static final Map<UUID, UUID> LAST_TARGET = new HashMap<>();
+    private static final Map<UUID, Integer> REPEATS = new HashMap<>();
+    private static final Map<UUID, Long> LAST_GAIN = new HashMap<>();
+    private static final Map<UUID, Long> LAST_STYLE = new HashMap<>();
+    private static final Map<UUID, Integer> STYLE_STREAK = new HashMap<>();
+    /** pontos de treino por tempo certo (parry, esquiva perfeita, quebra de guarda, tiro na cabeça). */
+    public static final double STYLE_POINTS = 4;
 
     private Progression() {
     }
@@ -136,6 +144,35 @@ public final class Progression {
 
     private static Runtime runtime(ServerPlayer player) {
         return RUNTIME.computeIfAbsent(player.getUUID(), id -> new Runtime());
+    }
+
+    /** bater de novo no mesmo alvo rende menos (até 30%); trocar de alvo ou esperar restaura. */
+    public static double fatigue(ServerPlayer player, LivingEntity target) {
+        long now = player.level().getGameTime();
+        UUID id = player.getUUID();
+        boolean same = target.getUUID().equals(LAST_TARGET.get(id)) && now - LAST_GAIN.getOrDefault(id, 0L) < 200;
+        int repeats = same ? REPEATS.getOrDefault(id, 0) + 1 : 0;
+        LAST_TARGET.put(id, target.getUUID());
+        LAST_GAIN.put(id, now);
+        REPEATS.put(id, repeats);
+        return Math.max(0.3, 1 - 0.04 * repeats);
+    }
+
+    /** um tempo certo na luta: pontos extras, que também rendem menos se vierem em fila. */
+    public static void style(ServerPlayer player) {
+        if (kmod.com.ucdmrpg.combat.Duels.active(player)) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        UUID id = player.getUUID();
+        long since = now - LAST_STYLE.getOrDefault(id, -1000L);
+        if (since < 40) {
+            return;
+        }
+        int streak = since < 200 ? STYLE_STREAK.getOrDefault(id, 0) + 1 : 0;
+        STYLE_STREAK.put(id, streak);
+        LAST_STYLE.put(id, now);
+        gain(player, STYLE_POINTS * Math.max(0.35, 1 - 0.15 * streak));
     }
 
     /** ganha pontos de treino (o humano aprende 20% mais rápido). */
@@ -335,6 +372,12 @@ public final class Progression {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             RUNTIME.remove(handler.getPlayer().getUUID());
             vitalsQuiet.remove(handler.getPlayer().getUUID());
+            UUID leaving = handler.getPlayer().getUUID();
+            LAST_TARGET.remove(leaving);
+            REPEATS.remove(leaving);
+            LAST_GAIN.remove(leaving);
+            LAST_STYLE.remove(leaving);
+            STYLE_STREAK.remove(leaving);
         });
 
         // bater e derrotar rende pontos de treino
@@ -342,7 +385,8 @@ public final class Progression {
             if (source.getEntity() instanceof ServerPlayer player && entity != player && taken > 0
                     && !(entity instanceof kmod.com.ucdmrpg.combat.TrainingDummy)
                     && !kmod.com.ucdmrpg.combat.Duels.active(player)) {
-                gain(player, Math.min(taken, entity.getMaxHealth()) * (entity instanceof Enemy ? 1 : 0.25));
+                gain(player, Math.min(taken, entity.getMaxHealth()) * (entity instanceof Enemy ? 1 : 0.25)
+                        * fatigue(player, entity));
             }
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {

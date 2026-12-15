@@ -309,6 +309,7 @@ public final class CombatHud {
         boolean bad = kind == CombatPackets.BROKEN || kind == CombatPackets.PARRIED;
         int color = bad ? UiKit.RED : switch (kind) {
             case CombatPackets.PERFECT_DODGE, CombatPackets.BURST, CombatPackets.HEADSHOT -> UiKit.RUNE;
+            case CombatPackets.RHYTHM -> 0xFFE9A0;
             default -> UiKit.GOLD;
         };
         g.pose().pushMatrix();

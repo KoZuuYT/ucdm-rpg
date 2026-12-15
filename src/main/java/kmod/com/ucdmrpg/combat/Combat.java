@@ -154,6 +154,13 @@ public final class Combat {
     }
 
     public static void callout(LivingEntity to, int kind) {
+        // acertar o tempo certo rende ritmo e uns pontos de treino extras
+        if (to instanceof ServerPlayer player && (kind == CombatPackets.PARRY || kind == CombatPackets.PERFECT_DODGE
+                || kind == CombatPackets.BREAK || kind == CombatPackets.HEADSHOT
+                || kind == CombatPackets.PERFECT_SHOT)) {
+            Rhythm.add(player, 15);
+            Progression.style(player);
+        }
         if (to instanceof ServerPlayer player && ServerPlayNetworking.canSend(player, CombatPackets.Callout.TYPE)) {
             ServerPlayNetworking.send(player, new CombatPackets.Callout(kind));
         }
@@ -523,6 +530,7 @@ public final class Combat {
         }
         if (hits > 0) {
             state(player).counterUntil = 0;
+            Rhythm.add(player, 7);
         }
         if (hits > 0 && grip != Grip.FIST && grip != Grip.RANGED) {
             player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);

@@ -156,6 +156,7 @@ public final class CombatClient {
     }
 
     private static void send(int kind, int arg) {
+        kmod.com.ucdmrpg.client.hud.Guide.sent(kind);
         ClientPlayNetworking.send(new CombatPackets.Action(kind, arg));
     }
 

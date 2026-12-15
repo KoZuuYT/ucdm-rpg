@@ -23,7 +23,8 @@ public enum Piece {
     CALLOUT(150, 24, 0.5f, 0.5f, 0, -52),
     TARGET(150, 30, 0.5f, 0, 0, 34),
     CAST(100, 18, 0.5f, 0.5f, 0, 48),
-    DUEL(170, 22, 0.5f, 0, 0, 4);
+    DUEL(170, 22, 0.5f, 0, 0, 4),
+    GUIDE(146, 58, 0, 0.5f, 6, -30);
 
     public final float width;
     public final float height;
