@@ -21,6 +21,7 @@ public class UcdmRpgClient implements ClientModInitializer {
         Keys.register();
         RpgHud.register();
         CombatClient.register();
+        kmod.com.ucdmrpg.client.duel.DuelClient.register();
         CyberClient.register();
         Vfx.register();
         FxParticle.register();

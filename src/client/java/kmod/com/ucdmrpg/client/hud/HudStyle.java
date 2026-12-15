@@ -13,21 +13,21 @@ import net.minecraft.util.Mth;
  * Os materiais do HUD: placas com sombra de contato (oclusão), borda com luz em cima, medidores com volume e texto
  * com contorno. Luz puxa para o quente e sombra para o roxo (o "color grading" de todas as peças).
  */
-final class HudStyle {
+public final class HudStyle {
     private HudStyle() {
     }
 
     /** clareia (amount &gt; 0, puxando para o quente) ou escurece (puxando para o roxo). */
-    static int shade(int rgb, float amount) {
+    public static int shade(int rgb, float amount) {
         return amount >= 0 ? UiKit.mix(rgb, 0xFFF4CD, Math.min(1, amount)) : UiKit.mix(rgb, 0x24104A, Math.min(1, -amount));
     }
 
-    static void gradient(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, int top, int bottom) {
+    public static void gradient(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, int top, int bottom) {
         UiKit.gradient(g, UiKit.slanted(x, y, w, h, slant), top, bottom);
     }
 
     /** placa: sombra macia, contorno preto, friso iluminado por cima e miolo escuro. */
-    static void plate(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, int rim) {
+    public static void plate(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, int rim) {
         for (int i = 3; i >= 1; i--) {
             UiKit.polygon(g, UiKit.slanted(x - i * 0.3f + 1, y + i * 0.4f + 1, w + i * 0.6f, h + i * 0.5f, slant),
                     0x30050208);
@@ -42,7 +42,7 @@ final class HudStyle {
      * Medidor com volume. {@code mirror} enche da direita para a esquerda; {@code ghost} é a marca branca do que
      * acabou de ser perdido.
      */
-    static void gauge(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, float fill, float ghost,
+    public static void gauge(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, float fill, float ghost,
                       int color, float t, boolean mirror) {
         UiKit.polygon(g, UiKit.slanted(x - 0.7f, y - 0.7f, w + 1.4f, h + 1.4f, slant), UiKit.solid(UiKit.INK));
         gradient(g, x, y, w, h, slant, UiKit.solid(shade(color, -0.85f)), UiKit.solid(shade(color, -0.6f)));
@@ -78,12 +78,12 @@ final class HudStyle {
         UiKit.line(g, edge + slant, y, edge, y + h, 0.8f, 0xCCFFFFFF);
     }
 
-    static void diamond(GuiGraphicsExtractor g, float cx, float cy, float r, int top, int bottom) {
+    public static void diamond(GuiGraphicsExtractor g, float cx, float cy, float r, int top, int bottom) {
         UiKit.gradient(g, new float[]{cx, cy - r, cx + r, cy, cx, cy + r, cx - r, cy}, top, bottom);
     }
 
     /** octógono (moldura do retrato). */
-    static float[] octagon(float cx, float cy, float r) {
+    public static float[] octagon(float cx, float cy, float r) {
         float c = r * 0.42f;
         return new float[]{cx - c, cy - r, cx + c, cy - r, cx + r, cy - c, cx + r, cy + c, cx + c, cy + r, cx - c,
                 cy + r, cx - r, cy + c, cx - r, cy - c};
@@ -95,7 +95,7 @@ final class HudStyle {
      *
      * @return a largura ocupada, em unidades
      */
-    static float text(GuiGraphicsExtractor g, float px, String value, float x, float y, int rgb, float k, float align) {
+    public static float text(GuiGraphicsExtractor g, float px, String value, float x, float y, int rgb, float k, float align) {
         float scale = snap(px, k);
         float width = Caps.width(value) * scale;
         var font = Minecraft.getInstance().font;
@@ -123,19 +123,19 @@ final class HudStyle {
         g.pose().popMatrix();
     }
 
-    static float snap(float px, float k) {
+    public static float snap(float px, float k) {
         return Math.max(1, Math.round(px * k)) / px;
     }
 
-    static float width(float px, String value, float k) {
+    public static float width(float px, String value, float k) {
         return Caps.width(value) * snap(px, k);
     }
 
-    static Identifier icon(String name) {
+    public static Identifier icon(String name) {
         return UcdmRpg.id("textures/gui/icon/" + name + ".png");
     }
 
-    static void image(GuiGraphicsExtractor g, Identifier id, float cx, float cy, float w, float h, int tw, int th) {
+    public static void image(GuiGraphicsExtractor g, Identifier id, float cx, float cy, float w, float h, int tw, int th) {
         g.pose().pushMatrix();
         g.pose().translate(cx - w / 2, cy - h / 2);
         g.pose().scale(w / tw, h / th);

@@ -271,6 +271,13 @@ public final class Combat {
         return cancel;
     }
 
+    /** esquece tudo da luta (começo de rodada de duelo). */
+    public static void reset(ServerPlayer player) {
+        Skills.interrupt(player, true);
+        STATES.remove(player.getUUID());
+        animate(player, Move.STOP);
+    }
+
     public static boolean stunned(LivingEntity entity) {
         State state = STATES.get(entity.getUUID());
         return state != null && entity.level().getGameTime() < state.stunUntil;
@@ -443,7 +450,8 @@ public final class Combat {
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         Vec3 origin = player.position().add(0, player.getBbHeight() * 0.6, 0);
         Grip grip = Grip.of(player.getMainHandItem());
-        double base = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        double base = Duels.equalEquipment(player) ? Duels.EQUAL_WEAPON * (1 + stats.meleeMultiplier())
+                : player.getAttributeValue(Attributes.ATTACK_DAMAGE);
         if (grip == Grip.FIST) {
             base += 2 * (1 + stats.meleeMultiplier());
         }
@@ -742,6 +750,10 @@ public final class Combat {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return true;
         }
+        // contagem e intervalo de duelo: ninguém se machuca
+        if (Duels.frozen(victim)) {
+            return false;
+        }
         // quem está atordoado não acerta ninguém corpo a corpo (é o que interrompe os monstros)
         if (source.getDirectEntity() instanceof LivingEntity hitter && hitter != victim && stunned(hitter)) {
             return false;
@@ -935,6 +947,7 @@ public final class Combat {
 
     public static void register() {
         Ranged.register();
+        Duels.register();
         Registry.register(BuiltInRegistries.ENTITY_TYPE, DUMMY_KEY, DUMMY);
         FabricDefaultAttributeRegistry.register(DUMMY, TrainingDummy.attributes());
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(

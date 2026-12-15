@@ -21,8 +21,9 @@ public enum Piece {
     POSTURE(100, 12, 0.5f, 0.5f, 0, 30),
     COMBO(76, 44, 1, 0.5f, -16, -22),
     CALLOUT(150, 24, 0.5f, 0.5f, 0, -52),
-    TARGET(150, 30, 0.5f, 0, 0, 20),
-    CAST(100, 18, 0.5f, 0.5f, 0, 48);
+    TARGET(150, 30, 0.5f, 0, 0, 34),
+    CAST(100, 18, 0.5f, 0.5f, 0, 48),
+    DUEL(170, 22, 0.5f, 0, 0, 4);
 
     public final float width;
     public final float height;

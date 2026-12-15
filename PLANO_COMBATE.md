@@ -133,7 +133,7 @@ Atalhos **Livre** e **Justo**. No duelo ninguém morre: a luta começa com conta
 - [x] **0.17.0 Combos:** sequências, identidade das armas, cancelar em habilidade, travar mira.
 - [x] **0.18.0 Distância:** arco, besta, tridente, chute, devolver projéteis.
 - [x] **0.19.0 Habilidades:** preparo, interrupção e rebalanceamento das 23.
-- [ ] **0.20.0 PvP:** equilíbrio entre raças, duelo com regras pelo menu, ajuste final.
+- [x] **0.20.0 PvP:** equilíbrio entre raças, duelo com regras pelo menu, ajuste final.
 
 ## 10. O que eu não consigo garantir sozinho
 

@@ -277,10 +277,10 @@ public final class CombatHud {
         g.pose().translate(38 + leaving * 40, 22);
         g.pose().rotate(-7 * Mth.DEG_TO_RAD);
         // recorte atrás do número
-        float[] paper = UiKit.ragged(-30, -18, 60, 30, 2.5f, 11, UiKit.boil(t));
+        float[] paper = UiKit.ragged(-30, -18, 60, 42, 2.5f, 11, UiKit.boil(t));
         UiKit.polygon(g, UiKit.moved(paper, 2, 3), UiKit.solid(UiKit.INK));
         UiKit.polygon(g, paper, UiKit.solid(UiKit.PAPER));
-        UiKit.polygon(g, UiKit.ragged(-28, -16, 56, 26, 1, 18, UiKit.boil(t)), UiKit.solid(UiKit.PLUM));
+        UiKit.polygon(g, UiKit.ragged(-28, -16, 56, 38, 1, 18, UiKit.boil(t)), UiKit.solid(UiKit.PLUM));
         g.pose().pushMatrix();
         float punch = 1 + (1 - in) * 0.8f;
         g.pose().scale(punch, punch);

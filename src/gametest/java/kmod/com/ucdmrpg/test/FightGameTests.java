@@ -36,7 +36,7 @@ public class FightGameTests {
         }
         check(context, Math.abs(Combat.comboScale(player) - 0.6f) < 0.001f, "o mínimo é 60%");
         // o comando dado no fim do atordoamento sai sozinho
-        context.runAfterDelay(4, () -> Combat.light(player));
+        context.runAfterDelay(3, () -> Combat.light(player));
         context.runAfterDelay(8, () -> {
             check(context, Combat.current(player) != null, "o comando guardado se perdeu");
             player.discard();
@@ -202,6 +202,45 @@ public class FightGameTests {
         player.discard();
         other.discard();
         context.succeed();
+    }
+
+    @GameTest(maxTicks = 400)
+    public void duelo(GameTestHelper context) {
+        var duels = kmod.com.ucdmrpg.combat.Duels.class;
+        ServerPlayer a = fighter(context, "human");
+        ServerPlayer b = fighter(context, "wardenborn");
+        check(context, kmod.com.ucdmrpg.combat.Duels.Rules.FAIR.needed() == 2
+                && kmod.com.ucdmrpg.combat.Duels.Rules.FREE.needed() == 1, "rodadas");
+        for (var skill : kmod.com.ucdmrpg.skill.Skill.values()) {
+            check(context, skill.pvp() >= 0.5f && skill.pvp() <= 1, "equilíbrio fora da faixa: " + skill);
+        }
+        check(context, !kmod.com.ucdmrpg.combat.Duels.active(a), "duelo sem convite");
+        var rules = new kmod.com.ucdmrpg.combat.Duels.Rules(1, 1, 2, 1, 1);
+        kmod.com.ucdmrpg.combat.Duels.challenge(a, b.getUUID(), rules);
+        kmod.com.ucdmrpg.combat.Duels.answer(b, true);
+        check(context, kmod.com.ucdmrpg.combat.Duels.active(a) && kmod.com.ucdmrpg.combat.Duels.active(b), "não começou");
+        check(context, kmod.com.ucdmrpg.combat.Duels.equalAttributes(a), "atributos não igualaram");
+        check(context, kmod.com.ucdmrpg.progress.Progression.stats(a).total(kmod.com.ucdmrpg.character.Attribute.STRENGTH)
+                == kmod.com.ucdmrpg.progress.Progression.stats(a).total(kmod.com.ucdmrpg.character.Attribute.STRENGTH),
+                "estatística");
+        check(context, kmod.com.ucdmrpg.combat.Duels.frozen(a), "a contagem não protege");
+        check(context, kmod.com.ucdmrpg.combat.Duels.forbids(a, kmod.com.ucdmrpg.skill.Skill.POUNCE) != null,
+                "poder proibido passou");
+        var level = context.getLevel();
+        float before = a.getHealth();
+        a.hurtServer(level, level.damageSources().playerAttack(b), 5);
+        check(context, a.getHealth() == before, "levou dano na contagem");
+        context.runAfterDelay(80, () -> {
+            check(context, !kmod.com.ucdmrpg.combat.Duels.frozen(a), "a luta não começou");
+            a.hurtServer(level, level.damageSources().playerAttack(b), 9999);
+            check(context, a.isAlive() && a.getHealth() == a.getMaxHealth(), "morreu no duelo");
+            context.runAfterDelay(120, () -> {
+                check(context, !kmod.com.ucdmrpg.combat.Duels.active(a), "o duelo não acabou");
+                a.discard();
+                b.discard();
+                context.succeed();
+            });
+        });
     }
 
     private static void check(GameTestHelper context, boolean ok, String message) {

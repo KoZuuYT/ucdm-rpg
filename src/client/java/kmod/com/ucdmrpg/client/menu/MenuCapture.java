@@ -51,6 +51,8 @@ public final class MenuCapture {
         }
         if ("1".equals(System.getenv("WW_CYBER"))) {
             cyber();
+        } else if ("1".equals(System.getenv("WW_FIGHT"))) {
+            fight();
         } else if ("1".equals(System.getenv("WW_HUD"))) {
             hudAndDodge();
         } else if ("1".equals(System.getenv("WW_SKILLS"))) {
@@ -198,6 +200,78 @@ public final class MenuCapture {
             step(mc -> true, 0.8f, mc -> action(CombatPackets.DODGE, direction));
             shot(0.2f, way == 2 ? "g3_esquiva_esquerda" : "g4_esquiva_direita");
         }
+        step(mc -> true, 1, Minecraft::stop);
+    }
+
+    /** WW_FIGHT=1: boneco de treino, trava de mira, peças de luta do HUD e as telas de duelo. */
+    private static void fight() {
+        step(MenuCapture::onTitle, 7.5f, MenuCapture::single);
+        step(MenuCapture::onWorlds, 1, mc -> key(mc, InputConstants.KEY_RETURN));
+        step(mc -> mc.gui.screen() instanceof CharacterCreationScreen, 1, mc -> {
+            for (int i = 0; i < 4; i++) {
+                key(mc, InputConstants.KEY_RIGHT);
+            }
+            key(mc, InputConstants.KEY_RETURN);
+        });
+        step(mc -> mc.level != null && mc.gui.screen() == null && mc.getSingleplayerServer() != null
+                && !kmod.com.ucdmrpg.client.cutscene.Cutscene.active(), 12, mc -> server(mc, online -> {
+            var level = online.level();
+            for (int dx = -12; dx <= 12; dx++) {
+                for (int dz = -12; dz <= 12; dz++) {
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(dx, 200, dz),
+                            net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState());
+                }
+            }
+            online.teleportTo(level, 0.5, 201, 0.5, java.util.Set.of(), 0, 8, true);
+            online.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+            Progression.gain(online, 3000);
+            Progression.unlock(online, 0);
+            kmod.com.ucdmrpg.combat.Combat.spawnDummy(online);
+        }));
+        shot(2f, "f1_boneco");
+        step(mc -> true, 0.2f, mc -> kmod.com.ucdmrpg.client.combat.LockOn.toggle(mc));
+        step(mc -> true, 0.4f, mc -> {
+            var id = mc.player.getId();
+            kmod.com.ucdmrpg.client.hud.CombatHud.status(new CombatPackets.Status(id, 0.42f, 0));
+            kmod.com.ucdmrpg.client.hud.CombatHud.hits(new CombatPackets.Hits(id, 5, 38));
+            kmod.com.ucdmrpg.client.hud.CombatHud.callout(CombatPackets.PERFECT_DODGE);
+            kmod.com.ucdmrpg.client.hud.CombatHud.casting(new CombatPackets.Casting(id,
+                    kmod.com.ucdmrpg.skill.Skill.WAR_CRY.ordinal(), 40));
+        });
+        shot(0.25f, "f2_hud");
+        step(mc -> true, 0.9f, mc -> kmod.com.ucdmrpg.client.hud.CombatHud.callout(CombatPackets.BREAK));
+        shot(0.25f, "f3_quebrada");
+        step(mc -> true, 0.3f, mc -> {
+            mc.gui.setScreen(new kmod.com.ucdmrpg.client.duel.DuelScreen(null));
+        });
+        shot(1.4f, "f4_duelo");
+        step(mc -> true, 0.2f, mc -> {
+            kmod.com.ucdmrpg.client.duel.DuelClient.invited("Ayla", kmod.com.ucdmrpg.combat.Duels.Rules.FAIR);
+            mc.gui.setScreen(new kmod.com.ucdmrpg.client.duel.DuelInviteScreen());
+        });
+        shot(1.2f, "f5_convite");
+        step(mc -> true, 0.2f, mc -> {
+            mc.gui.setScreen(null);
+            kmod.com.ucdmrpg.client.duel.DuelClient.state(new kmod.com.ucdmrpg.combat.Duels.State(
+                    kmod.com.ucdmrpg.combat.Duels.COUNT, "Ayla", 1, 0, kmod.com.ucdmrpg.combat.Duels.Rules.FAIR, 40, -1));
+        });
+        shot(0.5f, "f6_contagem");
+        step(mc -> true, 0.2f, mc -> kmod.com.ucdmrpg.client.duel.DuelClient.state(
+                new kmod.com.ucdmrpg.combat.Duels.State(kmod.com.ucdmrpg.combat.Duels.ROUND_END, "Ayla", 2, 0,
+                        kmod.com.ucdmrpg.combat.Duels.Rules.FAIR, 0, 1)));
+        shot(0.6f, "f7_rodada");
+        step(mc -> true, 0.3f, mc -> {
+            kmod.com.ucdmrpg.client.duel.DuelClient.clear();
+            kmod.com.ucdmrpg.client.combat.LockOn.clear();
+            server(mc, online -> {
+                for (var dummy : online.level().getEntitiesOfClass(kmod.com.ucdmrpg.combat.TrainingDummy.class,
+                        online.getBoundingBox().inflate(12))) {
+                    dummy.setMode(kmod.com.ucdmrpg.combat.TrainingDummy.Mode.ATTACK);
+                }
+            });
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        });
+        shot(2.6f, "f8_boneco_ataca");
         step(mc -> true, 1, Minecraft::stop);
     }
 

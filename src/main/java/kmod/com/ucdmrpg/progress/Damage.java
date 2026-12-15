@@ -29,6 +29,9 @@ public final class Damage {
         }
         if (victim instanceof Player player && Characters.has(player)) {
             amount *= Progression.stats(player).damageTaken();
+            if (kmod.com.ucdmrpg.combat.Duels.equalEquipment(player)) {
+                amount *= kmod.com.ucdmrpg.combat.Duels.EQUAL_ARMOR;
+            }
             CharacterSheet sheet = player.getAttached(Characters.SHEET);
             if (sheet.race().equals("cyberhuman") && source.is(DamageTypeTags.IS_PROJECTILE)) {
                 amount *= 0.75f;
@@ -43,8 +46,10 @@ public final class Damage {
     private static float dealt(CharacterSheet sheet, ServerPlayer attacker, LivingEntity victim, DamageSource source) {
         float factor = 1;
         boolean melee = source.getDirectEntity() == attacker;
+        boolean versus = victim instanceof Player;
         if (melee && sheet.race().equals("wardenborn")) {
-            factor *= 1.1f;
+            // entre jogadores o bônus da raça é menor: as habilidades dela já são fortes
+            factor *= versus ? 1.05f : 1.1f;
         }
         if (melee && sheet.clazz().equals("fighter")) {
             factor *= 1.1f;

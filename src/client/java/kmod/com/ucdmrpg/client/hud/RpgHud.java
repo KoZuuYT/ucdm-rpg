@@ -246,6 +246,13 @@ public final class RpgHud {
         if (preview || CombatHud.calloutShown()) {
             piece(g, Piece.CALLOUT, preview, px -> CombatHud.stamp(g, px, preview, t));
         }
+        if (preview || kmod.com.ucdmrpg.client.duel.DuelClient.active()) {
+            piece(g, Piece.DUEL, preview, px -> kmod.com.ucdmrpg.client.duel.DuelClient.banner(g, px, preview, t));
+        }
+        if (!preview) {
+            kmod.com.ucdmrpg.client.duel.DuelClient.center(g, t);
+            kmod.com.ucdmrpg.client.duel.DuelClient.invite(g, t);
+        }
         if (preview || CombatHud.castShown()) {
             piece(g, Piece.CAST, preview, px -> CombatHud.cast(g, px, preview, t));
         }

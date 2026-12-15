@@ -109,6 +109,9 @@ public class TrainingScreen extends Screen {
         if (l.over(x, y, 2320, 180, 600, 130)) {
             return 15;
         }
+        if (l.over(x, y, 1640, 180, 580, 130)) {
+            return 16;
+        }
         return l.over(x, y, 3200, 1740, 380, 130) ? 9 : -1;
     }
 
@@ -139,6 +142,11 @@ public class TrainingScreen extends Screen {
             MenuDraw.sound(SoundEvents.BOOK_PAGE_TURN, 1.2f, 1f);
             this.minecraft.gui.setScreen(Cyberware.isCyber(this.minecraft.player) ? new ClinicScreen(-1, this)
                     : new SkillTreeScreen(this));
+            return true;
+        }
+        if (zone == 16) {
+            MenuDraw.sound(SoundEvents.BOOK_PAGE_TURN, 1.2f, 1f);
+            this.minecraft.gui.setScreen(new kmod.com.ucdmrpg.client.duel.DuelScreen(this));
             return true;
         }
         if (zone < 0 || zone > 9) {
@@ -215,6 +223,11 @@ public class TrainingScreen extends Screen {
                 : "training.ucdmrpg.tree");
         UiKit.title(g, tree, l.x(2620) + UiKit.shift(u, this.hover[15], 0), l.y(245),
                 Math.min(l.size(6), l.size(460) / MenuText.width(tree, 1)), 1, UiKit.GOLD);
+
+        UiKit.strip(g, l.x(1640), l.y(190), l.size(560), l.size(110), u, UiKit.RED, this.hover[16], 0);
+        String duel = I18n.get("training.ucdmrpg.duel");
+        UiKit.title(g, duel, l.x(1920) + UiKit.shift(u, this.hover[16], 0), l.y(245),
+                Math.min(l.size(6), l.size(440) / MenuText.width(duel, 1)), 1, UiKit.PAPER);
 
         card(g, l, u, t, stats, sheet);
         rows(g, l, u, t, stats);

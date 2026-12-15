@@ -2,6 +2,14 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.20.0 — PvP e duelo
+<!-- tags: combate,pvp -->
+
+- **Duelo pelo menu:** M → **Duelo**. Escolha o jogador, monte as regras e envie. Quem recebe vê um aviso no alto da tela e aperta **J** para ver as regras e aceitar.
+- **Regras do duelo:** atributos como estão ou igualados; equipamento como está ou igualado (sem armadura, arma padrão, nada sai do inventário); poderes todos, sem supremas ou nenhum; cura normal ou desligada; 1, 3 ou 5 rodadas. Atalhos **Livre** e **Justo**.
+- No duelo ninguém morre: contagem, vida e recargas cheias a cada rodada, placar no alto e resultado no fim.
+- **Fora do duelo, equipamento, poderes e status pesam de verdade.** O equilíbrio é só entre as raças: as habilidades mais fortes dão menos dano contra jogadores, o bônus de dano do Wardenborn é menor e o Revenant volta com menos vida se um jogador o derrotar. Números provisórios, para ajustar jogando.
+
 ## 0.19.0 — Habilidades com preparo
 <!-- tags: habilidades -->
 

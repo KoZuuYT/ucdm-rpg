@@ -46,6 +46,21 @@ public enum Skill {
         this.windup = windup;
     }
 
+    /**
+     * Multiplicador do dano da habilidade contra outros jogadores. Estimativa do dano por segundo de cada uma
+     * (dano total / recarga) puxada para o mesmo teto, para nenhuma raça sair na frente. PROVISÓRIO: ajustar jogando.
+     */
+    public float pvp() {
+        return switch (this) {
+            case SOUL_LEGION -> 0.62f;
+            case POUNCE -> 0.7f;
+            case CROSS_CLAWS -> 0.78f;
+            case WILD_HUNT -> 0.86f;
+            case RAIL_CANNON, DRAGON_BREATH -> 0.95f;
+            default -> 1;
+        };
+    }
+
     /** as supremas: preparo longo, e golpe leve não as cancela. */
     public boolean ultimate() {
         return this.windup >= 20;

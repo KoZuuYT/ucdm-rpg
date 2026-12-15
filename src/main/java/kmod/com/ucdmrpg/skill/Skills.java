@@ -4,6 +4,7 @@ import kmod.com.ucdmrpg.character.CharacterSheet;
 import kmod.com.ucdmrpg.character.Characters;
 import kmod.com.ucdmrpg.combat.Combat;
 import kmod.com.ucdmrpg.combat.CombatPackets;
+import kmod.com.ucdmrpg.combat.Duels;
 import kmod.com.ucdmrpg.combat.Fx;
 import kmod.com.ucdmrpg.combat.Move;
 import kmod.com.ucdmrpg.cyber.Cyberware;
@@ -54,6 +55,7 @@ public final class Skills {
         int id;
         int delay;
         ParticleOptions trail;
+        Skill skill;
     }
 
     /** um efeito que dura vários ticks (rajada de socos, sopro, investida, barreira). */
@@ -88,6 +90,8 @@ public final class Skills {
     private static int nextBolt = 1;
     /** multiplicador de força da habilidade que está agindo agora. */
     static float boost = 1;
+    /** a habilidade que está agindo agora (para o equilíbrio entre jogadores). */
+    static Skill current;
 
     private Skills() {
     }
@@ -115,6 +119,12 @@ public final class Skills {
         boolean racial = !cyber && slot < SkillTree.SKILLS;
         if (racial && !SkillTree.has(tree, slot, SkillTree.UNLOCK)) {
             player.sendOverlayMessage(Component.translatable("message.ucdmrpg.skill_locked"));
+            Fx.sound(level, player.position(), SoundEvents.CHEST_LOCKED, 0.6f, 1.4f);
+            return;
+        }
+        String forbidden = Duels.forbids(player, skill);
+        if (forbidden != null) {
+            player.sendOverlayMessage(Component.translatable(forbidden));
             Fx.sound(level, player.position(), SoundEvents.CHEST_LOCKED, 0.6f, 1.4f);
             return;
         }
@@ -187,7 +197,9 @@ public final class Skills {
             return;
         }
         boost = casting.boost;
+        current = casting.skill;
         cast(player, casting.skill);
+        current = null;
         boost = 1;
         if (casting.implant != null) {
             Cyberware.strain(player, casting.implant.load);
@@ -276,7 +288,8 @@ public final class Skills {
         var source = player.damageSources().playerAttack(player);
         target.setInvulnerableTime(0);
         float before = target.getHealth();
-        if (!target.hurtServer(player.level(), source, damage * Combat.comboScale(target))) {
+        float versus = target instanceof Player && current != null ? current.pvp() : 1;
+        if (!target.hurtServer(player.level(), source, damage * Combat.comboScale(target) * versus)) {
             return false;
         }
         Combat.hitReaction(target, player, 6, false, Math.max(0, before - target.getHealth()));
@@ -318,6 +331,7 @@ public final class Skills {
         bolt.life = 40;
         bolt.delay = delay;
         bolt.id = nextBolt++;
+        bolt.skill = current;
         BOLTS.add(bolt);
         if (delay == 0) {
             launch(bolt, size);
@@ -520,6 +534,7 @@ public final class Skills {
     }
 
     private static void explode(Bolt bolt, LivingEntity hit) {
+        current = bolt.skill;
         Fx.BOLT_END.send(bolt.level, bolt.id, bolt.pos, Vec3.ZERO, bolt.color, Math.max(1, bolt.blast), 12);
         if (bolt.blast > 0) {
             for (LivingEntity target : RaceSkills.foes(bolt.owner, bolt.pos, bolt.blast)) {
@@ -535,6 +550,7 @@ public final class Skills {
             Fx.particles(bolt.level, bolt.trail, bolt.pos, 14, 0.25, 0.18);
             Fx.sound(bolt.level, bolt.pos, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8f, 1.4f);
         }
+        current = null;
     }
 
     public static void register() {
@@ -557,9 +573,11 @@ public final class Skills {
             for (Channel channel : new ArrayList<>(CHANNELS)) {
                 ServerPlayer player = server.getPlayerList().getPlayer(channel.owner);
                 boost = channel.boost;
+                current = channel.skill;
                 boolean done = player == null || !player.isAlive() || player.level() != channel.level
                         || tick(channel, player) || channel.tick >= channel.duration;
                 boost = 1;
+                current = null;
                 if (done) {
                     CHANNELS.remove(channel);
                 }

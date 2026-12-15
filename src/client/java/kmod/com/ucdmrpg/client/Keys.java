@@ -32,6 +32,8 @@ public final class Keys {
     public static final KeyMapping SKILL_BAR = key("skills", InputConstants.KEY_GRAVE);
 
     public static final KeyMapping DODGE = key("dodge", InputConstants.KEY_LALT);
+    /** abre o desafio de duelo recebido. */
+    public static final KeyMapping DUEL = key("duel", InputConstants.KEY_J);
     public static final KeyMapping LOCK = key("lock", InputConstants.KEY_R);
 
     private static int sentCharge;
@@ -64,6 +66,11 @@ public final class Keys {
             if (mc.gui.screen() == null) {
                 // ciber-humano não tem árvore: vê os implantes
                 mc.gui.setScreen(Cyberware.isCyber(mc.player) ? new ClinicScreen(-1, null) : new SkillTreeScreen(null));
+            }
+        }
+        while (DUEL.consumeClick()) {
+            if (mc.gui.screen() == null && kmod.com.ucdmrpg.client.duel.DuelClient.pending()) {
+                mc.gui.setScreen(new kmod.com.ucdmrpg.client.duel.DuelInviteScreen());
             }
         }
         while (LOCK.consumeClick()) {

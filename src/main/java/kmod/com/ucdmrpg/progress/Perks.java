@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 
 import java.util.HashMap;
@@ -115,7 +116,9 @@ public final class Perks {
                 return true;
             }
             REVIVED.put(player.getUUID(), now + REVIVE_WAIT);
-            player.setHealth(Math.max(2, player.getMaxHealth() * 0.3f));
+            // morto por outro jogador volta com menos vida: a teimosia da raça não decide uma luta
+            float back = source.getEntity() instanceof Player ? 0.15f : 0.3f;
+            player.setHealth(Math.max(2, player.getMaxHealth() * back));
             effect(player, MobEffects.RESISTANCE, 60, 2);
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1, player.getZ(), 50,
                     0.4, 0.8, 0.4, 0.12);

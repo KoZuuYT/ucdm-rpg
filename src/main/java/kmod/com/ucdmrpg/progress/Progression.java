@@ -74,7 +74,16 @@ public final class Progression {
     }
 
     public static Stats stats(LivingEntity player) {
-        return new Stats(player.getAttached(Characters.SHEET), progress(player));
+        // num duelo de atributos igualados, todos lutam com os mesmos pontos
+        Progress progress = kmod.com.ucdmrpg.combat.Duels.equalAttributes(player)
+                ? kmod.com.ucdmrpg.combat.Duels.equalProgress() : progress(player);
+        return new Stats(player.getAttached(Characters.SHEET), progress);
+    }
+
+    /** vida do treino cheia de novo: energia e estamina no máximo. */
+    public static void refill(ServerPlayer player) {
+        Stats stats = stats(player);
+        send(player, new Vitals(stats.maxEnergy(), stats.maxStamina()));
     }
 
     public static Vitals vitals(LivingEntity player) {
@@ -326,12 +335,14 @@ public final class Progression {
         // bater e derrotar rende pontos de treino
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
             if (source.getEntity() instanceof ServerPlayer player && entity != player && taken > 0
-                    && !(entity instanceof kmod.com.ucdmrpg.combat.TrainingDummy)) {
+                    && !(entity instanceof kmod.com.ucdmrpg.combat.TrainingDummy)
+                    && !kmod.com.ucdmrpg.combat.Duels.active(player)) {
                 gain(player, Math.min(taken, entity.getMaxHealth()) * (entity instanceof Enemy ? 1 : 0.25));
             }
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (source.getEntity() instanceof ServerPlayer player && entity != player) {
+            if (source.getEntity() instanceof ServerPlayer player && entity != player
+                    && !kmod.com.ucdmrpg.combat.Duels.active(player)) {
                 gain(player, entity.getMaxHealth() * (entity instanceof Enemy ? 0.6 : 0.15));
             }
         });
