@@ -316,5 +316,12 @@
   "clinic.ucdmrpg.done": "IMPLANTE ONLINE",
   "hud.ucdmrpg.neural": "CARGA %s%%",
   "hud.ucdmrpg.psychosis": "PSICOSE",
-  "training.ucdmrpg.effect.neural": "%s de tolerância neural, +%s nas habilidades"
+  "training.ucdmrpg.effect.neural": "%s de tolerância neural, +%s nas habilidades",
+  "entity.ucdmrpg.training_dummy": "Boneco de treino",
+  "dummy.ucdmrpg.name": "Boneco · %s",
+  "dummy.ucdmrpg.score": "Boneco · %s  |  %s golpes · %s de dano (último %s)",
+  "dummy.ucdmrpg.mode.idle": "Parado",
+  "dummy.ucdmrpg.mode.block": "Defende",
+  "dummy.ucdmrpg.mode.attack": "Ataca",
+  "dummy.ucdmrpg.mode.parry": "Faz parry"
 }

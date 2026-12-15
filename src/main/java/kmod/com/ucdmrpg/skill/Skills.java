@@ -76,7 +76,7 @@ public final class Skills {
     }
 
     public static void use(ServerPlayer player, int slot) {
-        if (slot < 0 || slot >= Skill.SLOTS || !Characters.has(player) || !player.isAlive()) {
+        if (slot < 0 || slot >= Skill.SLOTS || !Characters.has(player) || !player.isAlive() || Combat.stunned(player)) {
             return;
         }
         CharacterSheet sheet = player.getAttached(Characters.SHEET);
@@ -154,9 +154,10 @@ public final class Skills {
     static boolean harm(ServerPlayer player, LivingEntity target, float damage, Vec3 from, double knockback) {
         var source = player.damageSources().playerAttack(player);
         target.setInvulnerableTime(0);
-        if (!target.hurtServer(player.level(), source, damage)) {
+        if (!target.hurtServer(player.level(), source, damage * Combat.comboScale(target))) {
             return false;
         }
+        Combat.hitReaction(target, 6, false);
         Vec3 push = target.position().subtract(from).multiply(1, 0, 1).normalize();
         if (knockback > 0) {
             target.knockback(knockback, -push.x, -push.z, source, damage);

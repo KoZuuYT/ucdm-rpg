@@ -68,7 +68,11 @@ public enum Move {
     CLAW(14, -1),
     AIM(20, -1),
     RAISE(26, -1),
-    GRIP(20, -1);
+    GRIP(20, -1),
+
+    // reações de quem apanha (a velocidade da animação diz quanto tempo dura)
+    FLINCH(10, -1),
+    STUNNED(30, -1);
 
     public final int duration;
     public final int hitTick;

@@ -48,6 +48,81 @@ public final class CombatClient {
     private CombatClient() {
     }
 
+    /** o que o cliente sabe para responder na hora, sem esperar o servidor. */
+    private static long stunUntil;
+    private static long busyUntil;
+    private static int comboStep;
+    private static long comboUntil;
+    private static long dodgeReady;
+
+    public static boolean stunned() {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getGameTime() < stunUntil;
+    }
+
+    /** começa a animação do golpe na hora; o servidor confirma depois. */
+    private static void predictSwing(Minecraft mc) {
+        long now = mc.level.getGameTime();
+        if (now < stunUntil || now < busyUntil || charging || blocking) {
+            return;
+        }
+        if (now > comboUntil) {
+            comboStep = 0;
+        }
+        Move move = Grip.of(mc.player.getMainHandItem()).combo(comboStep);
+        if (Progression.vitals(mc.player).stamina() < move.stamina) {
+            return;
+        }
+        float speed = kmod.com.ucdmrpg.combat.Combat.speed(Progression.stats(mc.player));
+        PlayerAnims.play(mc.player.getId(), move, speed);
+        busyUntil = now + Math.round(move.duration / speed);
+        comboStep = (comboStep + 1) % 3;
+        comboUntil = busyUntil + 12;
+    }
+
+    private static void animate(CombatPackets.Animate payload) {
+        Minecraft mc = Minecraft.getInstance();
+        Move move = Move.byId(payload.move());
+        if (mc.player != null && payload.entity() == mc.player.getId()) {
+            long now = mc.level.getGameTime();
+            if (move == Move.FLINCH || move == Move.STUNNED) {
+                stunUntil = Math.max(stunUntil, now + Math.round(move.duration / payload.speed()));
+                busyUntil = 0;
+                charging = false;
+                attackHeld = -1;
+            } else if (move.hitTick >= 0) {
+                busyUntil = now + Math.round(move.duration / payload.speed());
+                if (PlayerAnims.recent(payload.entity(), move)) {
+                    return;
+                }
+            } else if (move.name().startsWith("DODGE_") && PlayerAnims.recent(payload.entity(), move)) {
+                return;
+            }
+        }
+        PlayerAnims.play(payload.entity(), move, payload.speed());
+    }
+
+    /** o impulso e a pose da esquiva saem no instante em que a tecla é apertada. */
+    private static void predictDodge(Minecraft mc, int direction) {
+        long now = mc.level.getGameTime();
+        CharacterSheet sheet = mc.player.getAttached(Characters.SHEET);
+        float cost = sheet.archetype().equals("wanderer") ? 13 : 20;
+        if (now < dodgeReady || mc.player.isPassenger() || Progression.vitals(mc.player).stamina() < cost) {
+            return;
+        }
+        dodgeReady = now + 16;
+        Vec3 look = mc.player.getLookAngle().multiply(1, 0, 1).normalize();
+        Vec3 side = new Vec3(look.z, 0, -look.x);
+        Vec3 way = switch (direction) {
+            case 1 -> look.scale(-1);
+            case 2 -> side;
+            case 3 -> side.scale(-1);
+            default -> look;
+        };
+        mc.player.setDeltaMovement(way.x * 1.05, mc.player.onGround() ? 0.22 : 0.05, way.z * 1.05);
+        PlayerAnims.play(mc.player.getId(), Move.byId(Move.DODGE_FORWARD.ordinal() + direction));
+    }
+
     /** ticks em que o HUD ainda mostra que houve luta. */
     private static int fightTicks;
 
@@ -74,6 +149,7 @@ public final class CombatClient {
         }
         attackHeld = 0;
         fightTicks = 80;
+        predictSwing(mc);
         send(CombatPackets.LIGHT, 0);
         return true;
     }
@@ -216,10 +292,11 @@ public final class CombatClient {
         }
         SkillBar.tick(mc, free);
         while (Keys.DODGE.consumeClick()) {
-            if (free) {
+            if (free && !stunned()) {
                 if (Progression.vitals(mc.player).stamina() < 13) {
                     HudSounds.denied();
                 }
+                predictDodge(mc, direction(mc));
                 send(CombatPackets.DODGE, direction(mc));
             }
         }
@@ -251,7 +328,7 @@ public final class CombatClient {
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(CombatClient::tick);
         ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Animate.TYPE,
-                (payload, context) -> PlayerAnims.play(payload.entity(), Move.byId(payload.move())));
+                (payload, context) -> animate(payload));
         ClientPlayNetworking.registerGlobalReceiver(CombatPackets.Reveal.TYPE, (payload, context) -> {
             var level = context.client().level;
             if (level != null) {
@@ -265,6 +342,9 @@ public final class CombatClient {
             SkillBar.close();
             fightTicks = 0;
             attackHeld = -1;
+            stunUntil = 0;
+            busyUntil = 0;
+            dodgeReady = 0;
         });
     }
 }

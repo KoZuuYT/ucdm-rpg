@@ -248,7 +248,26 @@ public final class Anims {
         a.root(0, LINEAR, 0, 0, 0).root(7, OUT, 8, 0, 0);
     }
 
+    private static void reactions() {
+        // levou um golpe: tranco para trás e volta
+        anim(Move.FLINCH).head(0, LINEAR, 0, 0, 0).head(2, SNAP, -24, 8, 0).head(10, SMOOTH, 0, 0, 0)
+                .body(0, LINEAR, 0, 0, 0).body(2, SNAP, -12, -14, 0).body(10, SMOOTH, 0, 0, 0)
+                .rarm(0, LINEAR, -20, 0, 8).rarm(2, SNAP, 34, 0, 38).rarm(10, SMOOTH, -20, 0, 8)
+                .larm(0, LINEAR, -20, 0, -8).larm(3, SNAP, 24, 0, -34).larm(10, SMOOTH, -20, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(2, SNAP, -11, 0, 0).root(10, SMOOTH, 0, 0, 0);
+        // guarda quebrada ou parry: cambaleia, braços caídos, cabeça rodando
+        anim(Move.STUNNED).head(0, LINEAR, 0, 0, 0).head(4, SNAP, -28, 0, 14).head(12, SMOOTH, 14, 16, -12)
+                .head(21, SMOOTH, 6, -16, 12).head(30, SMOOTH, 0, 0, 0)
+                .rarm(0, LINEAR, -20, 0, 8).rarm(4, SNAP, 40, 0, 46).rarm(14, SMOOTH, 8, 0, 14)
+                .rarm(30, SMOOTH, -10, 0, 8)
+                .larm(0, LINEAR, -20, 0, -8).larm(5, SNAP, 30, 0, -50).larm(16, SMOOTH, 6, 0, -12)
+                .larm(30, SMOOTH, -10, 0, -8)
+                .root(0, LINEAR, 0, 0, 0).root(4, SNAP, -16, 0, 6).root(13, SMOOTH, 8, 0, -8)
+                .root(22, SMOOTH, 4, 0, 6).root(30, SMOOTH, 0, 0, 0);
+    }
+
     static {
+        reactions();
         punch(Move.FIST1, 4, false);
         punch(Move.FIST2, 4, true);
         // gancho de baixo para cima

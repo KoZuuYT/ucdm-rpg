@@ -6,8 +6,8 @@ import kmod.com.ucdmrpg.UcdmRpg;
 import kmod.com.ucdmrpg.combat.Move;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.util.Mth;
 
 import java.util.HashMap;
@@ -15,7 +15,7 @@ import java.util.Map;
 
 /** Quem está fazendo qual movimento, e como aplicar isso no modelo. */
 public final class PlayerAnims {
-    private record Playing(Move move, double start) {
+    private record Playing(Move move, double start, float speed) {
     }
 
     /** o movimento e o tempo (em ticks) de um jogador no momento do desenho. */
@@ -36,11 +36,21 @@ public final class PlayerAnims {
     }
 
     public static void play(int entity, Move move) {
+        play(entity, move, 1);
+    }
+
+    public static void play(int entity, Move move, float speed) {
         if (move == Move.STOP || Anims.of(move) == null) {
             PLAYING.remove(entity);
         } else {
-            PLAYING.put(entity, new Playing(move, now(0)));
+            PLAYING.put(entity, new Playing(move, now(0), speed));
         }
+    }
+
+    /** esta animação começou há pouco? (o servidor confirmando o que o cliente já mostrou). */
+    public static boolean recent(int entity, Move move) {
+        Playing playing = PLAYING.get(entity);
+        return playing != null && playing.move == move && now(0) - playing.start < 12;
     }
 
     public static void clear() {
@@ -53,7 +63,7 @@ public final class PlayerAnims {
             return null;
         }
         Anim anim = Anims.of(playing.move);
-        float time = (float) (now(partialTick) - playing.start);
+        float time = (float) (now(partialTick) - playing.start) * playing.speed;
         if (time < 0) {
             time = 0;
         }
@@ -93,7 +103,7 @@ public final class PlayerAnims {
         }
     }
 
-    public static void apply(PlayerModel model, Frame frame) {
+    public static void apply(HumanoidModel<?> model, Frame frame) {
         float w = frame.weight;
         if (sample(frame, Anim.BODY)) {
             rotate(model.body, w, false);

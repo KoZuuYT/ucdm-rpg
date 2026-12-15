@@ -316,5 +316,12 @@
   "clinic.ucdmrpg.done": "IMPLANT ONLINE",
   "hud.ucdmrpg.neural": "LOAD %s%%",
   "hud.ucdmrpg.psychosis": "PSYCHOSIS",
-  "training.ucdmrpg.effect.neural": "%s neural tolerance, +%s to skills"
+  "training.ucdmrpg.effect.neural": "%s neural tolerance, +%s to skills",
+  "entity.ucdmrpg.training_dummy": "Training Dummy",
+  "dummy.ucdmrpg.name": "Dummy · %s",
+  "dummy.ucdmrpg.score": "Dummy · %s  |  %s hits · %s damage (last %s)",
+  "dummy.ucdmrpg.mode.idle": "Idle",
+  "dummy.ucdmrpg.mode.block": "Guards",
+  "dummy.ucdmrpg.mode.attack": "Attacks",
+  "dummy.ucdmrpg.mode.parry": "Parries"
 }

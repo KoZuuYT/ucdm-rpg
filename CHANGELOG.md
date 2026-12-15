@@ -2,6 +2,15 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.15.0 — Base do novo combate
+<!-- tags: combate -->
+
+- **Apanhar interrompe:** quem leva um golpe para o que estava fazendo por um instante. Golpes seguidos valem cada vez menos (até 60%).
+- **Resposta imediata:** o golpe e a esquiva começam na hora, mesmo em servidor, e um clique dado um pouco cedo não se perde.
+- **Agilidade** agora acelera mesmo os golpes.
+- **Boneco de treino:** `/ucdm treino`. Clique nele para trocar o modo (parado, defende, ataca, faz parry); agachado + clique para tirar. Ele mostra o combo e o dano.
+- A esquiva perfeita não dá mais estamina de lucro, e o parry de um golpe à distância não atordoa quem o lançou.
+
 ## 0.14.0 — Ciber-humano: implantes, ripperdoc e ciberpsicose
 
 ### Ciber-humano

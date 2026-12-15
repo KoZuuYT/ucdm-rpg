@@ -325,7 +325,8 @@ public final class Progression {
 
         // bater e derrotar rende pontos de treino
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
-            if (source.getEntity() instanceof ServerPlayer player && entity != player && taken > 0) {
+            if (source.getEntity() instanceof ServerPlayer player && entity != player && taken > 0
+                    && !(entity instanceof kmod.com.ucdmrpg.combat.TrainingDummy)) {
                 gain(player, Math.min(taken, entity.getMaxHealth()) * (entity instanceof Enemy ? 1 : 0.25));
             }
         });

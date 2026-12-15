@@ -33,11 +33,12 @@ public final class CombatPackets {
         }
     }
 
-    /** um jogador começou um movimento (quem está perto vê a animação). */
-    public record Animate(int entity, int move) implements CustomPacketPayload {
+    /** alguém começou um movimento (quem está perto vê a animação, na velocidade dada). */
+    public record Animate(int entity, int move, float speed) implements CustomPacketPayload {
         public static final Type<Animate> TYPE = new Type<>(UcdmRpg.id("animate"));
         public static final StreamCodec<ByteBuf, Animate> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Animate::entity, ByteBufCodecs.VAR_INT, Animate::move, Animate::new);
+                ByteBufCodecs.VAR_INT, Animate::entity, ByteBufCodecs.VAR_INT, Animate::move,
+                ByteBufCodecs.FLOAT, Animate::speed, Animate::new);
 
         @Override
         public Type<Animate> type() {

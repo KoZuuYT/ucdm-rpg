@@ -221,6 +221,7 @@ public final class CyberClient {
 
     public static void register() {
         EntityRenderers.register(ModCyber.RIPPERDOC, RipperdocRenderer::new);
+        EntityRenderers.register(kmod.com.ucdmrpg.combat.Combat.DUMMY, kmod.com.ucdmrpg.client.combat.DummyRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(CyberPackets.Open.TYPE,
                 (payload, context) -> context.client().gui.setScreen(new ClinicScreen(payload.doc(), null)));
         ClientTickEvents.END_CLIENT_TICK.register(CyberClient::tick);

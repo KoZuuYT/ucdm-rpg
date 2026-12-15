@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.14.0** (exportada em 2026-12-14) |
+| Versão atual | **0.15.0** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 11 passando |
-| Pendências abertas | conferir jogando: Doc em vila, cliques de luta x mineração/pesca, equilíbrio, sons, multiplayer |
+| Gametests | 14 passando |
+| Pendências abertas | rework do combate em andamento (PLANO_COMBATE.md) |
 
 ## Pastas
 
@@ -82,6 +82,13 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
     Pele do Doc e ícones das peças são provisórios (desenhados em código). Preços/cargas PROVISÓRIOS.
     Não conferido: o Doc nascendo numa vila de verdade, sons, multiplayer. Prints: `WW_CYBER=1`.
   - Prints curtos: `WW_MENU_CAPTURE=1` + `WW_HUD=1`.
+
+- Rework do combate aprovado (2026-12-15), ver [PLANO_COMBATE.md](PLANO_COMBATE.md). PvP: equilíbrio só entre raças;
+  equipamento, poderes e status pesam; regras "justas" são escolhidas no pedido de duelo pelo menu.
+  - [x] 0.15.0: `Combat.stun/hitReaction/comboScale`, comando guardado, velocidade pela Agilidade (vai no pacote
+    `Animate`), previsão no cliente (`CombatClient.predictSwing/predictDodge`), `TrainingDummy` (`/ucdm treino`,
+    pele provisória `tools/menu/make_dummy.py`). Teste: `FightGameTests` (o jogo protege o jogador recém-entrado:
+    esperar 70 ticks antes de bater nele).
 
 ## Menus (onde fica cada coisa)
 
