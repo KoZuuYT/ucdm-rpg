@@ -51,6 +51,8 @@ public final class MenuCapture {
         }
         if ("1".equals(System.getenv("WW_CYBER"))) {
             cyber();
+        } else if ("1".equals(System.getenv("WW_WORLDS"))) {
+            worlds();
         } else if ("1".equals(System.getenv("WW_FIGHT"))) {
             fight();
         } else if ("1".equals(System.getenv("WW_HUD"))) {
@@ -200,6 +202,48 @@ public final class MenuCapture {
             step(mc -> true, 0.8f, mc -> action(CombatPackets.DODGE, direction));
             shot(0.2f, way == 2 ? "g3_esquiva_esquerda" : "g4_esquiva_direita");
         }
+        step(mc -> true, 1, Minecraft::stop);
+    }
+
+    /** grava um herói de teste em todos os mundos salvos (equipamento variado, para ver o boneco). */
+    private static void writeHeroes(Minecraft mc) {
+        String json = "{\"" + mc.getUser().getProfileId() + "\":{\"name\":\"" + mc.getUser().getName()
+                + "\",\"race\":\"beast\",\"class\":\"fighter\",\"archetype\":\"hero\",\"origin\":\"village\","
+                + "\"variant\":\"horned\",\"level\":14,\"power\":1240,\"release\":50,\"attributes\":{\"strength\":18,"
+                + "\"resistance\":12,\"vitality\":15,\"agility\":9,\"energy\":7,\"control\":6},\"skills\":[\"horn_charge\","
+                + "\"beast_roar\",\"earth_splitter\",\"\",\"\",\"\"],\"gear\":{\"head\":{\"id\":\"minecraft:diamond_helmet\"},"
+                + "\"chest\":{\"id\":\"minecraft:netherite_chestplate\"},\"legs\":{\"id\":\"minecraft:iron_leggings\"},"
+                + "\"feet\":{\"id\":\"minecraft:leather_boots\",\"color\":12423214},\"main\":{\"id\":\"minecraft:diamond_sword\","
+                + "\"glint\":true},\"off\":{\"id\":\"minecraft:shield\"}}}}";
+        try (var dirs = java.nio.file.Files.list(mc.getLevelSource().getBaseDir())) {
+            for (var dir : (Iterable<java.nio.file.Path>) dirs::iterator) {
+                if (java.nio.file.Files.isDirectory(dir)) {
+                    java.nio.file.Files.createDirectories(dir.resolve("ucdmrpg"));
+                    java.nio.file.Files.writeString(dir.resolve("ucdmrpg").resolve("heroes.json"), json);
+                }
+            }
+        } catch (java.io.IOException e) {
+            UcdmRpg.LOGGER.warn("herói de teste", e);
+        }
+    }
+
+    /** WW_WORLDS=1: a tela de mundos com o herói de teste, o changelog e a volta. */
+    private static void worlds() {
+        step(mc -> true, 0.1f, MenuCapture::writeHeroes);
+        step(MenuCapture::onTitle, 7.5f, mc -> {
+        });
+        shot(0.3f, "w0_menu");
+        step(mc -> true, 0.3f, mc -> {
+            var l = ((UcdmTitleScreen) mc.gui.screen()).layout();
+            click(mc, l.x(1920), l.size(100));
+        });
+        shot(0.07f, "w4_transicao");
+        shot(0.06f, "w5_transicao");
+        shot(1.6f, "w3_changelog");
+        step(mc -> true, 0.2f, mc -> key(mc, InputConstants.KEY_ESCAPE));
+        step(MenuCapture::onTitle, 1.2f, MenuCapture::single);
+        shot(MenuCapture::onWorlds, 1.2f, "w1_mundos");
+        shot(1.6f, "w2_mundos_giro");
         step(mc -> true, 1, Minecraft::stop);
     }
 

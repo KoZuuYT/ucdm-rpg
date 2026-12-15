@@ -397,5 +397,14 @@
   "message.ucdmrpg.duel_busy": "A duel is already in progress",
   "message.ucdmrpg.duel_sent": "Challenge sent to %s",
   "message.ucdmrpg.duel_declined": "%s declined the duel",
-  "message.ucdmrpg.duel_no_power": "The duel rules don't allow that power"
+  "message.ucdmrpg.duel_no_power": "The duel rules don't allow that power",
+  "menu.ucdmrpg.hero": "Hero",
+  "menu.ucdmrpg.hero.none": "This world has not saved a hero yet. Enter it and leave so the character shows up here.",
+  "menu.ucdmrpg.hero.level": "Lv %s",
+  "menu.ucdmrpg.hero.skills": "Skills",
+  "menu.ucdmrpg.hero.drag": "Drag to rotate",
+  "menu.ucdmrpg.newworld": "New world",
+  "menu.ucdmrpg.news.search": "Search version or topic",
+  "menu.ucdmrpg.news.all": "All",
+  "menu.ucdmrpg.news.none": "Nothing found"
 }

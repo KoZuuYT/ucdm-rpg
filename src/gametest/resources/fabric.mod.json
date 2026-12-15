@@ -13,6 +13,7 @@
       "kmod.com.ucdmrpg.test.CombatGameTests",
       "kmod.com.ucdmrpg.test.FightGameTests",
       "kmod.com.ucdmrpg.test.SkillTreeGameTests",
-      "kmod.com.ucdmrpg.test.CyberGameTests"]
+      "kmod.com.ucdmrpg.test.CyberGameTests",
+      "kmod.com.ucdmrpg.test.HeroGameTests"]
   }
 }

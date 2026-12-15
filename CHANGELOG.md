@@ -2,6 +2,15 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.21.0 — Painel do herói, mundo e novidades
+<!-- tags: menu,interface -->
+
+- **Painel do herói na tela de mundos:** ao escolher um mundo você vê o personagem daquele mundo em **3D, girando** (arraste para virar), com a skin, os traços da raça, a armadura e os itens das mãos. Ao lado: raça, classe, poder, os seis atributos e as habilidades equipadas. O herói é gravado quando você sai do mundo, então mundos antigos só mostram o personagem depois da próxima saída.
+- **Criação de mundo redesenhada:** painel das opções com a etiqueta "Novo mundo" que pula no ritmo, cunha vermelha diagonal ao fundo, lista de mundos que entra deslizando e painéis em recorte (sombra dura, moldura clara).
+- **Novidades (changelog) reorganizado:** lista de versões à esquerda, a versão aberta à direita com cada mudança separada, **busca** por texto, **filtro por assunto** (combate, HUD, menu...), setas do teclado para navegar.
+- **Transições entre menus:** no lugar do fade preto, uma cortina de faixas inclinadas (escuro, vermelho e branco) varre a tela e some. Só nos menus fora de um mundo.
+- HUD mais enxuto em recortes chapados e ícones originais do Minecraft para armadura, comida e bolhas (da 0.20.1).
+
 ## 0.20.1 — Correções do menu, soco e HUD
 <!-- tags: correção,hud,menu -->
 

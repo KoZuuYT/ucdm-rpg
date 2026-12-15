@@ -397,5 +397,14 @@
   "message.ucdmrpg.duel_busy": "Já há um duelo em andamento",
   "message.ucdmrpg.duel_sent": "Desafio enviado para %s",
   "message.ucdmrpg.duel_declined": "%s recusou o duelo",
-  "message.ucdmrpg.duel_no_power": "As regras do duelo não deixam usar esse poder"
+  "message.ucdmrpg.duel_no_power": "As regras do duelo não deixam usar esse poder",
+  "menu.ucdmrpg.hero": "Herói",
+  "menu.ucdmrpg.hero.none": "Este mundo ainda não guardou um herói. Entre nele e saia para o personagem aparecer aqui.",
+  "menu.ucdmrpg.hero.level": "Nv %s",
+  "menu.ucdmrpg.hero.skills": "Habilidades",
+  "menu.ucdmrpg.hero.drag": "Arraste para girar",
+  "menu.ucdmrpg.newworld": "Novo mundo",
+  "menu.ucdmrpg.news.search": "Buscar versão ou assunto",
+  "menu.ucdmrpg.news.all": "Tudo",
+  "menu.ucdmrpg.news.none": "Nada encontrado"
 }

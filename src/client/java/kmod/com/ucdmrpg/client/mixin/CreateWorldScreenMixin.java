@@ -46,6 +46,7 @@ public abstract class CreateWorldScreenMixin extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void ucdmrpg$mundos(CallbackInfo ci) {
+        kmod.com.ucdmrpg.client.menu.WorldDecor.reset();
         this.ucdmrpg$worlds = addRenderableWidget(new WorldPanel(this));
         ucdmrpg$arrange();
     }
@@ -75,7 +76,10 @@ public abstract class CreateWorldScreenMixin extends Screen {
                 button.setY(tabsY);
             }
         }
-        this.tabManager.setTabArea(new ScreenRectangle(margin, margin, left, Math.max(40, tabsY - margin)));
+        int head = kmod.com.ucdmrpg.client.menu.WorldDecor.headerHeight();
+        kmod.com.ucdmrpg.client.menu.WorldDecor.left = new int[]{margin, margin + 4, left, bottom - margin - 8};
+        this.tabManager.setTabArea(new ScreenRectangle(margin + 4, margin + 4 + head, left - 8,
+                Math.max(40, tabsY - margin - head - 10)));
 
         int x = margin + left + 10;
         this.ucdmrpg$worlds.place(x, margin, Math.max(120, this.width - x - margin), bottom - margin - 4);

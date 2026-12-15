@@ -44,6 +44,9 @@ public final class MenuScreens {
         g.fill(0, 0, l.width(), l.height(), 0x40000000);
         sideFrame(g, l);
         MenuDraw.end(g);
+        if (screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen) {
+            WorldDecor.draw(g);
+        }
         return true;
     }
 

@@ -30,16 +30,19 @@ final class WorldEntry {
     /** tempo de jogo em segundos, ou -1 se o mundo nunca foi jogado. */
     final long playSeconds;
     final Rank rank;
+    /** o herói gravado pelo mundo (ou null). */
+    final JsonObject hero;
     /** foto do mundo (icon.png), se existir. */
     Identifier icon;
     int iconWidth;
     int iconHeight;
     private NativeImage pending;
 
-    private WorldEntry(LevelSummary summary, long playSeconds, Rank rank) {
+    private WorldEntry(LevelSummary summary, long playSeconds, Rank rank, JsonObject hero) {
         this.summary = summary;
         this.playSeconds = playSeconds;
         this.rank = rank;
+        this.hero = hero;
     }
 
     /** Lê os mundos em segundo plano e entrega a lista (do mais recente ao mais antigo) na thread do jogo. */
@@ -60,7 +63,8 @@ final class WorldEntry {
             List<WorldEntry> entries = new ArrayList<>();
             for (LevelSummary summary : list) {
                 Path dir = saves.resolve(summary.getLevelId());
-                WorldEntry entry = new WorldEntry(summary, playTime(dir, player), RankStore.read(dir, player));
+                WorldEntry entry = new WorldEntry(summary, playTime(dir, player), RankStore.read(dir, player),
+                        kmod.com.ucdmrpg.rank.HeroStore.read(dir, player));
                 entry.readIcon();
                 entries.add(entry);
             }

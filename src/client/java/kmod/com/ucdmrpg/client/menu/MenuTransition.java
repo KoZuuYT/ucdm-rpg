@@ -7,15 +7,17 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import kmod.com.ucdmrpg.client.ui.UiKit;
 
 /**
  * Fade preto entre os menus: a tela atual escurece, troca e a nova clareia. Só a troca entre telas de menu é
  * adiada; telas do jogo (carregamento, inventário, avisos) continuam trocando na hora.
  */
 public final class MenuTransition {
-    private static final float OUT = 0.14f;
-    private static final float IN = 0.26f;
+    private static final float OUT = 0.22f;
+    private static final float IN = 0.34f;
 
     private static Screen pending;
     private static boolean switching;
@@ -50,6 +52,7 @@ public final class MenuTransition {
         if (smooth(current) && smooth(next) && current != next) {
             if (pending == null) {
                 outStart = Util.getMillis();
+                MenuDraw.sound(net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 0.7f, 0.5f);
             }
             pending = next;
             return true;
@@ -76,18 +79,45 @@ public final class MenuTransition {
         inStart = Util.getMillis();
     }
 
-    /** O véu preto, por cima de tudo. */
+    /**
+     * A cortina: faixas inclinadas (tinta, vermelho e branco) varrem a tela da esquerda para a direita, a tela troca
+     * por baixo delas e a cortina continua até sair do outro lado. Cada faixa anda um pouco atrás da outra.
+     */
     public static void draw(GuiGraphicsExtractor g) {
         long now = Util.getMillis();
-        float alpha = pending != null
-                ? Math.min(1, (now - outStart) / 1000f / OUT)
-                : 1 - (now - inStart) / 1000f / IN;
-        if (alpha <= 0.01f) {
+        boolean covering = pending != null;
+        float p = covering ? (now - outStart) / 1000f / OUT : (now - inStart) / 1000f / IN;
+        if (!covering && p >= 1 || p < 0) {
             return;
         }
-        // curva suave nas duas pontas
-        float eased = alpha * alpha * (3 - 2 * alpha);
+        p = Math.min(1, p);
+        float w = g.guiWidth();
+        float h = g.guiHeight();
+        float slant = h * 0.22f;
+        float span = w + slant * 2;
         g.nextStratum();
-        g.fill(0, 0, g.guiWidth(), g.guiHeight(), MenuDraw.argb(eased, 0x000000));
+        float eased = p * p * (3 - 2 * p);
+        float reach = -slant + eased * (span + slant * 1.4f);
+        float red = slant * 0.9f;
+        float white = slant * 0.35f;
+        if (covering) {
+            // o corpo escuro cresce da esquerda; vermelho e branco vão na frente dele
+            band(g, -slant, reach, h, slant, 0xFF0B070E);
+            band(g, reach, reach + red, h, slant, 0xFFEE2D2A);
+            band(g, reach + red, reach + red + white, h, slant, 0xFFFFFFFF);
+        } else {
+            // na saída as mesmas faixas seguem e deixam a tela nova para trás
+            band(g, reach, w + slant, h, slant, 0xFF0B070E);
+            band(g, reach - red, reach, h, slant, 0xFFEE2D2A);
+            band(g, reach - red - white, reach - red, h, slant, 0xFFFFFFFF);
+        }
+    }
+
+    private static void band(GuiGraphicsExtractor g, float left, float right, float h, float slant, int color) {
+        float l = Math.max(-slant, left);
+        float r = Math.min(g.guiWidth() + slant, right);
+        if (r > l) {
+            UiKit.polygon(g, new float[]{l + slant, 0, r + slant, 0, r, h, l, h}, color);
+        }
     }
 }

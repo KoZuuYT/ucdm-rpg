@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.20.1** (exportada em 2026-12-15) |
+| Versão atual | **0.21.0** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 20 passando |
-| Pendências abertas | menu de mundo, display 3D e changelog nas próximas versões |
+| Gametests | 21 passando |
+| Pendências abertas | números de PvP e arte provisória seguem como antes |
 
 ## Pastas
 
@@ -96,6 +96,8 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - [x] 0.20.0: `combat/Duels` (regras, rodadas, pacotes), `client/duel/` (DuelScreen, DuelInviteScreen, DuelClient), `Skill.pvp()` e ajustes de raça em PvP. Prints: `WW_FIGHT=1`.
 
   - [x] 0.20.1: crash do menu M (TrainingScreen.hover tinha 16 posições, a 17ª é Duelo), soco leve só ao soltar o botão (`CombatClient.pendingLight`), fade preto só fora de mundo (`MenuTransition.smooth`), HUD chapado + ícones vanilla de armadura/comida/ar.
+
+  - [x] 0.21.0: herói por mundo (`rank/HeroStore` grava `ucdmrpg/heroes.json` ao sair; `client/menu/HeroCard` + `client/ui/Doll` desenham o boneco 3D só com polígonos texturizados, sem entidade), `WorldDecor`/`WorldPanel` redesenhados, `ChangelogScreen` com busca/assuntos (lê `<!-- tags: -->`), `MenuTransition` é a cortina de faixas. Armadilha: `new ItemStack` falha fora de mundo ("Components not bound yet"): proteger com try/catch em telas de menu. Prints: `WW_MENU_CAPTURE=1 WW_WORLDS=1`.
 
 ## Menus (onde fica cada coisa)
 

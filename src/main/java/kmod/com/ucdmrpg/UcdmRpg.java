@@ -30,6 +30,7 @@ public class UcdmRpg implements ModInitializer {
         Perks.register();
         ModCyber.register();
         Cyberware.register();
+        kmod.com.ucdmrpg.rank.HeroStore.register();
         LOGGER.info("UCDM RPG carregado");
     }
 
