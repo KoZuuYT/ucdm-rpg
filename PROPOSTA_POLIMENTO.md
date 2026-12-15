@@ -1,5 +1,8 @@
 # Proposta de polimento — UCDM RPG 0.21.0
 
+> **Status (2026-12-15):** feito nas versões 0.21.1 a 0.26.0 — pacotes A, B, C, E, F, H e I. **Fora de propósito:** sons
+> próprios (D, decisão do dono: sem sons gerados) e chefes/contratos (G, precisam ser planejados antes).
+
 Análise do projeto inteiro (código, telas, HUD, combate, habilidades, textos), feita em 2026-12-15. Nada foi mudado:
 isto é só a proposta. Cada item diz **o que vi**, **o que propor** e **quanto custa** (P = pequeno, M = médio, G = grande).
 

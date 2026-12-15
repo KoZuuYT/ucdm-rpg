@@ -2,6 +2,12 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.26.0 — Torneio de equilíbrio
+<!-- tags: equilibrio,desenvolvimento -->
+
+- **Torneio de equilíbrio** (para desenvolvedores): um teste automático faz cada raça usar suas três habilidades por 15 segundos num alvo parado e escreve uma tabela em `build/run/gameTest/balance-report.md`. Só falha com erro grosso (uma raça com mais de 4 vezes a mediana). Mede só dano de habilidade, sem defesa nem golpes, então não substitui jogar. Primeira leitura: Humano e Ciber-humano ficam bem abaixo (0,06x e 0,29x da mediana) e Beast chifrudo e Revenant ficam bem acima (1,5x); o semi-humano aparece como 0 por limitação do teste, embora suas habilidades causem dano quando usadas isoladas.
+- **Servidor mais limpo:** quem sai do jogo não deixa mais preparo de habilidade, projétil nem canal para trás.
+
 ## 0.25.0 — Ritmo, treino e guia
 <!-- tags: jogabilidade,hud -->
 

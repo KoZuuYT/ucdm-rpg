@@ -581,7 +581,16 @@ public final class Skills {
         current = null;
     }
 
+    /** quem saiu do jogo não deixa preparo, projétil nem canal para trás (servidor longo não acumula lixo). */
+    static void forget(UUID player) {
+        CASTS.remove(player);
+        BOLTS.removeIf(bolt -> bolt.owner.getUUID().equals(player));
+        CHANNELS.removeIf(channel -> channel.owner.equals(player));
+    }
+
     public static void register() {
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT
+                .register((handler, server) -> forget(handler.getPlayer().getUUID()));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (var entry : new ArrayList<>(CASTS.entrySet())) {
                 ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());

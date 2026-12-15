@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.25.0** (exportada em 2026-12-15) |
+| Versão atual | **0.26.0** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
-| Gametests | 26 passando |
-| Pendências abertas | números de PvP e arte provisória seguem como antes |
+| Gametests | 27 passando |
+| Pendências abertas | números de PvP, equilíbrio de Humano/Ciber-humano e arte provisória |
 
 ## Pastas
 
@@ -108,6 +108,8 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
 - (2026-12-15) 0.24.0: habilidades de classe (teclas 4/5) e arquétipo (tecla 6): enum Skill (BREAKER..SWAP), skill/ClassSkills, Skill.ofClass/ofArchetype/unlockLevel (níveis 3/8/12), Combat.damagePosture/refillPosture, Progression.refundEnergy; ciber paga com carga neural (Cast.load). Ícones provisórios gerados por script (textures/gui/skill). Testes ClassSkillGameTests. Próximo: 0.25.0 treino/ritmo/guia.
 
 - (2026-12-15) 0.25.0: ritmo (combat/Rhythm, attachment sincronizado, bônus em Skills.use), treino (Progression.fatigue e style; Combat.callout dá ritmo e pontos nos tempos certos), guia inicial client/hud/Guide (config/ucdmrpg_guide.json, Piece.GUIDE). Testes RhythmGameTests. Próximo: 0.26.0 torneio de equilíbrio e robustez.
+
+- (2026-12-15) 0.26.0: BalanceGameTests gera balance-report.md (build/run/gameTest); Skills.forget() limpa CASTS/BOLTS/CHANNELS no DISCONNECT. Primeira leitura: human 0.06x, cyber 0.29x, beast/horned e revenant 1.5x da mediana; demihuman=0 é limite do piloto (isolado causa dano). Duelo/PvP de 2 jogadores já era coberto por FightGameTests.duelo.
 
 ## Menus (onde fica cada coisa)
 

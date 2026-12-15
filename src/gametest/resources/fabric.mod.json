@@ -17,6 +17,7 @@
       "kmod.com.ucdmrpg.test.HeroGameTests",
       "kmod.com.ucdmrpg.test.ImpactGameTests",
       "kmod.com.ucdmrpg.test.ClassSkillGameTests",
-      "kmod.com.ucdmrpg.test.RhythmGameTests"]
+      "kmod.com.ucdmrpg.test.RhythmGameTests",
+      "kmod.com.ucdmrpg.test.BalanceGameTests"]
   }
 }
