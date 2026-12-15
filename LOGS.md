@@ -7,11 +7,11 @@ Leia este arquivo primeiro em toda sessão nova. Histórico para o jogador: [CHA
 
 | Item | Valor |
 |---|---|
-| Versão atual | **0.20.0** (exportada em 2026-12-15) |
+| Versão atual | **0.20.1** (exportada em 2026-12-15) |
 | Mod id | `ucdmrpg` |
 | Minecraft / Loader | 26.3 / Fabric Loader 0.20.1, Fabric API 0.169.4+26.3, GeckoLib 5.5.7 (Java 25) |
 | Gametests | 20 passando |
-| Pendências abertas | rework do combate (PLANO_COMBATE.md) |
+| Pendências abertas | menu de mundo, display 3D e changelog nas próximas versões |
 
 ## Pastas
 
@@ -94,6 +94,8 @@ Pedidos grandes: uma versão de patch (jar + commit) por etapa importante.
   - [x] 0.18.0: `combat/Ranged` (tiro perfeito pelo tempo puxando, cabeça, flecha devolvida), `Grip.RANGED` + `Move.KICK`.
   - [x] 0.19.0: preparo em `Skill.windup` e `Skills.CASTS` (interrupt/armored/struggle/finishCast), `Combat.busy/lock`, pacote Casting, peça CAST.
   - [x] 0.20.0: `combat/Duels` (regras, rodadas, pacotes), `client/duel/` (DuelScreen, DuelInviteScreen, DuelClient), `Skill.pvp()` e ajustes de raça em PvP. Prints: `WW_FIGHT=1`.
+
+  - [x] 0.20.1: crash do menu M (TrainingScreen.hover tinha 16 posições, a 17ª é Duelo), soco leve só ao soltar o botão (`CombatClient.pendingLight`), fade preto só fora de mundo (`MenuTransition.smooth`), HUD chapado + ícones vanilla de armadura/comida/ar.
 
 ## Menus (onde fica cada coisa)
 

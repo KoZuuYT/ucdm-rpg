@@ -155,6 +155,10 @@ public class UcdmTitleScreen extends Screen {
         if (rise > 0) {
             g.pose().popMatrix();
         }
+        float veil = this.intro.riseVeil();
+        if (veil > 0.01f) {
+            MenuDraw.rect(g, 0, 0, l.width(), l.height(), MenuDraw.argb(veil, 0x000000));
+        }
         MenuDraw.end(g);
     }
 
@@ -415,13 +419,17 @@ public class UcdmTitleScreen extends Screen {
         String version = "v" + FabricLoader.getInstance().getModContainer(UcdmRpg.MOD_ID)
                 .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("?");
         float px = l.size(15) * (1 + 0.08f * h);
-        float right = l.x(2025);
-        MenuText.draw(g, version, right - MenuText.width(version, px), l.size(108) - px * 4, px, 1f,
-                h > 0.5f ? 0xFFF1A8 : 0xCFC4C0);
         MenuArt.Sprite s = MenuArt.PAPER;
-        float wiggle = Mth.sin(t * 2.2f) * 0.07f + h * Mth.sin(t * 9f) * 0.16f;
         float size = 1 + 0.2f * h;
-        MenuDraw.image(g, s, l.x(s.cx()), l.size(s.y() + s.h() / 2f + Mth.sin(t * 2.6f) * 5), l.size(s.w()) * size,
+        // texto e papel formam um só bloco, centrado na tela e alinhado pelo meio
+        float textWidth = MenuText.width(version, px);
+        float gap = l.size(46);
+        float paperWidth = l.size(s.w());
+        float start = l.x(1920) - (textWidth + gap + paperWidth) / 2;
+        float middle = l.size(s.y() + s.h() / 2f + Mth.sin(t * 2.6f) * 5);
+        MenuText.draw(g, version, start, middle - px * 4.2f, px, 1f, h > 0.5f ? 0xFFF1A8 : 0xCFC4C0);
+        float wiggle = Mth.sin(t * 2.2f) * 0.07f + h * Mth.sin(t * 9f) * 0.16f;
+        MenuDraw.image(g, s, start + textWidth + gap + paperWidth / 2, middle, paperWidth * size,
                 l.size(s.h()) * size, wiggle, 0xFFFFFFFF);
         if (h > 0.05f) {
             float small = l.size(8);

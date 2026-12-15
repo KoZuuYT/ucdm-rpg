@@ -26,6 +26,10 @@ public final class MenuTransition {
     }
 
     private static boolean smooth(Screen screen) {
+        // dentro de um mundo (menu de pausa, opções em jogo) a troca é na hora
+        if (Minecraft.getInstance().level != null) {
+            return false;
+        }
         if (screen instanceof UcdmTitleScreen || screen instanceof ChangelogScreen || screen instanceof EssentialMenuScreen
                 || screen instanceof JoinMultiplayerScreen || screen instanceof SafetyScreen
                 || screen instanceof CreateWorldScreen || screen instanceof SelectWorldScreen) {

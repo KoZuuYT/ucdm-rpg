@@ -36,7 +36,7 @@ public final class MenuArt {
     public static final Sprite EXIT_WHITE = new Sprite("exit_white", 2115, 1725, 177, 176);
     public static final Sprite CUBE_BOTTOM = new Sprite("cube_bottom", 34, 1895, 246, 239);
     public static final Sprite CUBE_TOP = new Sprite("cube_top", 3593, 16, 246, 239);
-    public static final Sprite PAPER = new Sprite("paper", 2056, 35, 202, 139);
+    public static final Sprite PAPER = new Sprite("paper", 2091, 37, 165, 135);
     public static final Sprite NOTCH = new Sprite("notch", 1196, 128, 1549, 352);
     public static final Sprite SPOTLIGHT = new Sprite("spotlight", 681, 780, 2576, 1380);
     public static final Sprite TEAM_LOGO = new Sprite("team_logo", 0, 0, 905, 713);

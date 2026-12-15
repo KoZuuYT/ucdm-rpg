@@ -42,6 +42,8 @@ public final class CombatClient {
 
     private static int attackHeld = -1;
     private static boolean charging;
+    /** o clique ainda não virou golpe: se soltar logo é golpe leve, se segurar vira carga. */
+    private static boolean pendingLight;
     private static boolean blocking;
     /** criaturas contornadas pela ecolocalização -> tick em que somem. */
     private static final Map<Integer, Long> REVEALED = new HashMap<>();
@@ -98,6 +100,7 @@ public final class CombatClient {
                 stunUntil = Math.max(stunUntil, now + Math.round(move.duration / payload.speed()));
                 busyUntil = 0;
                 charging = false;
+                pendingLight = false;
                 attackHeld = -1;
             } else if (move == Move.ROAR) {
                 // explosão: livre de novo
@@ -165,10 +168,10 @@ public final class CombatClient {
         if (!canFight(mc) || !combatClick(mc)) {
             return false;
         }
+        // o golpe leve só sai ao soltar o botão; segurando, o clique vira carga sem soco antes
         attackHeld = 0;
+        pendingLight = true;
         fightTicks = 80;
-        predictSwing(mc);
-        send(CombatPackets.LIGHT, 0);
         return true;
     }
 
@@ -300,6 +303,7 @@ public final class CombatClient {
     private static void tick(Minecraft mc) {
         if (mc.player == null || !Characters.has(mc.player)) {
             attackHeld = -1;
+            pendingLight = false;
             charging = false;
             blocking = false;
             return;
@@ -332,16 +336,24 @@ public final class CombatClient {
             // segurou o clique e a mira foi parar num bloco antes de carregar: é para minerar
             boolean mining = !charging && mc.hitResult instanceof BlockHitResult block
                     && block.getType() == HitResult.Type.BLOCK;
+            if (mining) {
+                pendingLight = false;
+            }
             if (free && mc.options.keyAttack.isDown() && !mining) {
                 attackHeld++;
                 if (attackHeld == HOLD_FOR_HEAVY) {
+                    pendingLight = false;
                     charging = true;
                     send(CombatPackets.CHARGE, 0);
                 }
             } else {
                 if (charging) {
                     send(CombatPackets.HEAVY, 0);
+                } else if (pendingLight && free) {
+                    predictSwing(mc);
+                    send(CombatPackets.LIGHT, 0);
                 }
+                pendingLight = false;
                 charging = false;
                 attackHeld = -1;
             }

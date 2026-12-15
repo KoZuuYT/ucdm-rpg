@@ -175,7 +175,19 @@ def main():
     crop_save('cube_top', cubes, _offset(cubes, (1920, 0, 3840, 1080)))
 
     version = kra.layer('layer3')
-    crop_save('paper', version, _offset(version, (2060, 0, 3840, 400)))
+    # so o papel: o recorte pega um pedaco da letra vizinha, que fica de fora (maior mancha, sem sobras)
+    from scipy import ndimage
+    import numpy as np
+    box = _offset(version, (2060, 0, 3840, 400))
+    cut = version.crop(box)
+    arr = np.array(cut)
+    labels, count = ndimage.label(arr[..., 3] > 0, structure=np.ones((3, 3)))
+    if count > 1:
+        sizes = ndimage.sum(arr[..., 3] > 0, labels, range(1, count + 1))
+        arr[labels != 1 + int(np.argmax(sizes))] = 0
+        version = Image.fromarray(arr)
+        box = (0, 0, version.width, version.height)
+    crop_save('paper', version, box)
 
     # recorte arredondado do topo, holofote atras dos botoes e logo da equipe
     frame = kra.layer('layer15')

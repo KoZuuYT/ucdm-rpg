@@ -373,14 +373,12 @@ public final class RpgHud {
                 HudStyle.shade(archetype.color(), 0.25f), 0.84f, 0);
 
         // retrato: octógono com anel na cor da raça
-        UiKit.polygon(g, HudStyle.octagon(23.5f, 25, 23), 0x80050208);
+        UiKit.polygon(g, HudStyle.octagon(24f, 25.2f, 23), UiKit.solid(HudStyle.shade(color, -0.7f)));
         UiKit.polygon(g, HudStyle.octagon(22, 22.5f, 23), UiKit.solid(UiKit.INK));
         int ring = hurt > 0.3f ? UiKit.RED : healed > 0.3f ? 0x8FD46A : color;
-        UiKit.gradient(g, HudStyle.octagon(22, 22.5f, 21.8f), UiKit.solid(0xF4EFFA), UiKit.solid(0x7A6A8C));
-        UiKit.gradient(g, HudStyle.octagon(22, 22.5f, 20.2f), UiKit.solid(HudStyle.shade(ring, 0.3f)),
-                UiKit.solid(HudStyle.shade(ring, -0.45f)));
-        UiKit.gradient(g, HudStyle.octagon(22, 22.5f, 17), UiKit.solid(HudStyle.shade(color, -0.82f)),
-                UiKit.solid(HudStyle.shade(color, -0.5f)));
+        UiKit.polygon(g, HudStyle.octagon(22, 22.5f, 21.8f), UiKit.solid(0xF4EFFA));
+        UiKit.polygon(g, HudStyle.octagon(22, 22.5f, 20.2f), UiKit.solid(ring));
+        UiKit.polygon(g, HudStyle.octagon(22, 22.5f, 17), UiKit.solid(HudStyle.shade(color, -0.72f)));
         Portrait.head(g, Portrait.look(sheet), 22, 22, 32, 0xFFFFFFFF);
 
         // nível
@@ -431,12 +429,13 @@ public final class RpgHud {
     // ------------------------------------------------------------------ vida, energia, armadura, fome, ar
 
     private static void emblem(GuiGraphicsExtractor g, float cx, float cy, int color, String icon, float grow) {
-        HudStyle.diamond(g, cx + 0.8f, cy + 1.6f, 10 + grow, 0x90050208, 0x90050208);
+        // losango em recorte: sombra dura, tinta, cor chapada e miolo escuro
+        HudStyle.diamond(g, cx + 1.3f, cy + 1.6f, 10 + grow, UiKit.solid(HudStyle.shade(color, -0.7f)),
+                UiKit.solid(HudStyle.shade(color, -0.7f)));
         HudStyle.diamond(g, cx, cy, 10 + grow, UiKit.solid(UiKit.INK), UiKit.solid(UiKit.INK));
-        HudStyle.diamond(g, cx, cy, 8.8f + grow, UiKit.solid(HudStyle.shade(color, 0.6f)),
-                UiKit.solid(HudStyle.shade(color, -0.3f)));
-        HudStyle.diamond(g, cx, cy, 7.2f + grow, UiKit.solid(HudStyle.shade(color, -0.75f)),
-                UiKit.solid(HudStyle.shade(color, -0.5f)));
+        HudStyle.diamond(g, cx, cy, 8.6f + grow, UiKit.solid(color), UiKit.solid(color));
+        HudStyle.diamond(g, cx, cy, 7f + grow, UiKit.solid(HudStyle.shade(color, -0.8f)),
+                UiKit.solid(HudStyle.shade(color, -0.8f)));
         HudStyle.image(g, HudStyle.icon(icon), cx, cy, 9, 9, 11, 11);
     }
 
@@ -500,16 +499,33 @@ public final class RpgHud {
         emblem(g, 88, 7, 0xB070FF, "energy", 0);
     }
 
+    /** os ícones são os do Minecraft: armadura, comida e bolhas; o resto do HUD é que é do UCDM. */
     private static void pips(GuiGraphicsExtractor g, String kind, float x, float value, boolean mirror, float shake,
                              float pop) {
         for (int i = 0; i < 10; i++) {
             float amount = value - i * 2;
-            String state = amount >= 1.5f ? "full" : amount >= 0.5f ? "half" : "empty";
+            String state;
+            if (kind.equals("air")) {
+                // uma bolha por 2 pontos: cheia, estourando (a que está esvaziando) ou nenhuma
+                state = amount >= 2 ? "air" : amount > 0 ? "air_bursting" : null;
+            } else {
+                state = kind + (amount >= 1.5f ? "_full" : amount >= 0.5f ? "_half" : "_empty");
+            }
+            if (state == null) {
+                continue;
+            }
             float at = mirror ? x + (9 - i) * 8 : x + i * 8;
             float jump = shake > 0 ? Mth.sin(shake * 40 + i * 1.7f) * 0.8f : 0;
-            float grow = state.equals("empty") ? 0 : pop * 2;
-            HudStyle.image(g, HudStyle.icon("pip_" + kind + "_" + state), at + 4.5f, 5.5f + jump, 11 + grow,
-                    11 + grow, 11, 11);
+            float grow = state.endsWith("_empty") ? 0 : pop * 2;
+            g.pose().pushMatrix();
+            g.pose().translate(at + 4.5f, 5.5f + jump);
+            g.pose().translate(-0f, 0f);
+            float k = (9 + grow) / 9f * 1.1f;
+            g.pose().scale(k, k);
+            g.pose().translate(-4.5f, -4.5f);
+            g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                    net.minecraft.resources.Identifier.withDefaultNamespace("hud/" + state), 0, 0, 9, 9);
+            g.pose().popMatrix();
         }
     }
 
@@ -560,19 +576,16 @@ public final class RpgHud {
 
     private static void slot(GuiGraphicsExtractor g, float x, float y, boolean selected, float t) {
         if (selected) {
-            float glow = 0.5f + 0.5f * Mth.sin(t * 4);
+            float blink = 0.5f + 0.5f * Mth.sin(t * 5);
             g.fill((int) x - 2, (int) y - 2, (int) x + SLOT + 2, (int) y + SLOT + 2, 0xFF0B070E);
-            UiKit.gradient(g, new float[]{x - 1, y - 1, x + SLOT + 1, y - 1, x + SLOT + 1, y + SLOT + 1, x - 1,
-                    y + SLOT + 1}, UiKit.solid(UiKit.mix(UiKit.GOLD, 0xFFF6D0, glow)), UiKit.solid(0xC0801E));
+            g.fill((int) x - 1, (int) y - 1, (int) x + SLOT + 1, (int) y + SLOT + 1,
+                    0xFF000000 | UiKit.mix(UiKit.GOLD, 0xFFF6D0, blink * 0.6f));
         } else {
-            UiKit.gradient(g, new float[]{x, y, x + SLOT, y, x + SLOT, y + SLOT, x, y + SLOT}, 0xFF5A4A70,
-                    0xFF8C7E98);
+            g.fill((int) x, (int) y, (int) x + SLOT, (int) y + SLOT, 0xFF5A4A70);
         }
-        // miolo afundado: sombra em cima e um fio de luz embaixo
-        UiKit.gradient(g, new float[]{x + 1, y + 1, x + SLOT - 1, y + 1, x + SLOT - 1, y + SLOT - 1, x + 1,
-                y + SLOT - 1}, selected ? 0xF51D1330 : 0xF0140D20, selected ? 0xF54A3362 : 0xE02C2040);
-        UiKit.gradient(g, new float[]{x + 1, y + 1, x + SLOT - 1, y + 1, x + SLOT - 1, y + 7, x + 1, y + 7},
-                0x90000000, 0x00000000);
+        // miolo afundado: chapado, com uma faixa de sombra em cima
+        g.fill((int) x + 1, (int) y + 1, (int) x + SLOT - 1, (int) y + SLOT - 1, selected ? 0xFF2A1D42 : 0xFF1C1430);
+        g.fill((int) x + 1, (int) y + 1, (int) x + SLOT - 1, (int) y + 4, selected ? 0xFF1D1330 : 0xFF140D20);
     }
 
     private static void item(GuiGraphicsExtractor g, Font font, ItemStack stack, int x, int y) {

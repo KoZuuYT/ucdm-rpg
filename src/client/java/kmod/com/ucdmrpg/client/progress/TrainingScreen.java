@@ -42,7 +42,7 @@ public class TrainingScreen extends Screen {
 
     private int amount;
     private int hovered = -1;
-    private final float[] hover = new float[16];
+    private final float[] hover = new float[17];
     private final float[] flash = new float[6];
     private float openTime;
     private float balloonTime;

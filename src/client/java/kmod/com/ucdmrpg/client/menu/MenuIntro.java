@@ -80,6 +80,16 @@ final class MenuIntro {
         return (1 - eased) * l.height();
     }
 
+    /** véu preto sobre o menu que sobe: some devagar, o menu "acende" enquanto chega. */
+    float riseVeil() {
+        if (done) {
+            return 0;
+        }
+        float p = Mth.clamp((time - RISE) / (RISE_END - RISE + 0.35f), 0, 1);
+        float eased = 1 - p * p * (3 - 2 * p);
+        return eased * 0.92f;
+    }
+
     /** 0 = a peça nem apareceu; 1 = no lugar. */
     float appear(int order) {
         if (done) {

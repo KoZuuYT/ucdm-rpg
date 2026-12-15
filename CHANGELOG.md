@@ -2,6 +2,17 @@
 
 Mudanças de cada versão, do jeito que o jogador entende (o mais novo em cima).
 
+## 0.20.1 — Correções do menu, soco e HUD
+<!-- tags: correção,hud,menu -->
+
+- Corrigido o travamento ao abrir o menu (M): a lista de botões do menu não tinha lugar para o botão Duelo.
+- Segurar o ataque para carregar não dá mais um soco leve antes: o golpe leve sai ao soltar o botão, e segurando vira golpe carregado.
+- O fade preto agora só acontece nos menus do jogo fora de um mundo; dentro do jogo as telas abrem na hora.
+- A tela principal agora "acende" com um fade suave enquanto sobe depois da tela preta da abertura.
+- Papel cortado da versão consertado (sobrava um pedaço de letra ao lado) e o texto da versão ficou centralizado junto do papel.
+- HUD: armadura, comida e bolhas de ar usam os ícones originais do Minecraft.
+- HUD: placas, barras, losangos e slots com visual chapado em recortes (sombra dura e dois tons), sem degradê e brilho.
+
 ## 0.20.0 — PvP e duelo
 <!-- tags: combate,pvp -->
 

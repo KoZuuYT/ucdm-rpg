@@ -26,26 +26,28 @@ public final class HudStyle {
         UiKit.gradient(g, UiKit.slanted(x, y, w, h, slant), top, bottom);
     }
 
-    /** placa: sombra macia, contorno preto, friso iluminado por cima e miolo escuro. */
+    /**
+     * placa em "recorte": sombra dura deslocada na cor da peça, contorno grosso de tinta, miolo chapado com uma faixa
+     * mais escura embaixo (sombreado em dois tons, sem degradê) e um fio de luz só na quina de cima.
+     */
     public static void plate(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, int rim) {
-        for (int i = 3; i >= 1; i--) {
-            UiKit.polygon(g, UiKit.slanted(x - i * 0.3f + 1, y + i * 0.4f + 1, w + i * 0.6f, h + i * 0.5f, slant),
-                    0x30050208);
-        }
+        UiKit.polygon(g, UiKit.slanted(x + 1.6f, y + 1.9f, w + 0.4f, h + 0.4f, slant), UiKit.solid(shade(rim, -0.7f)));
         UiKit.polygon(g, UiKit.slanted(x - 1, y - 1, w + 2, h + 2, slant), UiKit.solid(UiKit.INK));
-        gradient(g, x, y, w, h, slant, UiKit.solid(shade(rim, 0.35f)), UiKit.solid(shade(rim, -0.45f)));
-        gradient(g, x + 0.8f, y + 0.8f, w - 1.6f, h - 1.6f, slant * 0.9f, 0xF2302247, 0xF2120B1E);
-        gradient(g, x + 0.8f, y + 0.8f, w - 1.6f, h * 0.4f, slant * 0.4f, 0x66000000, 0x00000000);
+        UiKit.polygon(g, UiKit.slanted(x, y, w, h, slant), UiKit.solid(shade(rim, -0.2f)));
+        UiKit.polygon(g, UiKit.slanted(x + 1, y + 1, w - 2, h - 2, slant * 0.9f), UiKit.solid(0xFF21172F));
+        UiKit.polygon(g, UiKit.slanted(x + 1, y + h * 0.58f, w - 2, h * 0.42f - 1, slant * 0.5f),
+                UiKit.solid(0xFF1A1226));
+        UiKit.line(g, x + slant + 1.5f, y + 0.5f, x + w - 1, y + 0.5f, 0.7f, 0xFF000000 | shade(rim, 0.55f));
     }
 
     /**
-     * Medidor com volume. {@code mirror} enche da direita para a esquerda; {@code ghost} é a marca branca do que
-     * acabou de ser perdido.
+     * Medidor chapado: fundo escuro, cor cheia, faixa de baixo mais escura (cel shading) e uma ponta branca na borda
+     * do que sobrou. {@code ghost} é a marca clara do que acabou de ser perdido.
      */
     public static void gauge(GuiGraphicsExtractor g, float x, float y, float w, float h, float slant, float fill, float ghost,
                       int color, float t, boolean mirror) {
-        UiKit.polygon(g, UiKit.slanted(x - 0.7f, y - 0.7f, w + 1.4f, h + 1.4f, slant), UiKit.solid(UiKit.INK));
-        gradient(g, x, y, w, h, slant, UiKit.solid(shade(color, -0.85f)), UiKit.solid(shade(color, -0.6f)));
+        UiKit.polygon(g, UiKit.slanted(x - 1, y - 1, w + 2, h + 2, slant), UiKit.solid(UiKit.INK));
+        UiKit.polygon(g, UiKit.slanted(x, y, w, h, slant), UiKit.solid(shade(color, -0.82f)));
         fill = Mth.clamp(fill, 0, 1);
         ghost = Mth.clamp(ghost, 0, 1);
         if (ghost > fill) {
@@ -56,26 +58,20 @@ public final class HudStyle {
             return;
         }
         float left = mirror ? x + w - width : x;
-        gradient(g, left, y, width, h, slant, UiKit.solid(shade(color, 0.3f)), UiKit.solid(shade(color, -0.4f)));
-        // brilho fino em cima e sombra de contato embaixo
-        UiKit.polygon(g, UiKit.slanted(left + slant * 0.6f, y + h * 0.14f, width - slant * 0.4f, h * 0.14f,
-                slant * 0.1f), 0x8CFFFFFF);
-        gradient(g, left, y + h * 0.72f, width, h * 0.28f, slant * 0.28f, 0x00000000, 0x70100420);
-        // listra de luz que atravessa a barra
-        float run = (t * 26) % (w + 60) - 10;
-        float from = Math.max(left, x + (mirror ? w - run - 7 : run));
-        float to = Math.min(left + width, x + (mirror ? w - run : run + 7));
-        if (to - from > 1) {
-            UiKit.polygon(g, UiKit.slanted(from, y, to - from, h, slant), 0x30FFFFFF);
-        }
+        UiKit.polygon(g, UiKit.slanted(left, y, width, h, slant), UiKit.solid(color));
+        // lado de baixo na sombra: um corte reto, não um degradê
+        UiKit.polygon(g, UiKit.slanted(left, y + h * 0.62f, width, h * 0.38f, slant * 0.4f),
+                UiKit.solid(shade(color, -0.32f)));
+        UiKit.polygon(g, UiKit.slanted(left + slant * 0.6f, y + h * 0.1f, Math.max(0, width - slant * 0.6f), h * 0.12f,
+                slant * 0.1f), UiKit.solid(shade(color, 0.5f)));
         for (int i = 1; i < 10; i++) {
             float at = x + w * i / 10;
             if (at > left + 1 && at < left + width - 1) {
-                UiKit.line(g, at + slant, y, at, y + h, 0.5f, 0x55100420);
+                UiKit.line(g, at + slant, y, at, y + h, 0.5f, 0x40100420);
             }
         }
         float edge = mirror ? left : left + width;
-        UiKit.line(g, edge + slant, y, edge, y + h, 0.8f, 0xCCFFFFFF);
+        UiKit.line(g, edge + slant, y, edge, y + h, 1f, 0xFFFFFFFF);
     }
 
     public static void diamond(GuiGraphicsExtractor g, float cx, float cy, float r, int top, int bottom) {
